@@ -376,7 +376,7 @@ export function AuthShell({ children, activeTab = 'login' }) {
               color: 'var(--accent-color)',
             }}
           >
-            OS v1.11
+            OS v2.11
           </span>
         </Link>
 
@@ -446,7 +446,7 @@ export function AuthShell({ children, activeTab = 'login' }) {
                           border: '1px solid color-mix(in srgb, var(--accent-color) 30%, transparent)',
                         }}
                       >
-                        v1.11
+                        v2.11
                       </span>
                     </div>
                     <p className="text-[10px]" style={{ color: 'var(--text-muted)' }}>
@@ -496,7 +496,7 @@ export function AuthShell({ children, activeTab = 'login' }) {
                       color: 'var(--accent-color)',
                     }}
                   >
-                    v1.11.26
+                    v2.11.26
                   </span>
                 </div>
 
@@ -553,7 +553,7 @@ export function AuthShell({ children, activeTab = 'login' }) {
                     <span className="text-[11px] font-medium">Last Updated</span>
                   </div>
                   <span className="text-[11px] font-semibold" style={{ color: 'var(--text-primary)' }}>
-                    1 Nov 2026
+                    25 Nov 2026
                   </span>
                 </div>
               </div>
@@ -574,7 +574,7 @@ export function AuthShell({ children, activeTab = 'login' }) {
                     border: '1px solid color-mix(in srgb, var(--accent-color) 30%, transparent)',
                   }}
                 >
-                  Build #OD1.11-1
+                  Build #OD2.11-1
                 </span>
                 <span className="font-medium text-emerald-400 flex items-center gap-1">
                   <span className="inline-block w-1.5 h-1.5 rounded-full bg-emerald-400" />
