@@ -654,14 +654,14 @@ export default function Settings() {
                     color: 'var(--accent-color)',
                   }}
                 >
-                  v1.11.26
+                  v2.11.26
                 </span>
                 <span className="text-[11px] font-mono" style={{ color: 'var(--text-muted)' }}>
-                  Build #OD1.11-1
+                  Build #OD2.11-1
                 </span>
               </div>
               <p className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>
-                Last updated: <span className="font-medium" style={{ color: 'var(--text-primary)' }}>November 1, 2026</span>
+                Last updated: <span className="font-medium" style={{ color: 'var(--text-primary)' }}>November 25, 2026</span>
               </p>
             </div>
           </div>
@@ -1366,7 +1366,7 @@ export default function Settings() {
             <div>
               <div className="flex items-center gap-2">
                 <span className="text-xs sm:text-sm font-bold" style={{ color: 'var(--text-primary)' }}>
-                  Release v1.11.26
+                  Release v2.11.26
                 </span>
                 <span
                   className="text-[10px] px-2 py-0.5 rounded-full font-bold border"
@@ -1380,7 +1380,7 @@ export default function Settings() {
                 </span>
               </div>
               <p className="text-[11px] mt-0.5" style={{ color: 'var(--text-muted)' }}>
-                Released on November 1, 2026 • Build #OD1.11-1
+                Released on November 25, 2026 • Build #OD2.11-1
               </p>
             </div>
             <div
