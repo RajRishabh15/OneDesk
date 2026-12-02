@@ -492,13 +492,13 @@ export default function Tasks() {
         </div>
       )}
 
-      {/* ── Detailed Task Modal (Desktop & Mobile) ─────────────── */}
+      {/* ── Detailed Task Modal (Desktop & Mobile — Single Unified Box) ─────────────── */}
       <Modal
         open={modalOpen}
         onClose={() => setModalOpen(false)}
         title={editing ? 'Edit task' : 'New task'}
       >
-        <form onSubmit={handleSubmit} className="space-y-3.5">
+        <form onSubmit={handleSubmit} className="space-y-2.5">
           {/* Title */}
           <div>
             <label className="block text-[10px] font-bold uppercase tracking-wider mb-1" style={{ color: 'var(--text-muted)' }}>
@@ -510,7 +510,7 @@ export default function Tasks() {
               value={form.title}
               onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))}
               placeholder="What needs to be done…"
-              className="w-full rounded-2xl px-3.5 py-2.5 text-xs sm:text-sm outline-none border transition-all"
+              className="w-full rounded-2xl px-3.5 py-2 text-xs sm:text-sm outline-none border transition-all"
               style={{
                 background: 'var(--bg-surface)',
                 borderColor: 'var(--border-card)',
@@ -519,51 +519,39 @@ export default function Tasks() {
             />
           </div>
 
-          {/* Description */}
+          {/* Priority Pills */}
           <div>
             <label className="block text-[10px] font-bold uppercase tracking-wider mb-1" style={{ color: 'var(--text-muted)' }}>
-              Description / Notes
+              Priority
             </label>
-            <textarea
-              value={form.description}
-              onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
-              rows={2}
-              placeholder="Extra context, links, or sub-items…"
-              className="w-full rounded-2xl p-3 text-xs outline-none border transition-all resize-none leading-relaxed"
-              style={{
-                background: 'var(--bg-surface)',
-                borderColor: 'var(--border-card)',
-                color: 'var(--text-primary)',
-              }}
-            />
-          </div>
-
-          {/* Priority & Status */}
-          <div className="grid grid-cols-2 gap-2.5">
-            <div>
-              <label className="block text-[10px] font-bold uppercase tracking-wider mb-1" style={{ color: 'var(--text-muted)' }}>
-                Priority
-              </label>
-              <CustomSelect
-                value={form.priority}
-                onChange={(e) => setForm((f) => ({ ...f, priority: e.target ? e.target.value : e }))}
-                options={['High', 'Medium', 'Low']}
-              />
-            </div>
-
-            <div>
-              <label className="block text-[10px] font-bold uppercase tracking-wider mb-1" style={{ color: 'var(--text-muted)' }}>
-                Status
-              </label>
-              <CustomSelect
-                value={form.status}
-                onChange={(e) => setForm((f) => ({ ...f, status: e.target ? e.target.value : e }))}
-                options={columns}
-              />
+            <div className="grid grid-cols-3 gap-1.5">
+              {[
+                { id: 'High', color: '#f43f5e', bg: 'rgba(244,63,94,0.14)' },
+                { id: 'Medium', color: '#f59e0b', bg: 'rgba(245,158,11,0.14)' },
+                { id: 'Low', color: '#10b981', bg: 'rgba(16,185,129,0.14)' },
+              ].map((p) => {
+                const active = form.priority === p.id;
+                return (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() => setForm((f) => ({ ...f, priority: p.id }))}
+                    className="flex items-center justify-center gap-1.5 rounded-xl py-1.5 px-2 text-xs font-semibold border transition-all active:scale-95 cursor-pointer"
+                    style={{
+                      background: active ? p.bg : 'var(--bg-surface)',
+                      borderColor: active ? p.color : 'var(--border-subtle)',
+                      color: active ? p.color : 'var(--text-muted)',
+                    }}
+                  >
+                    <span className="h-1.5 w-1.5 rounded-full" style={{ background: p.color }} />
+                    {p.id}
+                  </button>
+                );
+              })}
             </div>
           </div>
 
-          {/* Due Date & Category */}
+          {/* Due Date & Status */}
           <div className="grid grid-cols-2 gap-2.5">
             <div>
               <label className="block text-[10px] font-bold uppercase tracking-wider mb-1" style={{ color: 'var(--text-muted)' }}>
@@ -578,37 +566,69 @@ export default function Tasks() {
 
             <div>
               <label className="block text-[10px] font-bold uppercase tracking-wider mb-1" style={{ color: 'var(--text-muted)' }}>
-                Category
+                Status
               </label>
-              <input
-                value={form.category}
-                onChange={(e) => setForm((f) => ({ ...f, category: e.target.value }))}
-                placeholder="e.g. Work, Personal"
-                className="w-full rounded-2xl px-3 py-2 text-xs outline-none border transition-all"
-                style={{
-                  background: 'var(--bg-surface)',
-                  borderColor: 'var(--border-card)',
-                  color: 'var(--text-primary)',
-                }}
+              <CustomSelect
+                value={form.status}
+                onChange={(e) => setForm((f) => ({ ...f, status: e.target ? e.target.value : e }))}
+                options={columns}
+                style={{ paddingTop: '0.5rem', paddingBottom: '0.5rem' }}
               />
             </div>
           </div>
 
+          {/* Category */}
+          <div>
+            <label className="block text-[10px] font-bold uppercase tracking-wider mb-1" style={{ color: 'var(--text-muted)' }}>
+              Category
+            </label>
+            <input
+              value={form.category}
+              onChange={(e) => setForm((f) => ({ ...f, category: e.target.value }))}
+              placeholder="e.g. Work, Personal, Study"
+              className="w-full rounded-2xl px-3.5 py-2 text-xs outline-none border transition-all"
+              style={{
+                background: 'var(--bg-surface)',
+                borderColor: 'var(--border-card)',
+                color: 'var(--text-primary)',
+              }}
+            />
+          </div>
+
+          {/* Description */}
+          <div>
+            <label className="block text-[10px] font-bold uppercase tracking-wider mb-1" style={{ color: 'var(--text-muted)' }}>
+              Notes
+            </label>
+            <textarea
+              value={form.description}
+              onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
+              rows={2}
+              placeholder="Extra context, links, or sub-items…"
+              className="w-full rounded-2xl px-3.5 py-2 text-xs outline-none border transition-all resize-none leading-relaxed"
+              style={{
+                background: 'var(--bg-surface)',
+                borderColor: 'var(--border-card)',
+                color: 'var(--text-primary)',
+              }}
+            />
+          </div>
+
           {/* Modal Actions */}
           <div
-            className="flex items-center justify-end gap-2 pt-2.5"
+            className="flex items-center justify-end gap-2 pt-2"
             style={{ borderTop: '1px solid var(--border-subtle)' }}
           >
             <button
               type="button"
               onClick={() => setModalOpen(false)}
-              className="btn-glass rounded-full px-4 py-2 text-xs font-semibold"
+              className="btn-glass rounded-full px-4 py-1.5 text-xs font-semibold cursor-pointer"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="btn-glass-primary rounded-full px-5 py-2 text-xs font-bold shadow-md"
+              className="btn-glass-primary rounded-full px-5 py-1.5 text-xs font-bold shadow-md cursor-pointer"
             >
               {editing ? 'Save changes' : 'Add task'}
             </button>
