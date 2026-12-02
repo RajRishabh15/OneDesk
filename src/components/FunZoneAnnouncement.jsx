@@ -47,7 +47,7 @@ export default function FunZoneAnnouncement() {
         role="alertdialog"
         aria-live="polite"
         aria-label="Fun Zone coming soon"
-        className="fz-toast"
+        className="fz-toast pointer-events-auto"
         style={{
           background: "var(--bg-card-solid)",
           border: "1px solid var(--border-card)",
@@ -176,12 +176,9 @@ export default function FunZoneAnnouncement() {
       </div>
 
       <style>{`
-        /* Desktop: positioned cleanly at bottom right */
+        /* Responsive card inside shared flex stack */
         .fz-toast {
-          position: fixed;
-          z-index: 1200;
-          right: 20px;
-          bottom: 20px;
+          position: relative;
           width: min(310px, calc(100vw - 28px));
           padding: 12px 14px 13px;
           box-sizing: border-box;
@@ -189,15 +186,11 @@ export default function FunZoneAnnouncement() {
           animation: fz-enter-right 0.36s cubic-bezier(0.16, 1, 0.3, 1) forwards;
         }
 
-        /* Mobile + small tablet: compact centered banner cleanly above the bottom nav dock */
-        @media (max-width: 900px) {
+        /* Mobile + small tablet: full-width up to 360px centered */
+        @media (max-width: 767px) {
           .fz-toast {
-            left: 14px;
-            right: 14px;
-            bottom: 86px;
+            width: 100%;
             max-width: 360px;
-            margin: 0 auto;
-            width: auto;
             animation: fz-enter-up 0.36s cubic-bezier(0.16, 1, 0.3, 1) forwards;
           }
         }
