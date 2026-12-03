@@ -654,14 +654,14 @@ export default function Settings() {
                     color: 'var(--accent-color)',
                   }}
                 >
-                  v2.11.26
+                  v3.12
                 </span>
                 <span className="text-[11px] font-mono" style={{ color: 'var(--text-muted)' }}>
-                  Build #OD2.11-1
+                  Build #OD3.12-2
                 </span>
               </div>
               <p className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>
-                Last updated: <span className="font-medium" style={{ color: 'var(--text-primary)' }}>November 25, 2026</span>
+                Last updated: <span className="font-medium" style={{ color: 'var(--text-primary)' }}>December 3, 2026</span>
               </p>
             </div>
           </div>
@@ -1366,7 +1366,7 @@ export default function Settings() {
             <div>
               <div className="flex items-center gap-2">
                 <span className="text-xs sm:text-sm font-bold" style={{ color: 'var(--text-primary)' }}>
-                  Release v2.11.26
+                  Release v3.12
                 </span>
                 <span
                   className="text-[10px] px-2 py-0.5 rounded-full font-bold border"
@@ -1380,7 +1380,7 @@ export default function Settings() {
                 </span>
               </div>
               <p className="text-[11px] mt-0.5" style={{ color: 'var(--text-muted)' }}>
-                Released on November 25, 2026 • Build #OD2.11-1
+                Released on December 3, 2026 • Build #OD3.12-2
               </p>
             </div>
             <div
@@ -1397,157 +1397,55 @@ export default function Settings() {
 
           {/* Changelog Highlights */}
           <div className="space-y-2.5">
-            {/* 1. New Redesigned Landing Page */}
-            <div
-              className="p-3.5 rounded-xl sm:rounded-2xl border space-y-1"
-              style={{
-                background: 'var(--bg-surface)',
-                borderColor: 'var(--border-subtle)',
-              }}
-            >
-              <div className="flex items-center gap-2">
-                <span className="w-2 h-2 rounded-full" style={{ background: 'var(--accent-color)' }} />
-                <h3 className="text-xs sm:text-sm font-bold" style={{ color: 'var(--text-primary)' }}>
-                  🌟 New Redesigned Landing Page
-                </h3>
+            {[
+              {
+                title: '🔍 New Improved Global Search',
+                desc: 'Upgraded the global search palette with centralized dock alignment, fluid fly-up/fly-down animations, and instant results across tasks, notes, schedule, themes, and settings.',
+              },
+              {
+                title: '🧭 New Nav Dock for Handy Access',
+                desc: 'Introduced a sleek floating bottom navigation dock for big-screen & mobile devices with Home, Tasks, Center Search (Ctrl+K), Calendar, and Notes.',
+              },
+              {
+                title: '✨ New Top Nav Bar with Hourly Quotes',
+                desc: 'Streamlined top navigation bar featuring a rhythmic typewriter quote pill that refreshes with a catchy new thought every hour.',
+              },
+              {
+                title: '📅 Improved Date & Time Picker',
+                desc: 'Rebuilt viewport-aware, theme-native date and time pickers with quick presets, month/year switcher, interactive steppers, and single-box non-scrollable task & event dialogs.',
+              },
+              {
+                title: '🌸 New Circular Bloom Theme Animations',
+                desc: 'Switching themes now blooms outward in a silky GPU-composited ripple with a luminous accent wavefront across all 11 themes.',
+              },
+              {
+                title: '🛡️ Improved Password Security',
+                desc: 'Strengthened account credential protection, Google OAuth sign-in support, and enhanced password reset & update security.',
+              },
+              {
+                title: '🗑️ Permanent Account Deletion Option',
+                desc: 'Added a secure self-service Danger Zone option in Settings to permanently delete your account and wipe all workspace data.',
+              },
+            ].map((item) => (
+              <div
+                key={item.title}
+                className="p-3.5 rounded-xl sm:rounded-2xl border space-y-1"
+                style={{
+                  background: 'var(--bg-surface)',
+                  borderColor: 'var(--border-subtle)',
+                }}
+              >
+                <div className="flex items-center gap-2">
+                  <span className="w-2 h-2 rounded-full shrink-0" style={{ background: 'var(--accent-color)' }} />
+                  <h3 className="text-xs sm:text-sm font-bold" style={{ color: 'var(--text-primary)' }}>
+                    {item.title}
+                  </h3>
+                </div>
+                <p className="text-xs pl-4 leading-relaxed" style={{ color: 'var(--text-muted)' }}>
+                  {item.desc}
+                </p>
               </div>
-              <p className="text-xs pl-4 leading-relaxed" style={{ color: 'var(--text-muted)' }}>
-                Introduced the newly redesigned editorial life notebook landing page featuring interactive feature previews, smooth stationery aesthetics, and seamless authentication workflows.
-              </p>
-            </div>
-
-            {/* 2. New Themes Added */}
-            <div
-              className="p-3.5 rounded-xl sm:rounded-2xl border space-y-1"
-              style={{
-                background: 'var(--bg-surface)',
-                borderColor: 'var(--border-subtle)',
-              }}
-            >
-              <div className="flex items-center gap-2">
-                <span className="w-2 h-2 rounded-full" style={{ background: 'var(--accent-color)' }} />
-                <h3 className="text-xs sm:text-sm font-bold" style={{ color: 'var(--text-primary)' }}>
-                  🎨 New Themes Added
-                </h3>
-              </div>
-              <p className="text-xs pl-4 leading-relaxed" style={{ color: 'var(--text-muted)' }}>
-                Added new handcrafted themes including Notebook Light &amp; Dark, Ember, and Peacock with ambient liquid backdrops, glowing borders, and color-adaptive palettes.
-              </p>
-            </div>
-
-            {/* 3. User Privacy Strengthening & Enhanced Password & Data Security */}
-            <div
-              className="p-3.5 rounded-xl sm:rounded-2xl border space-y-1"
-              style={{
-                background: 'var(--bg-surface)',
-                borderColor: 'var(--border-subtle)',
-              }}
-            >
-              <div className="flex items-center gap-2">
-                <span className="w-2 h-2 rounded-full" style={{ background: 'var(--accent-color)' }} />
-                <h3 className="text-xs sm:text-sm font-bold" style={{ color: 'var(--text-primary)' }}>
-                  🛡️ User Privacy Strengthening &amp; Enhanced Password &amp; Data Security
-                </h3>
-              </div>
-              <p className="text-xs pl-4 leading-relaxed" style={{ color: 'var(--text-muted)' }}>
-                Strengthened account privacy protections, client-side data security, protected routes, and credential encryption for workspace safety.
-              </p>
-            </div>
-
-            {/* 4. Added Forgot & Reset Passwords */}
-            <div
-              className="p-3.5 rounded-xl sm:rounded-2xl border space-y-1"
-              style={{
-                background: 'var(--bg-surface)',
-                borderColor: 'var(--border-subtle)',
-              }}
-            >
-              <div className="flex items-center gap-2">
-                <span className="w-2 h-2 rounded-full" style={{ background: 'var(--accent-color)' }} />
-                <h3 className="text-xs sm:text-sm font-bold" style={{ color: 'var(--text-primary)' }}>
-                  🔑 Added Forgot &amp; Reset Passwords
-                </h3>
-              </div>
-              <p className="text-xs pl-4 leading-relaxed" style={{ color: 'var(--text-muted)' }}>
-                Added self-service password recovery with instant email reset links and in-app password changes directly in Settings and Login.
-              </p>
-            </div>
-
-            {/* 5. Updated Navigation for Redesigned Mobile Experience
-            <div
-              className="p-3.5 rounded-xl sm:rounded-2xl border space-y-1"
-              style={{
-                background: 'var(--bg-surface)',
-                borderColor: 'var(--border-subtle)',
-              }}
-            >
-              <div className="flex items-center gap-2">
-                <span className="w-2 h-2 rounded-full" style={{ background: 'var(--accent-color)' }} />
-                <h3 className="text-xs sm:text-sm font-bold" style={{ color: 'var(--text-primary)' }}>
-                  📱 Redesigned Mobile Navigation Bar
-                </h3>
-              </div>
-              <p className="text-xs pl-4 leading-relaxed" style={{ color: 'var(--text-muted)' }}>
-                Revamped the bottom navigation into a floating squircle dock with glowing active pill tabs and an all-new theme-adaptive.
-              </p>
-            </div> */}
-
-            {/* 6. Profile Pictures Integration */}
-            <div
-              className="p-3.5 rounded-xl sm:rounded-2xl border space-y-1"
-              style={{
-                background: 'var(--bg-surface)',
-                borderColor: 'var(--border-subtle)',
-              }}
-            >
-              <div className="flex items-center gap-2">
-                <span className="w-2 h-2 rounded-full" style={{ background: 'var(--accent-color)' }} />
-                <h3 className="text-xs sm:text-sm font-bold" style={{ color: 'var(--text-primary)' }}>
-                  🖼️ Profile Picture Integration
-                </h3>
-              </div>
-              <p className="text-xs pl-4 leading-relaxed" style={{ color: 'var(--text-muted)' }}>
-                Full custom profile picture avatar integration across desktop and mobile with preset images.
-              </p>
-            </div>
-
-            {/* 7. New Global Universal Search */}
-            <div
-              className="p-3.5 rounded-xl sm:rounded-2xl border space-y-1"
-              style={{
-                background: 'var(--bg-surface)',
-                borderColor: 'var(--border-subtle)',
-              }}
-            >
-              <div className="flex items-center gap-2">
-                <span className="w-2 h-2 rounded-full" style={{ background: 'var(--accent-color)' }} />
-                <h3 className="text-xs sm:text-sm font-bold" style={{ color: 'var(--text-primary)' }}>
-                  🔍 New Global Universal Search
-                </h3>
-              </div>
-              <p className="text-xs pl-4 leading-relaxed" style={{ color: 'var(--text-muted)' }}>
-                Instant global search across tasks, notes, calendar events, quick navigation actions, and settings directly accessible anywhere via header and keyboard shortcut.
-              </p>
-            </div>
-
-            {/* 8. Coming Soon: Fun Zone */}
-            <div
-              className="p-3.5 rounded-xl sm:rounded-2xl border space-y-1"
-              style={{
-                background: 'var(--bg-surface)',
-                borderColor: 'var(--border-subtle)',
-              }}
-            >
-              <div className="flex items-center gap-2">
-                <span className="w-2 h-2 rounded-full" style={{ background: 'var(--accent-color)' }} />
-                <h3 className="text-xs sm:text-sm font-bold" style={{ color: 'var(--text-primary)' }}>
-                  🎮 Coming Soon: Fun Zone
-                </h3>
-              </div>
-              <p className="text-xs pl-4 leading-relaxed" style={{ color: 'var(--text-muted)' }}>
-                Arcade micro-games, focus break streaks, and relaxing mini-puzzles are in active development to help you recharge between productivity sessions.
-              </p>
-            </div>
+            ))}
           </div>
 
           <div className="flex items-center justify-end pt-2">
