@@ -51,8 +51,8 @@ export default function Modal({ open, onClose, title, children, wide = false }) 
         className={[
           'relative w-full outline-none flex flex-col',
           'rounded-[26px] sm:rounded-[28px]',
-          'max-h-[94dvh]',
-          'overflow-visible',
+          'max-h-[90dvh]',
+          'overflow-hidden',
           wide ? 'sm:max-w-2xl' : 'sm:max-w-md',
           'animate-modal-up shadow-2xl',
           isNotebook ? 'nb-modal-panel nb-brass-corner' : '',
@@ -117,9 +117,9 @@ export default function Modal({ open, onClose, title, children, wide = false }) 
           </button>
         </div>
 
-        {/* Body - Single unified non-scrollable container on standard screens */}
+        {/* Body - Cleanly contained inside modal bounds across all screen sizes */}
         <div
-          className={`px-4 sm:px-5 py-3.5 sm:py-4 overflow-visible flex-1 ${
+          className={`px-4 sm:px-5 py-3.5 sm:py-4 min-h-0 overflow-y-auto overscroll-contain flex-1 custom-scrollbar ${
             isNotebook ? 'nb-ruled nb-margin' : ''
           }`}
         >

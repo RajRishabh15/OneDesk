@@ -1354,22 +1354,22 @@ export default function Settings() {
         title="What's New in OneDesk"
         wide
       >
-        <div className="space-y-4">
+        <div className="space-y-3.5 min-w-0">
           {/* Header Banner */}
           <div
-            className="p-3.5 sm:p-4 rounded-2xl border flex items-center justify-between gap-3"
+            className="p-3 sm:p-4 rounded-2xl border flex items-center justify-between gap-3 min-w-0"
             style={{
               background: 'var(--bg-surface)',
               borderColor: 'var(--border-subtle)',
             }}
           >
-            <div>
-              <div className="flex items-center gap-2">
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-2 flex-wrap">
                 <span className="text-xs sm:text-sm font-bold" style={{ color: 'var(--text-primary)' }}>
                   Release v3.12
                 </span>
                 <span
-                  className="text-[10px] px-2 py-0.5 rounded-full font-bold border"
+                  className="text-[10px] px-2 py-0.5 rounded-full font-bold border shrink-0"
                   style={{
                     background: 'var(--bg-card-solid)',
                     borderColor: 'var(--border-subtle)',
@@ -1379,7 +1379,7 @@ export default function Settings() {
                   Current
                 </span>
               </div>
-              <p className="text-[11px] mt-0.5" style={{ color: 'var(--text-muted)' }}>
+              <p className="text-[11px] mt-0.5 break-words" style={{ color: 'var(--text-muted)' }}>
                 Released on December 3, 2026 • Build #OD3.12-2
               </p>
             </div>
@@ -1396,7 +1396,7 @@ export default function Settings() {
           </div>
 
           {/* Changelog Highlights */}
-          <div className="space-y-2.5">
+          <div className="space-y-2 sm:space-y-2.5 min-w-0">
             {[
               {
                 title: '🔍 New Improved Global Search',
@@ -1429,26 +1429,26 @@ export default function Settings() {
             ].map((item) => (
               <div
                 key={item.title}
-                className="p-3.5 rounded-xl sm:rounded-2xl border space-y-1"
+                className="p-3 sm:p-3.5 rounded-xl sm:rounded-2xl border space-y-1 min-w-0"
                 style={{
                   background: 'var(--bg-surface)',
                   borderColor: 'var(--border-subtle)',
                 }}
               >
-                <div className="flex items-center gap-2">
-                  <span className="w-2 h-2 rounded-full shrink-0" style={{ background: 'var(--accent-color)' }} />
-                  <h3 className="text-xs sm:text-sm font-bold" style={{ color: 'var(--text-primary)' }}>
+                <div className="flex items-start gap-2 min-w-0">
+                  <span className="w-2 h-2 rounded-full shrink-0 mt-1.5" style={{ background: 'var(--accent-color)' }} />
+                  <h3 className="text-xs sm:text-sm font-bold leading-snug break-words min-w-0" style={{ color: 'var(--text-primary)' }}>
                     {item.title}
                   </h3>
                 </div>
-                <p className="text-xs pl-4 leading-relaxed" style={{ color: 'var(--text-muted)' }}>
+                <p className="text-[11px] sm:text-xs pl-4 leading-relaxed break-words" style={{ color: 'var(--text-muted)' }}>
                   {item.desc}
                 </p>
               </div>
             ))}
           </div>
 
-          <div className="flex items-center justify-end pt-2">
+          <div className="flex items-center justify-end pt-1">
             <button
               type="button"
               onClick={() => setChangelogModalOpen(false)}
