@@ -1,4 +1,5 @@
-import { createContext, useContext, useEffect, useState } from 'react';
+import { createContext, useContext, useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { loadData, saveData, STORAGE_KEYS } from '../utils/storage';
 
 const ThemeContext = createContext(null);
@@ -118,15 +119,165 @@ export function ThemeProvider({ children }) {
     return saved;
   });
 
+  const activeTransitionRef = useRef(null);
+  const lastPointerRef = useRef({
+    x: typeof window !== 'undefined' ? window.innerWidth / 2 : 0,
+    y: typeof window !== 'undefined' ? window.innerHeight / 2 : 0,
+  });
+
+  useEffect(() => {
+    function capturePointer(e) {
+      if (typeof e.clientX === 'number' && typeof e.clientY === 'number') {
+        lastPointerRef.current = { x: e.clientX, y: e.clientY };
+      }
+    }
+    window.addEventListener('pointerdown', capturePointer, { capture: true, passive: true });
+    return () => window.removeEventListener('pointerdown', capturePointer, { capture: true });
+  }, []);
+
   useEffect(() => {
     applyTheme(theme);
   }, [theme]);
 
-  function setTheme(id) {
+  function setTheme(id, originEvent) {
     const themeObj = THEMES.find((t) => t.id === id);
     if (themeObj?.comingSoon) return;
-    setThemeState(id);
+    if (id === theme) return;
+
     saveData(STORAGE_KEYS.THEME, id);
+
+    const reducedMotion =
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+
+    if (reducedMotion || typeof document === 'undefined') {
+      setThemeState(id);
+      return;
+    }
+
+    const x =
+      typeof originEvent?.clientX === 'number'
+        ? originEvent.clientX
+        : lastPointerRef.current.x ?? window.innerWidth / 2;
+    const y =
+      typeof originEvent?.clientY === 'number'
+        ? originEvent.clientY
+        : lastPointerRef.current.y ?? window.innerHeight / 2;
+
+    const endRadius = Math.hypot(
+      Math.max(x, window.innerWidth - x),
+      Math.max(y, window.innerHeight - y)
+    );
+
+    if (typeof document.startViewTransition === 'function') {
+      if (activeTransitionRef.current) {
+        try {
+          activeTransitionRef.current.skipTransition();
+        } catch {}
+        activeTransitionRef.current = null;
+      }
+
+      const root = document.documentElement;
+      root.classList.add('theme-blooming');
+
+      const transition = document.startViewTransition(() => {
+        flushSync(() => {
+          applyTheme(id);
+          setThemeState(id);
+        });
+      });
+      activeTransitionRef.current = transition;
+
+      // Luminous GPU-composited wavefront ring that rides the exact bloom boundary
+      const accent = themeObj?.preview?.[2] || themeObj?.color || '#6366f1';
+      const halo = document.createElement('div');
+      halo.style.cssText = [
+        'position:fixed',
+        `left:${x}px`,
+        `top:${y}px`,
+        `width:${endRadius * 2}px`,
+        `height:${endRadius * 2}px`,
+        'margin-left:' + -endRadius + 'px',
+        'margin-top:' + -endRadius + 'px',
+        'border-radius:9999px',
+        'pointer-events:none',
+        'z-index:10000',
+        `border:2.5px solid ${accent}cc`,
+        `background:radial-gradient(circle, transparent 74%, ${accent}18 90%, ${accent}44 98%, transparent 100%)`,
+        `box-shadow:inset 0 0 42px 4px ${accent}55, 0 0 32px 6px ${accent}66`,
+        'will-change:transform,opacity',
+      ].join(';');
+      document.body.appendChild(halo);
+
+      transition.ready
+        .then(() => {
+          root.animate(
+            {
+              clipPath: [
+                `circle(1px at ${x}px ${y}px)`,
+                `circle(${endRadius}px at ${x}px ${y}px)`,
+              ],
+            },
+            {
+              duration: 720,
+              easing: 'cubic-bezier(0.16, 1, 0.3, 1)',
+              pseudoElement: '::view-transition-new(root)',
+            }
+          );
+
+          halo.animate(
+            [
+              { transform: 'scale(0.005)', opacity: 0.95 },
+              { transform: 'scale(0.75)', opacity: 0.9, offset: 0.65 },
+              { transform: 'scale(1)', opacity: 0 },
+            ],
+            {
+              duration: 720,
+              easing: 'cubic-bezier(0.16, 1, 0.3, 1)',
+              fill: 'forwards',
+            }
+          );
+        })
+        .catch(() => {});
+
+      transition.finished
+        .finally(() => {
+          if (activeTransitionRef.current === transition) {
+            activeTransitionRef.current = null;
+          }
+          root.classList.remove('theme-blooming');
+          halo.remove();
+        })
+        .catch(() => {});
+      return;
+    }
+
+    // Fallback bloom overlay for browsers without View Transitions API
+    const overlay = document.createElement('div');
+    const bg = themeObj?.preview?.[0] || '#090715';
+    const accent = themeObj?.preview?.[2] || '#6366f1';
+    overlay.style.cssText = [
+      'position:fixed',
+      'inset:0',
+      'z-index:99999',
+      'pointer-events:none',
+      `background:radial-gradient(circle at ${x}px ${y}px, ${accent}33 0%, ${bg} 45%)`,
+      `clip-path:circle(0px at ${x}px ${y}px)`,
+      'transition:clip-path 520ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease',
+      'opacity:1',
+    ].join(';');
+    document.body.appendChild(overlay);
+
+    requestAnimationFrame(() => {
+      overlay.style.clipPath = `circle(${endRadius}px at ${x}px ${y}px)`;
+    });
+
+    setTimeout(() => {
+      applyTheme(id);
+      setThemeState(id);
+      overlay.style.opacity = '0';
+      setTimeout(() => overlay.remove(), 240);
+    }, 260);
   }
 
   // Legacy toggle kept for any components still using it

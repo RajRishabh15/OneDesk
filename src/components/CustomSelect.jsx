@@ -1,4 +1,5 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import { ChevronDown, Check } from 'lucide-react';
 
 /**
@@ -22,28 +23,60 @@ export default function CustomSelect({
   style = {},
 }) {
   const [open, setOpen] = useState(false);
+  const [coords, setCoords] = useState({ top: null, bottom: null, left: 0, width: 160 });
   const containerRef = useRef(null);
+  const menuRef = useRef(null);
+
+  const updatePosition = useCallback(() => {
+    if (!containerRef.current) return;
+    const rect = containerRef.current.getBoundingClientRect();
+    const spaceBelow = window.innerHeight - rect.bottom - 12;
+    const spaceAbove = rect.top - 12;
+    const placeBelow = spaceBelow >= 180 || spaceBelow >= spaceAbove;
+    setCoords({
+      left: rect.left,
+      width: rect.width,
+      top: placeBelow ? rect.bottom + 6 : null,
+      bottom: placeBelow ? null : window.innerHeight - rect.top + 6,
+    });
+  }, []);
+
+  useEffect(() => {
+    if (!open) return;
+    updatePosition();
+    window.addEventListener('resize', updatePosition);
+    window.addEventListener('scroll', updatePosition, true);
+    return () => {
+      window.removeEventListener('resize', updatePosition);
+      window.removeEventListener('scroll', updatePosition, true);
+    };
+  }, [open, updatePosition]);
 
   // Close on outside click or Escape
   useEffect(() => {
     function handleClickOutside(e) {
-      if (containerRef.current && !containerRef.current.contains(e.target)) {
+      const inTrigger = containerRef.current && containerRef.current.contains(e.target);
+      const inMenu = menuRef.current && menuRef.current.contains(e.target);
+      if (!inTrigger && !inMenu) {
         setOpen(false);
       }
     }
     function handleKeyDown(e) {
-      if (e.key === 'Escape') setOpen(false);
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        setOpen(false);
+      }
     }
 
     if (open) {
       document.addEventListener('mousedown', handleClickOutside);
       document.addEventListener('touchstart', handleClickOutside);
-      document.addEventListener('keydown', handleKeyDown);
+      document.addEventListener('keydown', handleKeyDown, true);
     }
     return () => {
       document.removeEventListener('mousedown', handleClickOutside);
       document.removeEventListener('touchstart', handleClickOutside);
-      document.removeEventListener('keydown', handleKeyDown);
+      document.removeEventListener('keydown', handleKeyDown, true);
     };
   }, [open]);
 
@@ -123,54 +156,64 @@ export default function CustomSelect({
         />
       </button>
 
-      {/* Floating Dropdown Menu */}
-      {open && (
-        <div
-          role="listbox"
-          className="absolute left-0 right-0 top-full mt-1.5 z-50 rounded-2xl p-1.5 space-y-0.5 shadow-2xl border animate-fade-up max-h-60 overflow-y-auto custom-scrollbar"
-          style={{
-            background: 'var(--bg-card-solid)',
-            borderColor: 'var(--border-card)',
-            boxShadow: '0 16px 40px rgba(0,0,0,0.65), 0 0 0 1px rgba(255,255,255,0.06)',
-            backdropFilter: 'blur(36px)',
-            WebkitBackdropFilter: 'blur(36px)',
-          }}
-        >
-          {normalizedOptions.map((opt) => {
-            const isSelected = opt.value === value;
-            return (
-              <button
-                key={opt.value}
-                type="button"
-                role="option"
-                aria-selected={isSelected}
-                onClick={() => handleSelect(opt.value)}
-                className={[
-                  'w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium transition-all text-left cursor-pointer',
-                  isSelected
-                    ? 'bg-white/10 text-[var(--text-primary)] font-semibold'
-                    : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-white/[0.06]',
-                ].join(' ')}
-              >
-                <div className="flex items-center gap-2 truncate">
-                  {opt.color && (
-                    <span
-                      className="h-2 w-2 rounded-full shrink-0"
-                      style={{ background: opt.color }}
-                    />
-                  )}
-                  {opt.icon && <span className="shrink-0">{opt.icon}</span>}
-                  <span className="truncate">{opt.label}</span>
-                </div>
+      {/* Floating Dropdown Menu (Portaled so it never clips inside modals) */}
+      {open &&
+        createPortal(
+          <div
+            ref={menuRef}
+            role="listbox"
+            onClick={(e) => e.stopPropagation()}
+            className="rounded-2xl p-1.5 space-y-0.5 shadow-2xl border animate-fade-up max-h-60 overflow-y-auto custom-scrollbar"
+            style={{
+              position: 'fixed',
+              zIndex: 90,
+              left: `${coords.left}px`,
+              width: `${coords.width}px`,
+              ...(coords.top !== null ? { top: `${coords.top}px` } : {}),
+              ...(coords.bottom !== null ? { bottom: `${coords.bottom}px` } : {}),
+              background: 'var(--bg-card-solid)',
+              borderColor: 'var(--border-card)',
+              boxShadow: '0 16px 40px rgba(0,0,0,0.65), 0 0 0 1px rgba(255,255,255,0.06)',
+              backdropFilter: 'blur(36px)',
+              WebkitBackdropFilter: 'blur(36px)',
+            }}
+          >
+            {normalizedOptions.map((opt) => {
+              const isSelected = opt.value === value;
+              return (
+                <button
+                  key={opt.value}
+                  type="button"
+                  role="option"
+                  aria-selected={isSelected}
+                  onClick={() => handleSelect(opt.value)}
+                  className={[
+                    'w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium transition-all text-left cursor-pointer',
+                    isSelected
+                      ? 'bg-white/10 text-[var(--text-primary)] font-semibold'
+                      : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-white/[0.06]',
+                  ].join(' ')}
+                >
+                  <div className="flex items-center gap-2 truncate">
+                    {opt.color && (
+                      <span
+                        className="h-2 w-2 rounded-full shrink-0"
+                        style={{ background: opt.color }}
+                      />
+                    )}
+                    {opt.icon && <span className="shrink-0">{opt.icon}</span>}
+                    <span className="truncate">{opt.label}</span>
+                  </div>
 
-                {isSelected && (
-                  <Check size={14} className="shrink-0" style={{ color: 'var(--accent-color)' }} />
-                )}
-              </button>
-            );
-          })}
-        </div>
-      )}
+                  {isSelected && (
+                    <Check size={14} className="shrink-0" style={{ color: 'var(--accent-color)' }} />
+                  )}
+                </button>
+              );
+            })}
+          </div>,
+          document.body
+        )}
     </div>
   );
 }
