@@ -798,7 +798,7 @@ export default function Dashboard() {
           4. CREATE NEW TASK MODAL
       ══════════════════════════════════════════════════════════════ */}
       <Modal open={taskModalOpen} onClose={() => setTaskModalOpen(false)} title="Create New Task">
-        <form onSubmit={handleModalTaskSubmit} className="space-y-4">
+        <form onSubmit={handleModalTaskSubmit} className="space-y-3">
           <LabeledInput
             label="Task Title"
             placeholder="e.g. Design sprint review slides"
@@ -806,46 +806,64 @@ export default function Dashboard() {
             onChange={(v) => setTaskForm((f) => ({ ...f, title: v }))}
             required
           />
+          <div>
+            <label className="block text-[10px] font-bold uppercase tracking-[0.1em] mb-1" style={{ color: 'var(--text-muted)' }}>
+              Priority
+            </label>
+            <div className="grid grid-cols-3 gap-1.5">
+              {[
+                { id: 'High', color: '#f43f5e', bg: 'rgba(244,63,94,0.14)' },
+                { id: 'Medium', color: '#f59e0b', bg: 'rgba(245,158,11,0.14)' },
+                { id: 'Low', color: '#10b981', bg: 'rgba(16,185,129,0.14)' },
+              ].map((p) => {
+                const active = taskForm.priority === p.id;
+                return (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() => setTaskForm((f) => ({ ...f, priority: p.id }))}
+                    className="flex items-center justify-center gap-1.5 rounded-xl py-1.5 px-2 text-xs font-semibold border transition-all active:scale-95 cursor-pointer"
+                    style={{
+                      background: active ? p.bg : 'var(--bg-surface)',
+                      borderColor: active ? p.color : 'var(--border-subtle)',
+                      color: active ? p.color : 'var(--text-muted)',
+                    }}
+                  >
+                    <span className="h-1.5 w-1.5 rounded-full" style={{ background: p.color }} />
+                    {p.id}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+          <div>
+            <label className="block text-[10px] font-bold uppercase tracking-[0.1em] mb-1" style={{ color: 'var(--text-muted)' }}>
+              Due Date
+            </label>
+            <CustomDatePicker
+              value={taskForm.dueDate}
+              onChange={(e) => setTaskForm((f) => ({ ...f, dueDate: e.target.value }))}
+              placeholder="Select due date"
+            />
+          </div>
           <LabeledInput
             label="Description"
             placeholder="Brief details or bullet points..."
             value={taskForm.description}
             onChange={(v) => setTaskForm((f) => ({ ...f, description: v }))}
           />
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block text-[10px] font-bold uppercase tracking-[0.1em] mb-1.5" style={{ color: 'var(--text-muted)' }}>
-                Priority
-              </label>
-              <CustomSelect
-                value={taskForm.priority}
-                onChange={(e) => setTaskForm((f) => ({ ...f, priority: e.target.value }))}
-                options={['High', 'Medium', 'Low']}
-              />
-            </div>
-            <div>
-              <label className="block text-[10px] font-bold uppercase tracking-[0.1em] mb-1.5" style={{ color: 'var(--text-muted)' }}>
-                Due Date
-              </label>
-              <CustomDatePicker
-                value={taskForm.dueDate}
-                onChange={(e) => setTaskForm((f) => ({ ...f, dueDate: e.target.value }))}
-                placeholder="Select due date"
-              />
-            </div>
-          </div>
 
-          <div className="flex items-center justify-end gap-2.5 pt-2" style={{ borderTop: '1px solid var(--border-subtle)' }}>
+          <div className="flex items-center justify-end gap-2 pt-2" style={{ borderTop: '1px solid var(--border-subtle)' }}>
             <button
               type="button"
               onClick={() => setTaskModalOpen(false)}
-              className="btn-glass rounded-xl px-4 py-2 text-xs"
+              className="btn-glass rounded-full px-4 py-1.5 text-xs font-semibold cursor-pointer"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="btn-glass-primary rounded-xl px-5 py-2 text-xs font-bold"
+              className="btn-glass-primary rounded-full px-5 py-1.5 text-xs font-bold cursor-pointer"
             >
               Save Task
             </button>
@@ -857,7 +875,7 @@ export default function Dashboard() {
           5. SCHEDULE EVENT MODAL
       ══════════════════════════════════════════════════════════════ */}
       <Modal open={eventModalOpen} onClose={() => setEventModalOpen(false)} title="Schedule New Event">
-        <form onSubmit={handleModalEventSubmit} className="space-y-4">
+        <form onSubmit={handleModalEventSubmit} className="space-y-3">
           <LabeledInput
             label="Event Title"
             placeholder="e.g. Weekly planning sync"
@@ -865,9 +883,9 @@ export default function Dashboard() {
             onChange={(v) => setEventForm((f) => ({ ...f, title: v }))}
             required
           />
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-2.5">
             <div>
-              <label className="block text-[10px] font-bold uppercase tracking-[0.1em] mb-1.5" style={{ color: 'var(--text-muted)' }}>
+              <label className="block text-[10px] font-bold uppercase tracking-[0.1em] mb-1" style={{ color: 'var(--text-muted)' }}>
                 Date
               </label>
               <CustomDatePicker
@@ -878,43 +896,60 @@ export default function Dashboard() {
               />
             </div>
             <div>
-              <label className="block text-[10px] font-bold uppercase tracking-[0.1em] mb-1.5" style={{ color: 'var(--text-muted)' }}>
+              <label className="block text-[10px] font-bold uppercase tracking-[0.1em] mb-1" style={{ color: 'var(--text-muted)' }}>
                 Time
               </label>
               <CustomTimePicker
                 value={eventForm.time}
                 onChange={(e) => setEventForm((f) => ({ ...f, time: e.target.value }))}
                 placeholder="Select time"
+                align="right"
               />
             </div>
           </div>
           <div>
-            <label className="block text-[10px] font-bold uppercase tracking-[0.1em] mb-1.5" style={{ color: 'var(--text-muted)' }}>
+            <label className="block text-[10px] font-bold uppercase tracking-[0.1em] mb-1" style={{ color: 'var(--text-muted)' }}>
               Category
             </label>
-            <CustomSelect
-              value={eventForm.category}
-              onChange={(e) => setEventForm((f) => ({ ...f, category: e.target.value }))}
-              options={[
-                { value: 'work', label: 'Work', color: '#818cf8' },
-                { value: 'meeting', label: 'Meeting', color: '#a855f7' },
-                { value: 'personal', label: 'Personal', color: '#fb7185' },
-                { value: 'urgent', label: 'Urgent', color: '#f43f5e' },
-              ]}
-            />
+            <div className="grid grid-cols-4 gap-1.5">
+              {[
+                { value: 'work', label: 'Work', color: '#818cf8', bg: 'rgba(129,140,248,0.14)' },
+                { value: 'meeting', label: 'Meeting', color: '#a855f7', bg: 'rgba(168,85,247,0.14)' },
+                { value: 'personal', label: 'Personal', color: '#fb7185', bg: 'rgba(251,113,133,0.14)' },
+                { value: 'urgent', label: 'Urgent', color: '#f43f5e', bg: 'rgba(244,63,94,0.14)' },
+              ].map((cat) => {
+                const active = eventForm.category === cat.value;
+                return (
+                  <button
+                    key={cat.value}
+                    type="button"
+                    onClick={() => setEventForm((f) => ({ ...f, category: cat.value }))}
+                    className="flex items-center justify-center gap-1 rounded-xl py-1.5 px-1.5 text-[11px] font-semibold border transition-all active:scale-95 cursor-pointer truncate"
+                    style={{
+                      background: active ? cat.bg : 'var(--bg-surface)',
+                      borderColor: active ? cat.color : 'var(--border-subtle)',
+                      color: active ? cat.color : 'var(--text-muted)',
+                    }}
+                  >
+                    <span className="h-1.5 w-1.5 rounded-full shrink-0" style={{ background: cat.color }} />
+                    <span className="truncate">{cat.label}</span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
-          <div className="flex items-center justify-end gap-2.5 pt-2" style={{ borderTop: '1px solid var(--border-subtle)' }}>
+          <div className="flex items-center justify-end gap-2 pt-2" style={{ borderTop: '1px solid var(--border-subtle)' }}>
             <button
               type="button"
               onClick={() => setEventModalOpen(false)}
-              className="btn-glass rounded-xl px-4 py-2 text-xs"
+              className="btn-glass rounded-full px-4 py-1.5 text-xs font-semibold cursor-pointer"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="btn-glass-primary rounded-xl px-5 py-2 text-xs font-bold"
+              className="btn-glass-primary rounded-full px-5 py-1.5 text-xs font-bold cursor-pointer"
             >
               Save Event
             </button>

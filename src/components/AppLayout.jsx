@@ -117,9 +117,11 @@ export default function AppLayout() {
         <Outlet />
       </main>
 
-      {/* Announcements — Notebook Theme & Fun Zone */}
-      <NotebookAnnouncement />
-      <FunZoneAnnouncement />
+      {/* Announcements — Notebook Theme & Fun Zone (Responsive Flex Stack) */}
+      <div className="fixed z-[1200] pointer-events-none inset-x-3.5 bottom-[86px] flex flex-col items-center gap-3 md:inset-x-auto md:right-5 md:bottom-[88px] xl:bottom-5 md:items-end">
+        <NotebookAnnouncement />
+        <FunZoneAnnouncement />
+      </div>
     </div>
   );
 }

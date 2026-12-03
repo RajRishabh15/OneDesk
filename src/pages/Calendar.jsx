@@ -701,13 +701,13 @@ export default function CalendarPage() {
         )}
       </div>
 
-      {/* ── Event Modal ────────────────────────────────────────── */}
+      {/* ── Event Modal (Single Unified Non-Scrollable Box) ────────────────────────────────────────── */}
       <Modal
         open={modalOpen}
         onClose={() => setModalOpen(false)}
         title={editing ? (editing.isTask ? 'View task deadline' : 'Edit event') : 'New event'}
       >
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} className="space-y-2.5">
           {/* Title */}
           <Field label="Title">
             <input
@@ -715,14 +715,14 @@ export default function CalendarPage() {
               value={form.title}
               disabled={editing?.isTask}
               onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))}
-              placeholder="e.g., Team Standup, Product Launch, Doctor Appt…"
-              className={inputCls}
+              placeholder="e.g., Team Standup, Product Launch…"
+              className="w-full rounded-2xl px-3.5 py-2 text-xs sm:text-sm outline-none border transition-all"
               style={inputStyle}
             />
           </Field>
 
           {/* Date & Time */}
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-2.5">
             <Field label="Date">
               <CustomDatePicker
                 required
@@ -738,6 +738,7 @@ export default function CalendarPage() {
                 value={form.time}
                 onChange={(e) => setForm((f) => ({ ...f, time: e.target.value }))}
                 placeholder="Select time"
+                align="right"
               />
             </Field>
           </div>
@@ -746,18 +747,18 @@ export default function CalendarPage() {
           {!editing?.isTask && (
             <div>
               <label
-                className="block text-[10px] font-bold uppercase tracking-[0.1em] mb-1.5"
+                className="block text-[10px] font-bold uppercase tracking-[0.1em] mb-1"
                 style={{ color: 'var(--text-muted)' }}
               >
                 Category
               </label>
-              <div className="grid grid-cols-4 gap-2">
+              <div className="grid grid-cols-4 gap-1.5">
                 {CATEGORIES.map((cat) => (
                   <button
                     key={cat.id}
                     type="button"
                     onClick={() => setForm((f) => ({ ...f, category: cat.id }))}
-                    className="flex items-center justify-center gap-1.5 rounded-full py-2 px-2.5 text-xs font-semibold border transition-all active:scale-95"
+                    className="flex items-center justify-center gap-1 rounded-xl py-1.5 px-1.5 text-[11px] font-semibold border transition-all active:scale-95 cursor-pointer truncate"
                     style={{
                       background: form.category === cat.id ? cat.bg : 'var(--bg-surface)',
                       borderColor: form.category === cat.id ? cat.color : 'var(--border-subtle)',
@@ -765,10 +766,10 @@ export default function CalendarPage() {
                     }}
                   >
                     <span
-                      className="h-2 w-2 rounded-full"
+                      className="h-1.5 w-1.5 rounded-full shrink-0"
                       style={{ background: cat.color }}
                     />
-                    {cat.label}
+                    <span className="truncate">{cat.label}</span>
                   </button>
                 ))}
               </div>
@@ -776,30 +777,30 @@ export default function CalendarPage() {
           )}
 
           {/* Description */}
-          <Field label="Description / Agenda">
+          <Field label="Agenda / Notes">
             <textarea
               value={form.description}
               disabled={editing?.isTask}
               onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
-              rows={3}
+              rows={2}
               placeholder="Add details, Zoom link, or location…"
-              className={`${inputCls} resize-none`}
+              className="w-full rounded-2xl px-3.5 py-2 text-xs outline-none border transition-all resize-none leading-relaxed"
               style={inputStyle}
             />
           </Field>
 
-          {/* Reminder Toggle (Using new robust Toggle) */}
+          {/* Reminder Toggle */}
           {!editing?.isTask && (
             <div
-              className="flex items-center justify-between rounded-2xl px-4 py-3"
+              className="flex items-center justify-between rounded-2xl px-3.5 py-2"
               style={{ background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)' }}
             >
               <div>
-                <p className="text-sm font-medium" style={{ color: 'var(--text-primary)' }}>
+                <p className="text-xs font-semibold" style={{ color: 'var(--text-primary)' }}>
                   Set event reminder
                 </p>
-                <p className="text-[11px] mt-0.5" style={{ color: 'var(--text-muted)' }}>
-                  Notify me ahead of time
+                <p className="text-[10px]" style={{ color: 'var(--text-muted)' }}>
+                  Notify ahead of time
                 </p>
               </div>
               <Toggle
@@ -819,7 +820,7 @@ export default function CalendarPage() {
               <button
                 type="button"
                 onClick={handleDelete}
-                className="flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold transition-all hover:brightness-125"
+                className="flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all hover:brightness-125 cursor-pointer"
                 style={{
                   background: 'rgba(251,113,133,0.1)',
                   border: '1px solid rgba(251,113,133,0.3)',
@@ -836,14 +837,14 @@ export default function CalendarPage() {
               <button
                 type="button"
                 onClick={() => setModalOpen(false)}
-                className="btn-glass rounded-full px-5 py-2 text-xs font-semibold"
+                className="btn-glass rounded-full px-4 py-1.5 text-xs font-semibold cursor-pointer"
               >
                 Cancel
               </button>
               {!editing?.isTask && (
                 <button
                   type="submit"
-                  className="btn-glass-primary rounded-full px-6 py-2 text-xs font-bold text-white shadow-md active:scale-95"
+                  className="btn-glass-primary rounded-full px-5 py-1.5 text-xs font-bold text-white shadow-md active:scale-95 cursor-pointer"
                 >
                   {editing ? 'Save changes' : 'Add event'}
                 </button>

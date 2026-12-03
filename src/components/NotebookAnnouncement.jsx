@@ -61,7 +61,7 @@ export default function NotebookAnnouncement() {
         role="alertdialog"
         aria-live="polite"
         aria-label="Notebook Light Mode Theme available"
-        className="nb-toast"
+        className="nb-toast pointer-events-auto"
         style={{
           background: "var(--bg-card-solid)",
           border: "1.5px dashed var(--border-card)",
@@ -222,12 +222,9 @@ export default function NotebookAnnouncement() {
       </div>
 
       <style>{`
-        /* Desktop: positioned above the FunZone toast with 12px gap */
+        /* Responsive card inside shared flex stack */
         .nb-toast {
-          position: fixed;
-          z-index: 1201;
-          right: 20px;
-          bottom: 126px;
+          position: relative;
           width: min(310px, calc(100vw - 28px));
           padding: 12px 14px 13px;
           box-sizing: border-box;
@@ -235,15 +232,11 @@ export default function NotebookAnnouncement() {
           animation: nb-enter-right 0.36s cubic-bezier(0.16, 1, 0.3, 1) forwards;
         }
 
-        /* Mobile + small tablet: compact centered banner above mobile FunZone toast */
-        @media (max-width: 900px) {
+        /* Mobile + small tablet: full-width up to 360px centered */
+        @media (max-width: 767px) {
           .nb-toast {
-            left: 14px;
-            right: 14px;
-            bottom: 188px;
+            width: 100%;
             max-width: 360px;
-            margin: 0 auto;
-            width: auto;
             animation: nb-enter-up 0.36s cubic-bezier(0.16, 1, 0.3, 1) forwards;
           }
         }

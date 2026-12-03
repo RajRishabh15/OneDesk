@@ -32,7 +32,7 @@ export default function Modal({ open, onClose, title, children, wide = false }) 
   if (!open) return null;
 
   return createPortal(
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 overscroll-contain">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 overscroll-contain">
       {/* Fullscreen Backdrop — mounted directly to document.body so it covers 100% of the entire viewport */}
       <div
         className="fixed inset-0 transition-opacity"
@@ -50,9 +50,9 @@ export default function Modal({ open, onClose, title, children, wide = false }) 
         tabIndex={-1}
         className={[
           'relative w-full outline-none flex flex-col',
-          'rounded-t-[32px] sm:rounded-[32px]',
-          'max-h-[92vh] sm:max-h-[88vh]',
-          'overflow-hidden',
+          'rounded-[26px] sm:rounded-[28px]',
+          'max-h-[94dvh]',
+          'overflow-visible',
           wide ? 'sm:max-w-2xl' : 'sm:max-w-md',
           'animate-modal-up shadow-2xl',
           isNotebook ? 'nb-modal-panel nb-brass-corner' : '',
@@ -79,24 +79,9 @@ export default function Modal({ open, onClose, title, children, wide = false }) 
           />
         )}
 
-        {/* Mobile grab handle bar */}
-        <div className="w-10 h-1 rounded-full bg-stone-400/40 dark:bg-stone-600/40 mx-auto mt-2.5 sm:hidden shrink-0" />
-
-        {/* Wire Ring Binder Coils Header on Notebook Mode */}
-        {isNotebook && (
-          <div className="nb-wire-binder pt-2 px-6 pb-0">
-            <div className="nb-wire-ring" />
-            <div className="nb-wire-ring" />
-            <div className="nb-wire-ring" />
-            <div className="nb-wire-ring" />
-            <div className="nb-wire-ring" />
-            <div className="nb-wire-ring" />
-          </div>
-        )}
-
-        {/* Header - Fixed & pinned, never scrolls away */}
+        {/* Header - Fixed & pinned */}
         <div
-          className={`flex items-center justify-between px-4 sm:px-6 py-3 sm:py-4 shrink-0 z-10 ${
+          className={`flex items-center justify-between px-4 sm:px-5 py-3 shrink-0 z-10 rounded-t-[26px] sm:rounded-t-[28px] ${
             isNotebook ? 'nb-modal-header' : ''
           }`}
           style={{
@@ -132,9 +117,9 @@ export default function Modal({ open, onClose, title, children, wide = false }) 
           </button>
         </div>
 
-        {/* Body - Clean scrollable content with notebook ruled paper styling */}
+        {/* Body - Single unified non-scrollable container on standard screens */}
         <div
-          className={`px-4 sm:px-6 py-4 sm:py-5 overflow-y-auto overscroll-contain flex-1 custom-scrollbar ${
+          className={`px-4 sm:px-5 py-3.5 sm:py-4 overflow-visible flex-1 ${
             isNotebook ? 'nb-ruled nb-margin' : ''
           }`}
         >
