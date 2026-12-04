@@ -105,10 +105,17 @@ export default function CalendarPage() {
 
   useEffect(() => {
     if (location.state?.createEvent) {
+      const prefill = location.state?.prefillTitle || '';
       window.history.replaceState({}, '');
       setEditing(null);
-      setForm(emptyForm);
+      setForm({ ...emptyForm, title: prefill });
       setTimeout(() => setModalOpen(true), 60);
+    } else if (location.state?.openEventId) {
+      const target = events.find((ev) => ev.id === location.state.openEventId);
+      window.history.replaceState({}, '');
+      if (target) {
+        setTimeout(() => openEdit(target), 60);
+      }
     }
   }, [location.state]);
 

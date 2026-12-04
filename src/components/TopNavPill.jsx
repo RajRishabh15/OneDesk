@@ -37,270 +37,20 @@ import {
   MessageSquare,
   CircleDot,
   Quote,
+  Clock,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useData } from '../context/DataContext';
 import { useSettings } from '../context/SettingsContext';
 import { useTheme, THEMES } from '../context/ThemeContext';
+import {
+  runDynamicSearch,
+  getRecentSearches,
+  saveRecentSearch,
+  clearRecentSearches,
+  splitHighlight,
+} from '../utils/searchEngine';
 import OneDeskLogo from './OneDeskLogo';
-
-/* ── Searchable Pages Registry ─────────────────────────── */
-const PAGE_ITEMS = [
-  {
-    id: 'page-home',
-    label: 'Home Dashboard',
-    description: 'Workspace command center, glanceable metrics, quick actions & focus tasks',
-    keywords: ['home', 'dashboard', 'overview', 'main', 'start', 'metrics', 'glance', 'focus', 'nav dock'],
-    icon: Home,
-    path: '/',
-    color: '#818cf8',
-  },
-  {
-    id: 'page-tasks',
-    label: 'Tasks & Todo',
-    description: 'Single-box task creator, priority pills, statuses, due dates & Kanban board',
-    keywords: ['tasks', 'todo', 'task list', 'to do', 'checklist', 'work', 'kanban', 'priority', 'status', 'deadline', 'date picker'],
-    icon: CheckSquare,
-    path: '/tasks',
-    color: '#f43f5e',
-  },
-  {
-    id: 'page-notes',
-    label: 'Notes & Notebook',
-    description: 'Capture markdown drafts, quick ideas & personal journal entries',
-    keywords: ['notes', 'notebook', 'drafts', 'journal', 'scratchpad', 'ideas', 'docs', 'text', 'markdown', 'write'],
-    icon: StickyNote,
-    path: '/notes',
-    color: '#10b981',
-  },
-  {
-    id: 'page-calendar',
-    label: 'Schedule & Calendar',
-    description: 'Daily agenda, timeblocking, enhanced date & time picker & reminders',
-    keywords: ['schedule', 'calendar', 'agenda', 'planner', 'timeline', 'timeblock', 'meetings', 'events', 'date', 'date picker', 'time picker', 'month', 'week'],
-    icon: Calendar,
-    path: '/calendar',
-    color: '#f59e0b',
-  },
-  {
-    id: 'page-funzone',
-    label: 'Fun Zone Arcade',
-    description: 'Mini-game hub featuring Zen Bubble Pop, Grid Clear & upcoming arcade picks',
-    keywords: ['fun', 'zone', 'funzone', 'game', 'games', 'arcade', 'play', 'break', 'breaktime', 'retro', 'mini games', 'chill', '2048', 'snake'],
-    icon: Gamepad2,
-    path: '/fun-zone',
-    badge: 'ARCADE',
-    color: '#ec4899',
-  },
-  {
-    id: 'page-bubble-pop',
-    label: 'Zen Bubble Pop & Grid Clear',
-    description: 'Tactile bubble wrap, color-match Grid Clear, live stopwatch & time records',
-    keywords: ['zen', 'bubble', 'pop', 'bubble pop', 'grid', 'grid clear', 'match', 'stopwatch', 'timer', 'record', 'best time', 'reset stats', 'game', 'arcade'],
-    icon: CircleDot,
-    path: '/fun-zone/bubble-pop',
-    badge: 'PLAY',
-    color: '#34d399',
-  },
-  {
-    id: 'page-appearance',
-    label: 'Themes, Interaction & Appearance',
-    description: '11 bloom themes, hourly quote bar toggle, ambient waves & sensory physics',
-    keywords: ['appearance', 'themes', 'styles', 'colors', 'palettes', 'notebook style', 'dark mode', 'light mode', 'design', 'bloom', 'ripple', 'interaction', 'quotes', 'top bar'],
-    icon: Palette,
-    path: '/settings/appearance',
-    color: '#06b6d4',
-  },
-  {
-    id: 'page-settings',
-    label: 'Settings & Preferences',
-    description: 'Google sign-in profile, password security, permanent delete, app info v4.12 & feedback',
-    keywords: ['settings', 'preferences', 'configuration', 'options', 'account', 'profile', 'sound', 'haptics', 'security', 'delete account', 'v4.12'],
-    icon: Settings,
-    path: '/settings',
-    color: '#a855f7',
-  },
-  {
-    id: 'page-landing',
-    label: 'OneDesk Landing Page',
-    description: 'Redesigned public landing page, feature showcase & highlights',
-    keywords: ['landing', 'landing page', 'welcome', 'showcase', 'website', 'features', 'intro', 'about onedesk', 'preview'],
-    icon: Sparkles,
-    path: '/landing',
-    badge: 'SHOWCASE',
-    color: '#3b82f6',
-  },
-];
-
-/* ── Searchable Quick Actions Registry ─────────────────── */
-const ACTION_ITEMS = [
-  {
-    id: 'action-task',
-    label: '+ Create New Task',
-    description: 'Add an action item with priority & due date',
-    keywords: ['new task', 'add task', 'create task', '+ task', 'make task', 'schedule task'],
-    icon: CheckSquare,
-    action: 'newTask',
-    path: '/tasks',
-    color: '#f43f5e',
-  },
-  {
-    id: 'action-note',
-    label: '+ Create Quick Note',
-    description: 'Capture markdown thoughts or journal draft',
-    keywords: ['new note', 'add note', 'create note', '+ note', 'write note', 'journal entry'],
-    icon: FileText,
-    action: 'newNote',
-    path: '/notes',
-    color: '#10b981',
-  },
-  {
-    id: 'action-event',
-    label: '+ Schedule Calendar Event',
-    description: 'Block time on your daily schedule or calendar',
-    keywords: ['schedule event', 'new event', 'add event', '+ event', 'block time', 'meeting', 'book slot'],
-    icon: CalendarPlus,
-    action: 'newEvent',
-    path: '/calendar',
-    color: '#f59e0b',
-  },
-  {
-    id: 'action-bubble-pop',
-    label: 'Play Zen Bubble Pop',
-    description: 'Open Zen Bubble Pop & Grid Clear with live stopwatch records',
-    keywords: ['play bubble pop', 'zen bubble pop', 'grid clear', 'stopwatch', 'game', 'fun zone', 'micro break', 'pop'],
-    icon: CircleDot,
-    path: '/fun-zone/bubble-pop',
-    badge: 'GAME',
-    color: '#34d399',
-  },
-  {
-    id: 'action-toggle-quotes',
-    label: 'Toggle Top Bar Hourly Quotes',
-    description: 'Switch between unified quote bar and divided corner bubble bars',
-    keywords: ['quote', 'quotes', 'hourly quote', 'typewriter', 'top bar', 'split nav', 'divide', 'join', 'bubble bar', 'thought of the hour'],
-    icon: Quote,
-    action: 'toggleTopBarQuotes',
-    color: '#818cf8',
-  },
-  {
-    id: 'action-feedback',
-    label: 'Share User Feedback',
-    description: 'Direct Google Form link to suggest features & report issues',
-    keywords: ['feedback', 'share feedback', 'google form', 'form', 'gform', 'survey', 'report issue', 'suggest', 'review', 'rating'],
-    icon: MessageSquareHeart,
-    url: 'https://forms.gle/SBwAELPdwsbXjFpk8',
-    external: true,
-    badge: 'GOOGLE FORM',
-    color: '#ec4899',
-  },
-];
-
-/* ── Searchable Settings & System Registry ─────────────── */
-const SETTINGS_ITEMS = [
-  {
-    id: 'profile',
-    label: 'Profile & Google Account',
-    description: 'Update display name, avatar picture & Google OAuth account info',
-    keywords: ['profile', 'name', 'avatar', 'photo', 'picture', 'account', 'user', 'display', 'google', 'oauth', 'google sign in'],
-    icon: UserIcon,
-    path: '/settings',
-    navState: { openModal: 'editProfile' },
-    color: '#818cf8',
-  },
-  {
-    id: 'password',
-    label: 'Password & Security',
-    description: 'Update password, forgot/reset recovery & enhanced credential security',
-    keywords: ['password', 'security', 'login', 'change password', 'reset', 'credentials', 'auth', 'protection', 'forgot password'],
-    icon: Key,
-    path: '/settings',
-    navState: { openModal: 'changePassword' },
-    color: '#f59e0b',
-  },
-  {
-    id: 'appearance',
-    label: 'Appearance & Bloom Themes',
-    description: '11 themes with circular bloom animations, notebook styles & dark/light mode',
-    keywords: ['theme', 'dark', 'light', 'appearance', 'color', 'notebook', 'style', 'palette', 'mode', 'bloom', 'ripple', 'transition'],
-    icon: Palette,
-    path: '/settings/appearance',
-    color: '#34d399',
-  },
-  {
-    id: 'top-bar-quotes',
-    label: 'Top Bar Hourly Quotes & Split Nav',
-    description: 'Toggle hourly typewriter quotes & unified/divided top bubble bars',
-    keywords: ['quote', 'quotes', 'hourly quote', 'typewriter', 'thought of the hour', 'top bar', 'nav bar', 'bubble bar', 'split', 'divide', 'join', 'interaction'],
-    icon: Quote,
-    path: '/settings/appearance',
-    color: '#818cf8',
-  },
-  {
-    id: 'sensory',
-    label: 'Interactive & Sensory Dynamics',
-    description: 'Audio chimes, tactile spring physics, nav badges & ambient waves',
-    keywords: ['sound', 'audio', 'chime', 'bell', 'sound effects', 'haptic', 'spring', 'physics', 'wave', 'sensory', 'dynamics', 'interaction', 'due badges'],
-    icon: Sparkles,
-    path: '/settings/appearance',
-    color: '#06b6d4',
-  },
-  {
-    id: 'notifications',
-    label: 'Notifications & Alerts',
-    description: 'Browser desktop notifications for deadlines & schedule',
-    keywords: ['notification', 'alert', 'reminder', 'deadline', 'bell', 'push', 'desktop', 'browser alert'],
-    icon: Bell,
-    path: '/settings',
-    color: '#f472b6',
-  },
-  {
-    id: 'feedback-section',
-    label: 'User Feedback & Suggestions',
-    description: 'Submit feedback via Google Form or suggest improvements',
-    keywords: ['feedback', 'user feedback', 'google form', 'gform', 'survey', 'form', 'suggestions', 'report', 'support'],
-    icon: MessageSquareHeart,
-    path: '/settings',
-    url: 'https://forms.gle/SBwAELPdwsbXjFpk8',
-    color: '#ec4899',
-  },
-  {
-    id: 'app-info',
-    label: 'App Info (v4.12)',
-    description: 'Build #OD-4.12-1, Latest Updates changelog & all systems normal status',
-    keywords: ['info', 'app info', 'version', 'build', 'v4.12', 'od-4.12-1', 'phase4', 'release date', 'system info', 'status', 'changelog', 'latest updates', 'developer', 'updates', 'whats new'],
-    icon: Info,
-    path: '/settings',
-    navState: { openModal: 'changelog' },
-    badge: 'v4.12',
-    color: '#10b981',
-  },
-  {
-    id: 'danger',
-    label: 'Permanent Delete Account (Danger Zone)',
-    description: 'Permanently delete your workspace account and wipe all cloud data',
-    keywords: ['delete', 'permanent delete', 'delete account', 'remove', 'danger', 'terminate', 'deactivate', 'wipe', 'danger zone'],
-    icon: Trash2,
-    path: '/settings',
-    navState: { openModal: 'deleteAccount' },
-    color: '#f87171',
-  },
-];
-
-/* ── Searchable theme keywords ─────────────────────────── */
-const THEME_SEARCH_KEYWORDS = {
-  dark: ['dark', 'midnight', 'indigo', 'night', 'deep', 'black', 'dark mode', 'standard dark'],
-  light: ['light', 'daylight', 'day', 'stone', 'white', 'bright', 'light mode', 'standard light'],
-  'notebook-light': ['notebook', 'notebook light', 'journal', 'parchment', 'paper', 'writer', 'book', 'sepia', 'ruled paper', 'study', 'ivory'],
-  'notebook-dark': ['notebook', 'notebook dark', 'journal', 'obsidian', 'brass', 'leather', 'dark notebook', 'dark journal', 'spine', 'vintage'],
-  aurora: ['aurora', 'green', 'emerald', 'mint', 'northern lights', 'forest', 'nature'],
-  ocean: ['ocean', 'blue', 'cyan', 'sea', 'water', 'aqua', 'marine', 'deep blue'],
-  rose: ['rose', 'rosé', 'pink', 'blush', 'red', 'cream', 'pastel', 'wine'],
-  amber: ['amber', 'ember', 'gold', 'orange', 'warm', 'honey', 'sunset', 'autumn'],
-  peacock: ['peacock', 'teal', 'turquoise', 'cyan', 'green', 'blue', 'sea', 'feather'],
-  lavender: ['lavender', 'violet', 'purple', 'lilac', 'plum', 'dream'],
-  babypink: ['baby pink', 'babypink', 'pink', 'pastel', 'cotton candy', 'sakura', 'sweet pink'],
-};
 
 /* ── 24 Curated Hourly Thoughts (1 Quote Per Hour) ── */
 const HOURLY_THOUGHTS = [
@@ -383,6 +133,8 @@ export default function TopNavPill() {
   const [searchOpen, setSearchOpen]             = useState(false);
   const [searchRendered, setSearchRendered]   = useState(false);
   const [searchAnimating, setSearchAnimating] = useState(false);
+  const [activeIndex, setActiveIndex]           = useState(0);
+  const [recentSearches, setRecentSearches]     = useState(() => getRecentSearches());
 
   /* ── Fluid Fly-Up & Fly-Down Animation Lifecycle ── */
   useEffect(() => {
@@ -524,70 +276,23 @@ export default function TopNavPill() {
   }, []);
 
   const results = useMemo(() => {
-    const q = query.toLowerCase().trim();
-    if (!q) {
-      return {
-        isDefault: true,
-        pages: PAGE_ITEMS.slice(0, 4),
-        actions: ACTION_ITEMS,
-        settings: SETTINGS_ITEMS.slice(0, 4),
-        themes: THEMES.filter(t => !t.comingSoon).slice(0, 4),
-        tasks: tasks.slice(0, 3),
-        notes: notes.slice(0, 3),
-        events: events.slice(0, 3),
-      };
-    }
+    let bestZenTime = null;
+    try {
+      const v = parseInt(localStorage.getItem('onedesk_funzone_best_time') || '0', 10);
+      if (v > 0) bestZenTime = v;
+    } catch {}
 
-    const isGenericThemeSearch = ['theme', 'themes', 'palette', 'palettes', 'color', 'colors', 'mode', 'modes', 'look', 'skin'].includes(q);
-    const isGenericPageSearch = ['page', 'pages', 'navigate', 'goto', 'go to', 'open', 'view', 'screen'].includes(q);
-    const isGenericActionSearch = ['action', 'actions', 'create', 'new', 'add', '+', 'quick', 'make'].includes(q);
-    const isGenericSettingsSearch = ['setting', 'settings', 'config', 'preference', 'preferences', 'option', 'options', 'system'].includes(q);
-
-    return {
-      isDefault: false,
-      pages: PAGE_ITEMS.filter(p => {
-        if (isGenericPageSearch) return true;
-        const nameNorm = p.label.toLowerCase();
-        const descNorm = p.description.toLowerCase();
-        const kw = p.keywords || [];
-        return nameNorm.includes(q) || descNorm.includes(q) || kw.some(k => k.includes(q) || q.includes(k));
-      }),
-      actions: ACTION_ITEMS.filter(a => {
-        if (isGenericActionSearch) return true;
-        const nameNorm = a.label.toLowerCase();
-        const descNorm = a.description.toLowerCase();
-        const kw = a.keywords || [];
-        return nameNorm.includes(q) || descNorm.includes(q) || kw.some(k => k.includes(q) || q.includes(k));
-      }),
-      settings: SETTINGS_ITEMS.filter(s => {
-        if (isGenericSettingsSearch) return true;
-        const nameNorm = s.label.toLowerCase();
-        const descNorm = s.description.toLowerCase();
-        const kw = s.keywords || [];
-        return nameNorm.includes(q) || descNorm.includes(q) || kw.some(k => k.includes(q) || q.includes(k));
-      }),
-      themes: THEMES.filter(t => {
-        if (t.comingSoon) return false;
-        if (isGenericThemeSearch) return true;
-        const kw = THEME_SEARCH_KEYWORDS[t.id] || [];
-        const nameNorm = t.name.toLowerCase();
-        const descNorm = t.description?.toLowerCase() || '';
-        const idNorm = t.id.toLowerCase();
-        const modeNorm = t.mode?.toLowerCase() || '';
-
-        return (
-          nameNorm.includes(q) ||
-          idNorm.includes(q) ||
-          descNorm.includes(q) ||
-          modeNorm === q ||
-          kw.some(k => k.includes(q) || q.includes(k))
-        );
-      }),
-      tasks: tasks.filter(t => t.title.toLowerCase().includes(q) || t.description?.toLowerCase().includes(q)),
-      notes: notes.filter(n => n.title.toLowerCase().includes(q) || n.description?.toLowerCase().includes(q)),
-      events: events.filter(ev => ev.title.toLowerCase().includes(q) || ev.description?.toLowerCase().includes(q)),
-    };
-  }, [query, notes, tasks, events]);
+    return runDynamicSearch({
+      query,
+      pathname: location.pathname,
+      tasks,
+      notes,
+      events,
+      themes: THEMES,
+      settings,
+      bestZenTime,
+    });
+  }, [query, location.pathname, notes, tasks, events, settings, searchOpen]);
 
   const totalResultsCount =
     results.pages.length +
@@ -598,8 +303,32 @@ export default function TopNavPill() {
     results.notes.length +
     results.events.length;
 
+  useEffect(() => {
+    setActiveIndex(0);
+  }, [query, searchOpen]);
+
   function handleSelectSearchResult(item, type) {
     if (playChime) playChime('pop');
+
+    if (item && type !== 'recent') {
+      const recentEntry =
+        type === 'theme'
+          ? { key: `theme-${item}`, label: THEMES.find((t) => t.id === item)?.name || item, type: 'theme', payload: item }
+          : type === 'task'
+          ? { key: `task-${item.id}`, label: item.title, type: 'task', payload: { id: item.id, title: item.title } }
+          : type === 'note'
+          ? { key: `note-${item.id}`, label: item.title, type: 'note', payload: { id: item.id, title: item.title } }
+          : type === 'event'
+          ? { key: `event-${item.id}`, label: item.title, type: 'event', payload: { id: item.id, title: item.title } }
+          : item.id
+          ? { key: `${type}-${item.id}`, label: item.label, type, payload: item }
+          : null;
+
+      if (recentEntry) {
+        setRecentSearches(saveRecentSearch(recentEntry));
+      }
+    }
+
     setSearchOpen(false);
     setQuery('');
 
@@ -609,45 +338,140 @@ export default function TopNavPill() {
       return;
     }
 
-    if (item.action === 'toggleTopBarQuotes') {
+    if (item?.action === 'toggleTopBarQuotes') {
       toggleSetting?.('topBarQuotes');
       return;
     }
 
-    if (item.url) {
+    if (item?.action === 'quickCreateTask') {
+      navigate('/tasks', { state: { createTask: true, prefillTitle: item.prefill } });
+      return;
+    }
+    if (item?.action === 'quickCreateNote') {
+      navigate('/notes', { state: { createNote: true, prefillTitle: item.prefill } });
+      return;
+    }
+    if (item?.action === 'quickCreateEvent') {
+      navigate('/calendar', { state: { createEvent: true, prefillTitle: item.prefill } });
+      return;
+    }
+
+    if (item?.url) {
       window.open(item.url, '_blank', 'noopener,noreferrer');
       return;
     }
 
-    if (item.action === 'newTask') {
+    if (item?.action === 'newTask') {
       navigate('/tasks', { state: { createTask: true } });
       return;
     }
-    if (item.action === 'newNote') {
+    if (item?.action === 'newNote') {
       navigate('/notes', { state: { createNote: true } });
       return;
     }
-    if (item.action === 'newEvent') {
+    if (item?.action === 'newEvent') {
       navigate('/calendar', { state: { createEvent: true } });
       return;
     }
 
-    if (item.path) {
+    if (item?.path) {
       navigate(item.path, { state: item.navState || {} });
       return;
     }
 
     if (type === 'task') {
-      navigate('/tasks');
+      navigate('/tasks', item?.id ? { state: { openTaskId: item.id } } : undefined);
       return;
     }
     if (type === 'note') {
-      navigate('/notes');
+      navigate('/notes', item?.id ? { state: { openNoteId: item.id } } : undefined);
       return;
     }
     if (type === 'event') {
-      navigate('/calendar');
+      navigate('/calendar', item?.id ? { state: { openEventId: item.id } } : undefined);
       return;
+    }
+  }
+
+  // Build ordered navigable items matching rendered sections for Up/Down/Enter keyboard nav
+  const flatSearchActions = useMemo(() => {
+    const list = [];
+    const qTrim = query.trim();
+
+    if (results.isDefault && recentSearches.length > 0) {
+      recentSearches.forEach((rec) => {
+        list.push({
+          key: `recent-${rec.key}`,
+          trigger: () => handleSelectSearchResult(rec.payload, rec.type),
+        });
+      });
+    }
+
+    const order = results.sectionOrder || ['pages', 'actions', 'settings', 'themes', 'tasks', 'notes', 'events'];
+    order.forEach((sec) => {
+      if (sec === 'pages') {
+        results.pages.forEach((item) =>
+          list.push({ key: `page-${item.id}`, trigger: () => handleSelectSearchResult(item, 'page') })
+        );
+      } else if (sec === 'actions') {
+        results.actions.forEach((item) =>
+          list.push({ key: `action-${item.id}`, trigger: () => handleSelectSearchResult(item, 'action') })
+        );
+      } else if (sec === 'settings') {
+        results.settings.forEach((item) =>
+          list.push({ key: `setting-${item.id}`, trigger: () => handleSelectSearchResult(item, 'setting') })
+        );
+      } else if (sec === 'themes') {
+        results.themes.forEach((t) =>
+          list.push({ key: `theme-${t.id}`, trigger: () => handleSelectSearchResult(t.id, 'theme') })
+        );
+      } else if (sec === 'tasks') {
+        results.tasks.slice(0, 4).forEach((t) =>
+          list.push({ key: `task-${t.id}`, trigger: () => handleSelectSearchResult(t, 'task') })
+        );
+      } else if (sec === 'notes') {
+        results.notes.slice(0, 4).forEach((n) =>
+          list.push({ key: `note-${n.id}`, trigger: () => handleSelectSearchResult(n, 'note') })
+        );
+      } else if (sec === 'events') {
+        results.events.slice(0, 4).forEach((ev) =>
+          list.push({ key: `event-${ev.id}`, trigger: () => handleSelectSearchResult(ev, 'event') })
+        );
+      }
+    });
+
+    if (qTrim.length >= 2) {
+      list.push({
+        key: 'quick-task-fallback',
+        trigger: () => handleSelectSearchResult({ action: 'quickCreateTask', prefill: qTrim }, 'action'),
+      });
+      list.push({
+        key: 'quick-note-fallback',
+        trigger: () => handleSelectSearchResult({ action: 'quickCreateNote', prefill: qTrim }, 'action'),
+      });
+      list.push({
+        key: 'quick-event-fallback',
+        trigger: () => handleSelectSearchResult({ action: 'quickCreateEvent', prefill: qTrim }, 'action'),
+      });
+    }
+
+    return list;
+  }, [results, query, recentSearches]);
+
+  const activeItemKey = flatSearchActions[activeIndex]?.key || null;
+
+  function handleSearchInputKeyDown(e) {
+    if (flatSearchActions.length === 0) return;
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      setActiveIndex((i) => (i + 1) % flatSearchActions.length);
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      setActiveIndex((i) => (i - 1 + flatSearchActions.length) % flatSearchActions.length);
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      const target = flatSearchActions[activeIndex] || flatSearchActions[0];
+      target?.trigger();
     }
   }
 
@@ -1381,6 +1205,7 @@ export default function TopNavPill() {
                   ref={desktopSearchInputRef}
                   value={query}
                   onChange={e => setQuery(e.target.value)}
+                  onKeyDown={handleSearchInputKeyDown}
                   placeholder="Search tasks, notes, bubble pop, quotes, themes…"
                   className="flex-1 min-w-0 bg-transparent text-xs sm:text-sm outline-none font-medium"
                   style={{ color: 'var(--text-primary)' }}
@@ -1414,6 +1239,9 @@ export default function TopNavPill() {
                 query={query}
                 totalCount={totalResultsCount}
                 theme={theme}
+                recentSearches={recentSearches}
+                activeItemKey={activeItemKey}
+                onClearRecent={() => setRecentSearches(clearRecentSearches())}
                 onSelect={handleSelectSearchResult}
                 onSeeCategory={(cat) => handleSelectSearchResult(null, cat)}
               />
@@ -1476,6 +1304,7 @@ export default function TopNavPill() {
                   ref={mobileSearchInputRef}
                   value={query}
                   onChange={e => setQuery(e.target.value)}
+                  onKeyDown={handleSearchInputKeyDown}
                   placeholder="Search tasks, notes, bubble pop, quotes…"
                   className="flex-1 min-w-0 bg-transparent text-xs sm:text-sm outline-none font-medium"
                   style={{ color: 'var(--text-primary)' }}
@@ -1713,6 +1542,9 @@ export default function TopNavPill() {
               query={query}
               totalCount={totalResultsCount}
               theme={theme}
+              recentSearches={recentSearches}
+              activeItemKey={activeItemKey}
+              onClearRecent={() => setRecentSearches(clearRecentSearches())}
               onSelect={handleSelectSearchResult}
               onSeeCategory={(cat) => handleSelectSearchResult(null, cat)}
             />
@@ -2301,9 +2133,43 @@ export default function TopNavPill() {
   );
 }
 
-/* ── Unified Search Dropdown View ── */
-function SearchDropdownView({ results, query, totalCount, theme, onSelect, onSeeCategory }) {
+/* ── Match Highlight Helper ── */
+function HighlightText({ text, query }) {
+  const parts = splitHighlight(text, query);
+  return (
+    <>
+      {parts.map((part, idx) =>
+        part.match ? (
+          <mark
+            key={idx}
+            className="bg-transparent font-extrabold underline decoration-2 underline-offset-2"
+            style={{ color: 'var(--accent-color)' }}
+          >
+            {part.text}
+          </mark>
+        ) : (
+          <span key={idx}>{part.text}</span>
+        )
+      )}
+    </>
+  );
+}
+
+/* ── Unified Dynamic Search Dropdown View ── */
+function SearchDropdownView({
+  results,
+  query,
+  totalCount,
+  theme,
+  recentSearches = [],
+  activeItemKey = null,
+  onClearRecent,
+  onSelect,
+  onSeeCategory,
+}) {
   const isDefault = results.isDefault;
+  const qTrim = (query || '').trim();
+  const order = results.sectionOrder || ['pages', 'actions', 'settings', 'themes', 'tasks', 'notes', 'events'];
 
   return (
     <div className="space-y-3.5">
@@ -2314,7 +2180,7 @@ function SearchDropdownView({ results, query, totalCount, theme, onSelect, onSee
             <>
               <Compass size={13} style={{ color: 'var(--accent-color)' }} />
               <span className="text-[11px] font-bold uppercase tracking-wider" style={{ color: 'var(--text-primary)' }}>
-                Quick Launcher &amp; Actions
+                Smart Launcher &amp; Context
               </span>
             </>
           ) : (
@@ -2336,85 +2202,271 @@ function SearchDropdownView({ results, query, totalCount, theme, onSelect, onSee
           )}
         </div>
         <span className="text-[10px] font-mono" style={{ color: 'var(--text-muted)' }}>
-          {isDefault ? 'Explore' : 'Global Search'}
+          {isDefault ? 'Dynamic' : 'Fuzzy Ranked'}
         </span>
       </div>
 
-      {/* Pages Section */}
-      {results.pages && results.pages.length > 0 && (
-        <PageSearchGroup items={results.pages} onSelect={onSelect} />
-      )}
-
-      {/* Quick Actions Section */}
-      {results.actions && results.actions.length > 0 && (
-        <ActionSearchGroup items={results.actions} onSelect={onSelect} />
-      )}
-
-      {/* Settings Section */}
-      {results.settings && results.settings.length > 0 && (
-        <SettingsSearchGroup items={results.settings} onSelect={onSelect} />
-      )}
-
-      {/* Themes Section */}
-      {results.themes && results.themes.length > 0 && (
-        <ThemeSearchGroup
-          items={results.themes}
-          currentTheme={theme}
-          onSelect={(themeId) => onSelect(themeId, 'theme')}
+      {/* Recent Searches (Shown when input is empty) */}
+      {isDefault && recentSearches.length > 0 && (
+        <RecentSearchGroup
+          items={recentSearches}
+          activeItemKey={activeItemKey}
+          onClear={onClearRecent}
+          onSelect={(rec) => onSelect(rec.payload, rec.type)}
         />
       )}
 
-      {/* User Data Sections */}
-      {!isDefault && (
-        <>
-          <SearchGroup
-            label="Tasks"
-            count={results.tasks.length}
-            items={results.tasks.map(t => t.title)}
-            onSee={() => onSeeCategory('task')}
-          />
-          <SearchGroup
-            label="Notes"
-            count={results.notes.length}
-            items={results.notes.map(n => n.title)}
-            onSee={() => onSeeCategory('note')}
-          />
-          <SearchGroup
-            label="Schedule"
-            count={results.events.length}
-            items={results.events.map(e => e.title)}
-            onSee={() => onSeeCategory('event')}
-          />
-        </>
-      )}
+      {/* Relevance-Ranked Dynamic Sections */}
+      {order.map((sec) => {
+        if (sec === 'pages' && results.pages?.length > 0) {
+          return (
+            <PageSearchGroup
+              key="pages"
+              items={results.pages}
+              query={query}
+              activeItemKey={activeItemKey}
+              onSelect={onSelect}
+            />
+          );
+        }
+        if (sec === 'actions' && results.actions?.length > 0) {
+          return (
+            <ActionSearchGroup
+              key="actions"
+              items={results.actions}
+              query={query}
+              activeItemKey={activeItemKey}
+              onSelect={onSelect}
+            />
+          );
+        }
+        if (sec === 'settings' && results.settings?.length > 0) {
+          return (
+            <SettingsSearchGroup
+              key="settings"
+              items={results.settings}
+              query={query}
+              activeItemKey={activeItemKey}
+              onSelect={onSelect}
+            />
+          );
+        }
+        if (sec === 'themes' && results.themes?.length > 0) {
+          return (
+            <ThemeSearchGroup
+              key="themes"
+              items={results.themes}
+              query={query}
+              activeItemKey={activeItemKey}
+              currentTheme={theme}
+              onSelect={(themeId) => onSelect(themeId, 'theme')}
+            />
+          );
+        }
+        if (sec === 'tasks' && results.tasks?.length > 0) {
+          return (
+            <DataSearchGroup
+              key="tasks"
+              label="Tasks"
+              kind="task"
+              items={results.tasks}
+              query={query}
+              activeItemKey={activeItemKey}
+              onSelectItem={(t) => onSelect(t, 'task')}
+              onSeeAll={() => onSeeCategory('task')}
+            />
+          );
+        }
+        if (sec === 'notes' && results.notes?.length > 0) {
+          return (
+            <DataSearchGroup
+              key="notes"
+              label="Notes"
+              kind="note"
+              items={results.notes}
+              query={query}
+              activeItemKey={activeItemKey}
+              onSelectItem={(n) => onSelect(n, 'note')}
+              onSeeAll={() => onSeeCategory('note')}
+            />
+          );
+        }
+        if (sec === 'events' && results.events?.length > 0) {
+          return (
+            <DataSearchGroup
+              key="events"
+              label="Schedule"
+              kind="event"
+              items={results.events}
+              query={query}
+              activeItemKey={activeItemKey}
+              onSelectItem={(ev) => onSelect(ev, 'event')}
+              onSeeAll={() => onSeeCategory('event')}
+            />
+          );
+        }
+        return null;
+      })}
 
       {/* Empty State */}
       {!isDefault && totalCount === 0 && (
-        <div className="py-6 px-4 text-center">
+        <div className="py-4 px-3 text-center">
           <p className="text-xs font-semibold" style={{ color: 'var(--text-primary)' }}>
-            No results found for &ldquo;{query}&rdquo;
+            No matches for &ldquo;{query}&rdquo;
           </p>
           <p className="text-[11px] mt-1 leading-relaxed" style={{ color: 'var(--text-muted)' }}>
-            Try searching for <span style={{ color: 'var(--accent-color)' }}>bubble pop</span>, <span style={{ color: 'var(--accent-color)' }}>quotes</span>, <span style={{ color: 'var(--accent-color)' }}>themes</span>, <span style={{ color: 'var(--accent-color)' }}>tasks</span>, <span style={{ color: 'var(--accent-color)' }}>delete account</span>, or <span style={{ color: 'var(--accent-color)' }}>app info</span>.
+            Create it instantly below or try <span style={{ color: 'var(--accent-color)' }}>bubble pop</span>, <span style={{ color: 'var(--accent-color)' }}>quotes</span>, <span style={{ color: 'var(--accent-color)' }}>themes</span>, or <span style={{ color: 'var(--accent-color)' }}>app info</span>.
           </p>
         </div>
       )}
 
+      {/* Dynamic Quick-Create Command Fallback when typing */}
+      {qTrim.length >= 2 && (
+        <QuickCreateFallbackGroup
+          queryText={qTrim}
+          activeItemKey={activeItemKey}
+          onSelect={onSelect}
+        />
+      )}
+
       {/* Footer shortcut tip */}
-      <div className="pt-2 border-t flex items-center justify-between text-[10px]" style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-muted)' }}>
-        <span className="flex items-center gap-1">
-          <kbd className="px-1.5 py-0.5 rounded border font-mono text-[9px]" style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}>Esc</kbd> dismiss
+      <div className="pt-2 border-t flex flex-wrap items-center justify-between gap-2 text-[10px]" style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-muted)' }}>
+        <span className="flex items-center gap-1.5">
+          <kbd className="px-1.5 py-0.5 rounded border font-mono text-[9px]" style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}>↑↓</kbd> navigate
+          <kbd className="px-1.5 py-0.5 rounded border font-mono text-[9px] ml-1" style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}>↵</kbd> open
         </span>
-        <span className="flex items-center gap-1">
-          <kbd className="px-1.5 py-0.5 rounded border font-mono text-[9px]" style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}>Ctrl+K</kbd> search anytime
+        <span className="flex items-center gap-1.5">
+          <kbd className="px-1.5 py-0.5 rounded border font-mono text-[9px]" style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}>Esc</kbd> close
         </span>
       </div>
     </div>
   );
 }
 
+/* ── Recent searches group ── */
+function RecentSearchGroup({ items, activeItemKey, onClear, onSelect }) {
+  if (!items || items.length === 0) return null;
+  return (
+    <div>
+      <div className="flex items-center justify-between mb-1.5">
+        <div className="flex items-center gap-1.5">
+          <Clock size={10} style={{ color: 'var(--accent-color)' }} />
+          <p className="text-[10px] font-bold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
+            Recent
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={onClear}
+          className="text-[10px] font-semibold cursor-pointer hover:underline"
+          style={{ color: 'var(--text-muted)' }}
+        >
+          Clear
+        </button>
+      </div>
+      <ul className="space-y-1">
+        {items.map((rec) => {
+          const isKeyActive = activeItemKey === `recent-${rec.key}`;
+          return (
+            <li
+              key={rec.key}
+              ref={(el) => {
+                if (isKeyActive && el) el.scrollIntoView({ block: 'nearest' });
+              }}
+              onClick={() => onSelect(rec)}
+              className="flex items-center justify-between gap-2 text-xs py-1.5 px-2.5 rounded-xl cursor-pointer transition-colors"
+              style={{
+                background: isKeyActive ? 'var(--bg-surface)' : 'transparent',
+                border: isKeyActive ? '1px solid color-mix(in srgb, var(--accent-color) 40%, transparent)' : '1px solid transparent',
+                color: 'var(--text-primary)',
+              }}
+              onMouseEnter={e => { if (!isKeyActive) e.currentTarget.style.background = 'var(--bg-surface)'; }}
+              onMouseLeave={e => { if (!isKeyActive) e.currentTarget.style.background = 'transparent'; }}
+            >
+              <span className="truncate font-medium">{rec.label}</span>
+              <span
+                className="text-[9px] uppercase font-mono px-1.5 py-0.5 rounded shrink-0"
+                style={{ background: 'var(--bg-surface)', color: 'var(--text-muted)' }}
+              >
+                {rec.type}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
+/* ── Quick-Create Fallback Group ── */
+function QuickCreateFallbackGroup({ queryText, activeItemKey, onSelect }) {
+  const fallbacks = [
+    {
+      key: 'quick-task-fallback',
+      label: `Add task "${queryText}"`,
+      icon: CheckSquare,
+      color: '#f43f5e',
+      action: 'quickCreateTask',
+    },
+    {
+      key: 'quick-note-fallback',
+      label: `Create note "${queryText}"`,
+      icon: FileText,
+      color: '#10b981',
+      action: 'quickCreateNote',
+    },
+    {
+      key: 'quick-event-fallback',
+      label: `Schedule "${queryText}"`,
+      icon: CalendarPlus,
+      color: '#f59e0b',
+      action: 'quickCreateEvent',
+    },
+  ];
+
+  return (
+    <div className="pt-2 border-t" style={{ borderColor: 'var(--border-subtle)' }}>
+      <div className="flex items-center gap-1.5 mb-1.5">
+        <Plus size={10} style={{ color: 'var(--accent-color)' }} />
+        <p className="text-[10px] font-bold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
+          Quick Capture
+        </p>
+      </div>
+      <ul className="space-y-1">
+        {fallbacks.map((fb) => {
+          const Icon = fb.icon;
+          const isKeyActive = activeItemKey === fb.key;
+          return (
+            <li
+              key={fb.key}
+              ref={(el) => {
+                if (isKeyActive && el) el.scrollIntoView({ block: 'nearest' });
+              }}
+              onClick={() => onSelect({ action: fb.action, prefill: queryText }, 'action')}
+              className="flex items-center justify-between gap-2 text-xs py-1.5 px-2.5 rounded-xl cursor-pointer transition-colors"
+              style={{
+                background: isKeyActive ? 'var(--bg-surface)' : 'transparent',
+                border: isKeyActive ? '1px solid color-mix(in srgb, var(--accent-color) 40%, transparent)' : '1px solid transparent',
+                color: 'var(--text-primary)',
+              }}
+              onMouseEnter={e => { if (!isKeyActive) e.currentTarget.style.background = 'var(--bg-surface)'; }}
+              onMouseLeave={e => { if (!isKeyActive) e.currentTarget.style.background = 'transparent'; }}
+            >
+              <div className="flex items-center gap-2 min-w-0">
+                <Icon size={13} style={{ color: fb.color }} className="shrink-0" />
+                <span className="truncate font-semibold">{fb.label}</span>
+              </div>
+              <ArrowRight size={12} className="shrink-0 opacity-60" style={{ color: 'var(--accent-color)' }} />
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
 /* ── Pages search result group ── */
-function PageSearchGroup({ items, onSelect }) {
+function PageSearchGroup({ items, query, activeItemKey, onSelect }) {
   if (!items || items.length === 0) return null;
   return (
     <div>
@@ -2427,13 +2479,21 @@ function PageSearchGroup({ items, onSelect }) {
       <ul className="space-y-1">
         {items.map((item) => {
           const Icon = item.icon;
+          const isKeyActive = activeItemKey === `page-${item.id}`;
           return (
             <li
               key={item.id}
+              ref={(el) => {
+                if (isKeyActive && el) el.scrollIntoView({ block: 'nearest' });
+              }}
               onClick={() => onSelect(item, 'page')}
               className="flex items-start gap-2.5 text-xs py-2 px-2.5 rounded-xl cursor-pointer group transition-colors"
-              onMouseEnter={e => e.currentTarget.style.background = 'var(--bg-surface)'}
-              onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
+              style={{
+                background: isKeyActive ? 'var(--bg-surface)' : 'transparent',
+                border: isKeyActive ? '1px solid color-mix(in srgb, var(--accent-color) 40%, transparent)' : '1px solid transparent',
+              }}
+              onMouseEnter={e => { if (!isKeyActive) e.currentTarget.style.background = 'var(--bg-surface)'; }}
+              onMouseLeave={e => { if (!isKeyActive) e.currentTarget.style.background = 'transparent'; }}
             >
               <div
                 className="w-7 h-7 rounded-lg flex items-center justify-center shrink-0 border transition-transform group-hover:scale-105 mt-0.5"
@@ -2448,7 +2508,7 @@ function PageSearchGroup({ items, onSelect }) {
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-1.5">
                   <span className="font-semibold text-[11.5px] leading-snug break-words" style={{ color: 'var(--text-primary)' }}>
-                    {item.label}
+                    <HighlightText text={item.label} query={query} />
                   </span>
                   {item.badge && (
                     <span
@@ -2464,7 +2524,7 @@ function PageSearchGroup({ items, onSelect }) {
                   )}
                 </div>
                 <div className="text-[10.5px] leading-relaxed break-words mt-0.5" style={{ color: 'var(--text-muted)' }}>
-                  {item.description}
+                  <HighlightText text={item.description} query={query} />
                 </div>
               </div>
               <ArrowRight size={12} className="shrink-0 opacity-30 group-hover:opacity-80 transition-opacity self-center mt-1" style={{ color: 'var(--accent-color)' }} />
@@ -2477,7 +2537,7 @@ function PageSearchGroup({ items, onSelect }) {
 }
 
 /* ── Actions search result group ── */
-function ActionSearchGroup({ items, onSelect }) {
+function ActionSearchGroup({ items, query, activeItemKey, onSelect }) {
   if (!items || items.length === 0) return null;
   return (
     <div>
@@ -2490,13 +2550,21 @@ function ActionSearchGroup({ items, onSelect }) {
       <ul className="space-y-1">
         {items.map((item) => {
           const Icon = item.icon;
+          const isKeyActive = activeItemKey === `action-${item.id}`;
           return (
             <li
               key={item.id}
+              ref={(el) => {
+                if (isKeyActive && el) el.scrollIntoView({ block: 'nearest' });
+              }}
               onClick={() => onSelect(item, 'action')}
               className="flex items-start gap-2.5 text-xs py-2 px-2.5 rounded-xl cursor-pointer group transition-colors"
-              onMouseEnter={e => e.currentTarget.style.background = 'var(--bg-surface)'}
-              onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
+              style={{
+                background: isKeyActive ? 'var(--bg-surface)' : 'transparent',
+                border: isKeyActive ? '1px solid color-mix(in srgb, var(--accent-color) 40%, transparent)' : '1px solid transparent',
+              }}
+              onMouseEnter={e => { if (!isKeyActive) e.currentTarget.style.background = 'var(--bg-surface)'; }}
+              onMouseLeave={e => { if (!isKeyActive) e.currentTarget.style.background = 'transparent'; }}
             >
               <div
                 className="w-7 h-7 rounded-lg flex items-center justify-center shrink-0 border transition-transform group-hover:scale-105 mt-0.5"
@@ -2511,7 +2579,7 @@ function ActionSearchGroup({ items, onSelect }) {
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-1.5">
                   <span className="font-semibold text-[11.5px] leading-snug break-words" style={{ color: 'var(--text-primary)' }}>
-                    {item.label}
+                    <HighlightText text={item.label} query={query} />
                   </span>
                   {item.badge && (
                     <span
@@ -2530,7 +2598,7 @@ function ActionSearchGroup({ items, onSelect }) {
                   )}
                 </div>
                 <div className="text-[10.5px] leading-relaxed break-words mt-0.5" style={{ color: 'var(--text-muted)' }}>
-                  {item.description}
+                  <HighlightText text={item.description} query={query} />
                 </div>
               </div>
               <ArrowRight size={12} className="shrink-0 opacity-30 group-hover:opacity-80 transition-opacity self-center mt-1" style={{ color: 'var(--accent-color)' }} />
@@ -2542,39 +2610,63 @@ function ActionSearchGroup({ items, onSelect }) {
   );
 }
 
-/* ── Search results group helper ── */
-function SearchGroup({ label, count, items, onSee }) {
-  if (count === 0) return null;
+/* ── Live User Data Group (Tasks / Notes / Schedule — opens exact item!) ── */
+function DataSearchGroup({ label, kind, items, query, activeItemKey, onSelectItem, onSeeAll }) {
+  if (!items || items.length === 0) return null;
   return (
     <div>
       <div className="flex items-center justify-between mb-1">
         <p className="text-[10px] font-bold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
-          {label} <span className="opacity-60">({count})</span>
+          {label} <span className="opacity-60">({items.length})</span>
         </p>
-        <button onClick={onSee} className="text-[10px] font-semibold cursor-pointer hover:underline" style={{ color: 'var(--accent-color)' }}>
+        <button type="button" onClick={onSeeAll} className="text-[10px] font-semibold cursor-pointer hover:underline" style={{ color: 'var(--accent-color)' }}>
           View all
         </button>
       </div>
       <ul className="space-y-1">
-        {items.slice(0, 4).map((t, i) => (
-          <li
-            key={i}
-            onClick={onSee}
-            className="text-xs leading-snug break-words py-1.5 px-2.5 rounded-lg cursor-pointer transition-colors"
-            style={{ color: 'var(--text-primary)' }}
-            onMouseEnter={e => e.currentTarget.style.background = 'var(--bg-surface)'}
-            onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
-          >
-            {t}
-          </li>
-        ))}
+        {items.slice(0, 4).map((item) => {
+          const isKeyActive = activeItemKey === `${kind}-${item.id}`;
+          const meta =
+            kind === 'task'
+              ? [item.priority, item.dueDate].filter(Boolean).join(' • ')
+              : kind === 'note'
+              ? item.category || 'Note'
+              : [item.date, item.time].filter(Boolean).join(' • ');
+
+          return (
+            <li
+              key={item.id}
+              ref={(el) => {
+                if (isKeyActive && el) el.scrollIntoView({ block: 'nearest' });
+              }}
+              onClick={() => onSelectItem(item)}
+              className="flex items-center justify-between gap-2 text-xs py-1.5 px-2.5 rounded-xl cursor-pointer transition-colors"
+              style={{
+                background: isKeyActive ? 'var(--bg-surface)' : 'transparent',
+                border: isKeyActive ? '1px solid color-mix(in srgb, var(--accent-color) 40%, transparent)' : '1px solid transparent',
+                color: 'var(--text-primary)',
+              }}
+              onMouseEnter={e => { if (!isKeyActive) e.currentTarget.style.background = 'var(--bg-surface)'; }}
+              onMouseLeave={e => { if (!isKeyActive) e.currentTarget.style.background = 'transparent'; }}
+            >
+              <span className="leading-snug break-words min-w-0 flex-1 font-medium">
+                <HighlightText text={item.title} query={query} />
+              </span>
+              {meta && (
+                <span className="text-[10px] font-mono shrink-0" style={{ color: 'var(--text-muted)' }}>
+                  {meta}
+                </span>
+              )}
+            </li>
+          );
+        })}
       </ul>
     </div>
   );
 }
 
 /* ── Settings search result group ── */
-function SettingsSearchGroup({ items, onSelect }) {
+function SettingsSearchGroup({ items, query, activeItemKey, onSelect }) {
   return (
     <div>
       <div className="flex items-center gap-1.5 mb-1.5">
@@ -2586,13 +2678,21 @@ function SettingsSearchGroup({ items, onSelect }) {
       <ul className="space-y-1">
         {items.map((item) => {
           const Icon = item.icon;
+          const isKeyActive = activeItemKey === `setting-${item.id}`;
           return (
             <li
               key={item.id}
+              ref={(el) => {
+                if (isKeyActive && el) el.scrollIntoView({ block: 'nearest' });
+              }}
               onClick={() => onSelect(item, 'setting')}
               className="flex items-start gap-2.5 text-xs py-2 px-2.5 rounded-xl cursor-pointer group transition-colors"
-              onMouseEnter={e => e.currentTarget.style.background = 'var(--bg-surface)'}
-              onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
+              style={{
+                background: isKeyActive ? 'var(--bg-surface)' : 'transparent',
+                border: isKeyActive ? '1px solid color-mix(in srgb, var(--accent-color) 40%, transparent)' : '1px solid transparent',
+              }}
+              onMouseEnter={e => { if (!isKeyActive) e.currentTarget.style.background = 'var(--bg-surface)'; }}
+              onMouseLeave={e => { if (!isKeyActive) e.currentTarget.style.background = 'transparent'; }}
             >
               <div
                 className="w-7 h-7 rounded-lg flex items-center justify-center shrink-0 border transition-transform group-hover:scale-105 mt-0.5"
@@ -2607,7 +2707,7 @@ function SettingsSearchGroup({ items, onSelect }) {
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-1.5">
                   <span className="font-semibold text-[11.5px] leading-snug break-words" style={{ color: 'var(--text-primary)' }}>
-                    {item.label}
+                    <HighlightText text={item.label} query={query} />
                   </span>
                   {item.badge && (
                     <span
@@ -2625,7 +2725,7 @@ function SettingsSearchGroup({ items, onSelect }) {
                   )}
                 </div>
                 <div className="text-[10.5px] leading-relaxed break-words mt-0.5" style={{ color: 'var(--text-muted)' }}>
-                  {item.description}
+                  <HighlightText text={item.description} query={query} />
                 </div>
               </div>
               <ArrowRight size={12} className="shrink-0 opacity-30 group-hover:opacity-80 transition-opacity self-center mt-1" style={{ color: 'var(--accent-color)' }} />
@@ -2638,7 +2738,7 @@ function SettingsSearchGroup({ items, onSelect }) {
 }
 
 /* ── Theme search result group ── */
-function ThemeSearchGroup({ items, currentTheme, onSelect }) {
+function ThemeSearchGroup({ items, query, activeItemKey, currentTheme, onSelect }) {
   return (
     <div>
       <div className="flex items-center gap-1.5 mb-1.5">
@@ -2650,23 +2750,31 @@ function ThemeSearchGroup({ items, currentTheme, onSelect }) {
       <ul className="space-y-1">
         {items.map((t) => {
           const isActive = currentTheme === t.id;
+          const isKeyActive = activeItemKey === `theme-${t.id}`;
           const [bg, surface, accent] = t.preview || ['#000', '#222', '#6366f1'];
           const isWhite = t.id === 'light' || t.id === 'notebook-light';
 
           return (
             <li
               key={t.id}
+              ref={(el) => {
+                if (isKeyActive && el) el.scrollIntoView({ block: 'nearest' });
+              }}
               onClick={() => onSelect(t.id)}
               className="flex items-start gap-2.5 text-xs py-2 px-2.5 rounded-xl cursor-pointer group transition-all"
               style={{
-                background: isActive ? 'var(--bg-surface)' : 'transparent',
-                border: isActive ? '1px solid var(--border-subtle)' : '1px solid transparent',
+                background: isKeyActive || isActive ? 'var(--bg-surface)' : 'transparent',
+                border: isKeyActive
+                  ? '1px solid color-mix(in srgb, var(--accent-color) 45%, transparent)'
+                  : isActive
+                  ? '1px solid var(--border-subtle)'
+                  : '1px solid transparent',
               }}
               onMouseEnter={e => {
-                if (!isActive) e.currentTarget.style.background = 'var(--bg-surface)';
+                if (!isActive && !isKeyActive) e.currentTarget.style.background = 'var(--bg-surface)';
               }}
               onMouseLeave={e => {
-                if (!isActive) e.currentTarget.style.background = 'transparent';
+                if (!isActive && !isKeyActive) e.currentTarget.style.background = 'transparent';
               }}
             >
               {/* Mini color swatch preview */}
@@ -2694,7 +2802,7 @@ function ThemeSearchGroup({ items, currentTheme, onSelect }) {
                     className="font-semibold text-[11.5px] leading-snug break-words"
                     style={{ color: 'var(--text-primary)' }}
                   >
-                    {t.name}
+                    <HighlightText text={t.name} query={query} />
                   </span>
                   {isActive && (
                     <span
@@ -2712,7 +2820,7 @@ function ThemeSearchGroup({ items, currentTheme, onSelect }) {
                   className="text-[10.5px] leading-relaxed break-words mt-0.5"
                   style={{ color: 'var(--text-muted)' }}
                 >
-                  {t.description}
+                  <HighlightText text={t.description} query={query} />
                 </div>
               </div>
 

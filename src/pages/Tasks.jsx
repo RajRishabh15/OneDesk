@@ -54,10 +54,17 @@ export default function Tasks() {
 
   useEffect(() => {
     if (location.state?.createTask) {
+      const prefill = location.state?.prefillTitle || '';
       window.history.replaceState({}, '');
       setEditing(null);
-      setForm(emptyForm);
+      setForm({ ...emptyForm, title: prefill, dueDate: localToday() });
       setTimeout(() => setModalOpen(true), 60);
+    } else if (location.state?.openTaskId) {
+      const target = tasks.find((t) => t.id === location.state.openTaskId);
+      window.history.replaceState({}, '');
+      if (target) {
+        setTimeout(() => openEdit(target), 60);
+      }
     }
   }, [location.state]);
 
