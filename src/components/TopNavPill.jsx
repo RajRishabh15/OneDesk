@@ -627,10 +627,18 @@ export default function TopNavPill() {
     return () => clearInterval(timer);
   }, []);
 
+  const showQuoteBar = settings?.topBarQuotes !== false;
+
   /* ── Typewriter Effect for Thought of the Hour ── */
   const [typedChars, setTypedChars] = useState(0);
   const [typingComplete, setTypingComplete] = useState(false);
   const [typewriterReplayKey, setTypewriterReplayKey] = useState(0);
+
+  useEffect(() => {
+    if (showQuoteBar) {
+      setTypewriterReplayKey(k => k + 1);
+    }
+  }, [showQuoteBar]);
 
   useEffect(() => {
     setTypedChars(0);
@@ -696,46 +704,88 @@ export default function TopNavPill() {
       )}
       {/* ════════════════════════════════════════════
           DESKTOP TOP NAV BAR  (md+)
-          Website name & icon (left), Fun Zone, Notifications, Account (right)
+          Joined bar with Quote Typewriter when topBarQuotes is ON;
+          Smoothly splits into dual corner bubble bars when OFF.
       ════════════════════════════════════════════ */}
       <header className="hidden md:flex fixed top-4 sm:top-5 inset-x-0 z-40 justify-center px-4 sm:px-6 md:px-8 pointer-events-none select-none">
-        <div
-          className={`pointer-events-auto relative flex items-center justify-between px-5 py-2.5 transition-all duration-300 w-full max-w-7xl${isNotebook ? ' nb-bookmark-pill' : ''}`}
-          style={{
-            background:     'var(--bg-card-solid)',
-            borderRadius:   '24px',
-            border:         '1px solid var(--border-card)',
-            backdropFilter: 'blur(32px)',
-            WebkitBackdropFilter: 'blur(32px)',
-            boxShadow:      isNotebook
-              ? '0 6px 28px rgba(120,80,30,0.18), 0 1px 0 rgba(255,255,255,0.06) inset'
-              : '0 12px 45px rgba(0,0,0,0.5), 0 1px 0 rgba(255,255,255,0.08) inset',
-          }}
-        >
-          {/* ── LEFT: Logo & Website Name ─────────────────── */}
-          <Link
-            to="/"
-            onClick={() => {
-              if (playChime) playChime('pop');
-              closeAllDropdowns();
+        <div className="relative flex items-center justify-between w-full max-w-7xl min-h-[54px]">
+          {/* ── Unified Bar Backdrop Layer (smoothly expands to join or diminishes from center to split) ── */}
+          <div
+            aria-hidden="true"
+            className={`absolute inset-0 rounded-[24px]${isNotebook ? ' nb-bookmark-pill' : ''}`}
+            style={{
+              background:     'var(--bg-card-solid)',
+              border:         '1px solid var(--border-card)',
+              backdropFilter: 'blur(32px)',
+              WebkitBackdropFilter: 'blur(32px)',
+              boxShadow:      isNotebook
+                ? '0 6px 28px rgba(120,80,30,0.18), 0 1px 0 rgba(255,255,255,0.06) inset'
+                : '0 12px 45px rgba(0,0,0,0.5), 0 1px 0 rgba(255,255,255,0.08) inset',
+              opacity: showQuoteBar ? 1 : 0,
+              transform: showQuoteBar ? 'scaleX(1) scaleY(1)' : 'scaleX(0.84) scaleY(0.92)',
+              transformOrigin: 'center center',
+              transition: 'opacity 420ms cubic-bezier(0.22, 1, 0.36, 1), transform 480ms cubic-bezier(0.22, 1, 0.36, 1)',
+              pointerEvents: showQuoteBar ? 'auto' : 'none',
             }}
-            className="flex items-center gap-2.5 group shrink-0 active:scale-95 transition-transform"
-          >
-            <div className="transition-transform duration-200 group-hover:scale-105 drop-shadow-[0_2px_8px_rgba(99,102,241,0.35)]">
-              <OneDeskLogo size={28} />
-            </div>
-            <span
-              className="font-display text-[16px] font-extrabold tracking-tight"
-              style={{ color: 'var(--text-primary)' }}
-            >
-              OneDesk
-            </span>
-          </Link>
+          />
 
-          {/* ── CENTER: Thought of the Hour Typewriter Pill ── */}
-          <div className="hidden min-[940px]:flex items-center flex-1 max-w-[480px] lg:max-w-[560px] xl:max-w-[640px] mx-4 overflow-hidden">
+          {/* ── LEFT BUBBLE BAR: Logo & Website Name ────────── */}
+          <div
+            className={`pointer-events-auto relative z-10 flex items-center h-[54px] px-4 sm:px-5 rounded-[24px] shrink-0${
+              !showQuoteBar && isNotebook ? ' nb-bookmark-pill' : ''
+            }`}
+            style={{
+              background: showQuoteBar ? 'transparent' : 'var(--bg-card-solid)',
+              border: showQuoteBar ? '1px solid transparent' : '1px solid var(--border-card)',
+              backdropFilter: showQuoteBar ? 'none' : 'blur(32px)',
+              WebkitBackdropFilter: showQuoteBar ? 'none' : 'blur(32px)',
+              boxShadow: showQuoteBar
+                ? 'none'
+                : isNotebook
+                ? '0 6px 28px rgba(120,80,30,0.18), 0 1px 0 rgba(255,255,255,0.06) inset'
+                : '0 12px 45px rgba(0,0,0,0.5), 0 1px 0 rgba(255,255,255,0.08) inset',
+              transition: 'background-color 420ms ease, border-color 420ms ease, box-shadow 420ms ease',
+            }}
+          >
+            <Link
+              to="/"
+              onClick={() => {
+                if (playChime) playChime('pop');
+                closeAllDropdowns();
+              }}
+              className="flex items-center gap-2.5 group shrink-0 active:scale-95 transition-transform"
+            >
+              <div className="transition-transform duration-200 group-hover:scale-105 drop-shadow-[0_2px_8px_rgba(99,102,241,0.35)]">
+                <OneDeskLogo size={28} />
+              </div>
+              <span
+                className="font-display text-[16px] font-extrabold tracking-tight"
+                style={{ color: 'var(--text-primary)' }}
+              >
+                OneDesk
+              </span>
+            </Link>
+          </div>
+
+          {/* ── CENTER: Thought of the Hour Typewriter Pill (Smoothly expands or diminishes) ── */}
+          <div
+            className="hidden md:flex items-center justify-center relative z-10 overflow-hidden"
+            style={{
+              flex: showQuoteBar ? '1 1 0%' : '0 0 0px',
+              maxWidth: showQuoteBar ? '580px' : '0px',
+              marginLeft: showQuoteBar ? '16px' : '0px',
+              marginRight: showQuoteBar ? '16px' : '0px',
+              opacity: showQuoteBar ? 1 : 0,
+              transform: showQuoteBar ? 'scale(1)' : 'scale(0.84)',
+              pointerEvents: showQuoteBar ? 'auto' : 'none',
+              transition:
+                'max-width 480ms cubic-bezier(0.22, 1, 0.36, 1), flex-basis 480ms cubic-bezier(0.22, 1, 0.36, 1), margin 420ms ease, opacity 280ms ease, transform 380ms cubic-bezier(0.22, 1, 0.36, 1)',
+            }}
+            aria-hidden={!showQuoteBar}
+          >
             <button
               type="button"
+              tabIndex={showQuoteBar ? 0 : -1}
               onClick={() => {
                 if (playChime) playChime('pop');
                 setTypewriterReplayKey(k => k + 1);
@@ -771,8 +821,24 @@ export default function TopNavPill() {
             </button>
           </div>
 
-          {/* ── RIGHT: Fun Zone + Notifications + Account Profile ── */}
-          <div className="flex items-center gap-2.5 shrink-0">
+          {/* ── RIGHT BUBBLE BAR: Fun Zone + Notifications + Account Profile ── */}
+          <div
+            className={`pointer-events-auto relative z-10 flex items-center gap-2.5 h-[54px] px-4 sm:px-5 rounded-[24px] shrink-0${
+              !showQuoteBar && isNotebook ? ' nb-bookmark-pill' : ''
+            }`}
+            style={{
+              background: showQuoteBar ? 'transparent' : 'var(--bg-card-solid)',
+              border: showQuoteBar ? '1px solid transparent' : '1px solid var(--border-card)',
+              backdropFilter: showQuoteBar ? 'none' : 'blur(32px)',
+              WebkitBackdropFilter: showQuoteBar ? 'none' : 'blur(32px)',
+              boxShadow: showQuoteBar
+                ? 'none'
+                : isNotebook
+                ? '0 6px 28px rgba(120,80,30,0.18), 0 1px 0 rgba(255,255,255,0.06) inset'
+                : '0 12px 45px rgba(0,0,0,0.5), 0 1px 0 rgba(255,255,255,0.08) inset',
+              transition: 'background-color 420ms ease, border-color 420ms ease, box-shadow 420ms ease',
+            }}
+          >
             {/* 1. Game Zone Button */}
             <button
               type="button"
@@ -782,10 +848,10 @@ export default function TopNavPill() {
                 navigate('/fun-zone');
               }}
               className={`flex items-center gap-2 px-3 py-1.5 rounded-[12px] text-xs font-bold transition-all duration-200 hover:scale-105 active:scale-95 border cursor-pointer group ${
-                location.pathname === '/fun-zone' ? 'shadow-sm' : ''
+                location.pathname.startsWith('/fun-zone') ? 'shadow-sm' : ''
               }`}
               style={
-                location.pathname === '/fun-zone'
+                location.pathname.startsWith('/fun-zone')
                   ? {
                       background: 'color-mix(in srgb, var(--accent-color) 16%, var(--bg-surface))',
                       borderColor: 'var(--accent-color)',

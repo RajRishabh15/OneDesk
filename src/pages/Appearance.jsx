@@ -10,6 +10,7 @@ import {
   CheckCircle2,
   Zap,
   Layers,
+  Quote,
 } from 'lucide-react';
 import { useTheme, THEMES } from '../context/ThemeContext';
 import { useSettings } from '../context/SettingsContext';
@@ -407,6 +408,43 @@ export default function Appearance() {
               on={settings?.dueTaskBadges}
               onToggle={() => handleToggleSetting('dueTaskBadges')}
               label="Toggle due task badges"
+            />
+          </div>
+
+          {/* Hourly Quote Top Bar */}
+          <div
+            onClick={() => handleToggleSetting('topBarQuotes')}
+            className="flex items-center justify-between gap-3 p-3.5 sm:p-4 rounded-xl sm:rounded-2xl border transition-all cursor-pointer hover:border-[var(--accent-color)] active:scale-[0.99]"
+            style={{
+              background: 'var(--bg-surface)',
+              borderColor: 'var(--border-subtle)',
+            }}
+          >
+            <div className="flex items-center gap-3 min-w-0">
+              <div
+                className="w-8 h-8 rounded-xl border flex items-center justify-center shrink-0"
+                style={{
+                  background: 'var(--bg-card-solid)',
+                  borderColor: 'var(--border-subtle)',
+                  color: 'var(--accent-color)',
+                }}
+              >
+                <Quote size={14} />
+              </div>
+              <div className="min-w-0">
+                <p className="text-xs sm:text-sm font-semibold truncate" style={{ color: 'var(--text-primary)' }}>
+                  Top Bar Hourly Quotes
+                </p>
+                <p className="text-[10px] sm:text-xs mt-0.5 leading-relaxed" style={{ color: 'var(--text-muted)' }}>
+                  Show hourly quotes in a joined top bar; turn off to divide into two floating corner pills.
+                </p>
+              </div>
+            </div>
+
+            <Toggle
+              on={settings?.topBarQuotes !== false}
+              onToggle={() => handleToggleSetting('topBarQuotes')}
+              label="Toggle top bar hourly quotes"
             />
           </div>
         </div>

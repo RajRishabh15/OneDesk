@@ -12,6 +12,7 @@ import {
   VolumeX,
   Timer,
   Award,
+  Trash2,
 } from "lucide-react";
 import { useSettings } from "../context/SettingsContext";
 
@@ -138,6 +139,7 @@ export default function BubblePopGame() {
   const [elapsedMs, setElapsedMs] = useState(0);
   const [timerRunning, setTimerRunning] = useState(false);
   const [isNewRecord, setIsNewRecord] = useState(false);
+  const [confirmResetStats, setConfirmResetStats] = useState(false);
   const startTimeRef = useRef(0);
 
   // Persisted records
@@ -239,6 +241,36 @@ export default function BubblePopGame() {
     setTimerRunning(false);
     setElapsedMs(0);
     setIsNewRecord(false);
+  }
+
+  useEffect(() => {
+    if (!confirmResetStats) return;
+    const t = setTimeout(() => setConfirmResetStats(false), 3000);
+    return () => clearTimeout(t);
+  }, [confirmResetStats]);
+
+  function handleResetStats() {
+    if (!confirmResetStats) {
+      triggerSound("pop");
+      setConfirmResetStats(true);
+      return;
+    }
+    triggerSound("warning");
+    setConfirmResetStats(false);
+    setTotalPopped(0);
+    setBestScore(0);
+    setBestZenTimeMs(null);
+    setBestMatchTimeMs(null);
+    setSheetsCleared(0);
+    setScore(0);
+    setLastCombo(0);
+    resetStopwatch();
+    try {
+      localStorage.removeItem("onedesk_funzone_popped");
+      localStorage.removeItem("onedesk_funzone_best");
+      localStorage.removeItem("onedesk_funzone_best_time");
+      localStorage.removeItem("onedesk_funzone_match_best_time");
+    } catch {}
   }
 
   const zenRemaining = useMemo(
@@ -409,6 +441,29 @@ export default function BubblePopGame() {
               Grid Clear
             </button>
           </div>
+
+          <button
+            type="button"
+            onClick={handleResetStats}
+            className="inline-flex items-center gap-1.5 h-9 px-3 rounded-xl border text-xs font-semibold transition-all active:scale-95 cursor-pointer"
+            style={
+              confirmResetStats
+                ? {
+                    background: "rgba(244,63,94,0.16)",
+                    borderColor: "rgba(244,63,94,0.45)",
+                    color: "#fb7185",
+                  }
+                : {
+                    background: "var(--bg-surface)",
+                    borderColor: "var(--border-subtle)",
+                    color: "var(--text-muted)",
+                  }
+            }
+            title="Reset all saved game stats and best time records"
+          >
+            <Trash2 size={13} />
+            <span>{confirmResetStats ? "Confirm?" : "Reset Stats"}</span>
+          </button>
 
           <button
             type="button"

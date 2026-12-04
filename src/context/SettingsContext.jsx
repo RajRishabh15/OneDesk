@@ -10,6 +10,7 @@ const DEFAULT_SETTINGS = {
   bouncyAnimations: true,
   soundEffects: true,
   ghostFibers: true,
+  topBarQuotes: true,
 };
 
 export function SettingsProvider({ children }) {
