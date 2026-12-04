@@ -654,14 +654,14 @@ export default function Settings() {
                     color: 'var(--accent-color)',
                   }}
                 >
-                  v3.12
+                  v4.12
                 </span>
                 <span className="text-[11px] font-mono" style={{ color: 'var(--text-muted)' }}>
-                  Build #OD3.12-2
+                  Build #OD-4.12-1
                 </span>
               </div>
               <p className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>
-                Last updated: <span className="font-medium" style={{ color: 'var(--text-primary)' }}>December 3, 2026</span>
+                Last updated: <span className="font-medium" style={{ color: 'var(--text-primary)' }}>December 4, 2026</span>
               </p>
             </div>
           </div>
@@ -1366,7 +1366,7 @@ export default function Settings() {
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2 flex-wrap">
                 <span className="text-xs sm:text-sm font-bold" style={{ color: 'var(--text-primary)' }}>
-                  Release v3.12
+                  Release v4.12
                 </span>
                 <span
                   className="text-[10px] px-2 py-0.5 rounded-full font-bold border shrink-0"
@@ -1380,7 +1380,7 @@ export default function Settings() {
                 </span>
               </div>
               <p className="text-[11px] mt-0.5 break-words" style={{ color: 'var(--text-muted)' }}>
-                Released on December 3, 2026 • Build #OD3.12-2
+                Released on December 4, 2026 • Build #OD-4.12-1
               </p>
             </div>
             <div
@@ -1398,6 +1398,10 @@ export default function Settings() {
           {/* Changelog Highlights */}
           <div className="space-y-2 sm:space-y-2.5 min-w-0">
             {[
+              {
+                title: '🎮 Fun Zone: Zen Bubble Pop & Grid Clear',
+                desc: 'Launched the first playable Fun Zone arcade games! Unwind with Zen Bubble Pop or challenge yourself with color-matching Grid Clear combos and best-score tracking.',
+              },
               {
                 title: '🔍 New Improved Global Search',
                 desc: 'Upgraded the global search palette with centralized dock alignment, fluid fly-up/fly-down animations, and instant results across tasks, notes, schedule, themes, and settings.',

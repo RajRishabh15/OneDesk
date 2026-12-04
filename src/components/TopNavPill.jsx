@@ -226,13 +226,13 @@ const SETTINGS_ITEMS = [
   },
   {
     id: 'app-info',
-    label: 'App Info (v3.12)',
-    description: 'Build #OD3.12-2, release notes & all systems normal status',
-    keywords: ['info', 'app info', 'version', 'build', 'v3.12', 'od3.12-2', 'release date', 'system info', 'status', 'changelog', 'developer', 'updates', 'whats new'],
+    label: 'App Info (v4.12)',
+    description: 'Build #OD-4.12-1, release notes & all systems normal status',
+    keywords: ['info', 'app info', 'version', 'build', 'v4.12', 'od-4.12-1', 'release date', 'system info', 'status', 'changelog', 'developer', 'updates', 'whats new'],
     icon: Info,
     path: '/settings',
     navState: { openModal: 'changelog' },
-    badge: 'v3.12',
+    badge: 'v4.12',
     color: '#10b981',
   },
   {
