@@ -116,7 +116,7 @@ export default function NotebookAnnouncement() {
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0 }}>
             <p style={{ fontSize: 12.5, fontWeight: 700, color: "var(--text-primary)", lineHeight: 1.2 }}>
-              Notebook Mode
+              Notebook Light Theme
             </p>
             <span
               style={{
@@ -138,7 +138,7 @@ export default function NotebookAnnouncement() {
 
         {/* Concise Description */}
         <p style={{ fontSize: 11.5, lineHeight: 1.45, color: "var(--text-muted)", marginBottom: 10 }}>
-          Ruled notebook paper, warm parchment &amp; fountain pen styling.
+          Warm ruled notebook paper, classic parchment &amp; fountain pen styling—switch in one tap.
         </p>
 
         {/* Action Buttons */}

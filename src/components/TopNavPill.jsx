@@ -528,12 +528,23 @@ export default function TopNavPill() {
     return () => clearInterval(interval);
   }, [hourlyThought, typewriterReplayKey]);
 
+  const todayStr = useMemo(() => {
+    const d = new Date(now);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }, [now]);
+
   const dueSoon = useMemo(() => {
     const cutoff = now + 86400000;
-    return tasks.filter(
-      t => t.status !== 'Completed' && t.dueDate && new Date(t.dueDate).getTime() <= cutoff
-    );
+    return tasks
+      .filter(t => t.status !== 'Completed' && t.dueDate && new Date(t.dueDate).getTime() <= cutoff)
+      .sort((a, b) => (a.dueDate || '').localeCompare(b.dueDate || ''));
   }, [tasks, now]);
+
+  const todayEvents = useMemo(() => {
+    return events.filter(ev => ev.date === todayStr);
+  }, [events, todayStr]);
+
+  const totalAlerts = dueSoon.length + todayEvents.length;
 
   const initials = useMemo(() => {
     const raw = (user?.name || user?.email || 'U').trim();
@@ -767,7 +778,7 @@ export default function TopNavPill() {
                 title="Upcoming Deadlines"
               >
                 <Bell size={15} strokeWidth={notifOpen ? 2.3 : 1.8} />
-                {dueSoon.length > 0 && settings.dueTaskBadges && (
+                {totalAlerts > 0 && settings.dueTaskBadges && (
                   <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-rose-500 ring-[1.5px] ring-[var(--bg-card)] shadow-[0_0_6px_rgba(244,63,94,0.6)] animate-pulse" />
                 )}
               </button>
@@ -775,44 +786,34 @@ export default function TopNavPill() {
               {notifOpen && (
                 <div
                   onClick={(e) => e.stopPropagation()}
-                  className="absolute right-0 top-full mt-2.5 w-72 rounded-2xl border shadow-2xl p-3.5 animate-menu-pop z-50"
+                  className="absolute -right-[60px] sm:-right-[64px] top-full mt-[18px] w-[330px] max-w-[calc(100vw-32px)] rounded-2xl border shadow-2xl p-4 animate-menu-pop z-50 overflow-hidden"
                   style={{
                     background: 'var(--bg-card-solid)',
                     borderColor: 'var(--border-card)',
-                    backdropFilter: 'blur(32px)',
-                    boxShadow: '0 20px 50px rgba(0,0,0,0.6)',
+                    backdropFilter: 'blur(36px)',
+                    WebkitBackdropFilter: 'blur(36px)',
+                    boxShadow: '0 24px 60px rgba(0,0,0,0.65), inset 0 1px 0 rgba(255,255,255,0.1)',
                   }}
                 >
-                  <div className="flex items-center justify-between mb-2.5">
-                    <p className="text-xs font-bold" style={{ color: 'var(--text-primary)' }}>Upcoming Deadlines</p>
-                    {dueSoon.length > 0 && (
-                      <span className="text-[10px] font-semibold bg-rose-500/20 text-rose-300 px-2 py-0.5 rounded-full border border-rose-500/30">
-                        {dueSoon.length} due
-                      </span>
-                    )}
-                  </div>
-                  {dueSoon.length === 0 ? (
-                    <p className="text-xs py-3 text-center" style={{ color: 'var(--text-muted)' }}>All caught up ✓</p>
-                  ) : (
-                    <ul className="space-y-1.5 max-h-56 overflow-y-auto custom-scrollbar">
-                      {dueSoon.slice(0, 5).map(t => (
-                        <li
-                          key={t.id}
-                          className="text-xs p-2 rounded-xl cursor-pointer transition-colors"
-                          style={{ color: 'var(--text-primary)' }}
-                          onClick={() => {
-                            setNotifOpen(false);
-                            navigate('/tasks');
-                          }}
-                          onMouseEnter={e => e.currentTarget.style.background = 'var(--bg-surface)'}
-                          onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
-                        >
-                          <span className="font-semibold block truncate">{t.title}</span>
-                          <span className="block text-[10px] font-mono mt-0.5" style={{ color: 'var(--text-muted)' }}>Due {t.dueDate}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
+                  <NotificationPanel
+                    dueSoon={dueSoon}
+                    todayEvents={todayEvents}
+                    todayStr={todayStr}
+                    onClose={() => {
+                      if (playChime) playChime('pop');
+                      setNotifOpen(false);
+                    }}
+                    onSelectTask={(t) => {
+                      if (playChime) playChime('pop');
+                      setNotifOpen(false);
+                      navigate('/tasks', t?.id ? { state: { openTaskId: t.id } } : undefined);
+                    }}
+                    onSelectEvent={(ev) => {
+                      if (playChime) playChime('pop');
+                      setNotifOpen(false);
+                      navigate('/calendar', ev?.id ? { state: { openEventId: ev.id } } : undefined);
+                    }}
+                  />
                 </div>
               )}
             </div>
@@ -850,7 +851,7 @@ export default function TopNavPill() {
               {profileOpen && (
                 <div
                   onClick={(e) => e.stopPropagation()}
-                  className="absolute right-0 top-full mt-2.5 w-56 rounded-2xl border shadow-2xl animate-menu-pop z-50 overflow-hidden"
+                  className="absolute -right-4 sm:-right-5 top-full mt-[18px] w-56 rounded-2xl border shadow-2xl animate-menu-pop z-50 overflow-hidden"
                   style={{
                     background: 'var(--bg-card-solid)',
                     borderColor: 'var(--border-card)',
@@ -1375,7 +1376,7 @@ export default function TopNavPill() {
                     aria-label="Notifications"
                   >
                     <Bell size={15} strokeWidth={notifOpen ? 2.3 : 1.8} />
-                    {dueSoon.length > 0 && settings.dueTaskBadges && (
+                    {totalAlerts > 0 && settings.dueTaskBadges && (
                       <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-rose-500 ring-2 ring-[var(--bg-card)] shadow-[0_0_8px_rgba(244,63,94,0.7)] animate-pulse" />
                     )}
                   </button>
@@ -1446,7 +1447,8 @@ export default function TopNavPill() {
         {notifOpen && (
           <div
             ref={mobileNotifDropdownRef}
-            className="fixed inset-x-3.5 top-[62px] max-w-sm mx-auto rounded-2xl border shadow-2xl p-4 animate-menu-pop z-50 overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+            className="fixed inset-x-3.5 top-[64px] max-w-sm mx-auto rounded-2xl border shadow-2xl p-4 animate-menu-pop z-50 overflow-hidden"
             style={{
               background: 'var(--bg-card-solid)',
               borderColor: 'var(--border-card)',
@@ -1455,71 +1457,25 @@ export default function TopNavPill() {
               boxShadow: '0 24px 60px rgba(0,0,0,0.7), inset 0 1px 0 rgba(255,255,255,0.12)',
             }}
           >
-            <div
-              className="absolute top-0 inset-x-4 h-px pointer-events-none"
-              style={{
-                background: 'linear-gradient(90deg, transparent, rgba(255,255,255,0.22), transparent)',
+            <NotificationPanel
+              dueSoon={dueSoon}
+              todayEvents={todayEvents}
+              todayStr={todayStr}
+              onClose={() => {
+                if (playChime) playChime('pop');
+                setNotifOpen(false);
+              }}
+              onSelectTask={(t) => {
+                if (playChime) playChime('pop');
+                setNotifOpen(false);
+                navigate('/tasks', t?.id ? { state: { openTaskId: t.id } } : undefined);
+              }}
+              onSelectEvent={(ev) => {
+                if (playChime) playChime('pop');
+                setNotifOpen(false);
+                navigate('/calendar', ev?.id ? { state: { openEventId: ev.id } } : undefined);
               }}
             />
-            <div className="flex items-center justify-between mb-3 pb-2.5 border-b" style={{ borderColor: 'var(--border-subtle)' }}>
-              <div className="flex items-center gap-2">
-                <div
-                  className="h-6 w-6 rounded-lg flex items-center justify-center border"
-                  style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
-                >
-                  <Bell size={13} style={{ color: 'var(--accent-color)' }} />
-                </div>
-                <p className="text-xs font-bold" style={{ color: 'var(--text-primary)' }}>Upcoming Deadlines</p>
-              </div>
-              <div className="flex items-center gap-2">
-                {dueSoon.length > 0 && (
-                  <span className="text-[10px] font-bold bg-rose-500/20 text-rose-300 px-2 py-0.5 rounded-full border border-rose-500/30">
-                    {dueSoon.length} due
-                  </span>
-                )}
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (playChime) playChime('pop');
-                    setNotifOpen(false);
-                  }}
-                  className="h-6 w-6 rounded-lg flex items-center justify-center text-stone-400 hover:text-white active:scale-90 transition-all"
-                  aria-label="Close"
-                >
-                  <X size={13} />
-                </button>
-              </div>
-            </div>
-
-            {dueSoon.length === 0 ? (
-              <div className="py-5 text-center">
-                <Check size={22} className="mx-auto text-emerald-400 mb-1 opacity-80" />
-                <p className="text-xs font-semibold" style={{ color: 'var(--text-primary)' }}>All caught up ✓</p>
-                <p className="text-[11px] mt-0.5" style={{ color: 'var(--text-muted)' }}>No urgent deadlines pending</p>
-              </div>
-            ) : (
-              <ul className="space-y-1.5 max-h-60 overflow-y-auto custom-scrollbar">
-                {dueSoon.map(t => (
-                  <li
-                    key={t.id}
-                    className="text-xs p-2.5 rounded-xl cursor-pointer transition-all border active:scale-[0.98]"
-                    style={{
-                      color: 'var(--text-primary)',
-                      background: 'var(--bg-surface)',
-                      borderColor: 'var(--border-subtle)',
-                    }}
-                    onClick={() => {
-                      if (playChime) playChime('pop');
-                      setNotifOpen(false);
-                      navigate('/tasks');
-                    }}
-                  >
-                    <span className="font-semibold block truncate">{t.title}</span>
-                    <span className="block text-[10px] font-mono mt-0.5 text-rose-400 font-medium">Due {t.dueDate}</span>
-                  </li>
-                ))}
-              </ul>
-            )}
           </div>
         )}
 
@@ -2856,6 +2812,193 @@ function ThemeSearchGroup({ items, query, activeItemKey, currentTheme, onSelect 
           );
         })}
       </ul>
+    </div>
+  );
+}
+
+/* ── Unified Notification Panel (Shared by Desktop & Mobile) ── */
+function NotificationPanel({ dueSoon, todayEvents, todayStr, onClose, onSelectTask, onSelectEvent }) {
+  const totalAlerts = dueSoon.length + todayEvents.length;
+
+  return (
+    <div className="space-y-3">
+      {/* Top specular highlight */}
+      <div
+        className="absolute top-0 inset-x-4 h-px pointer-events-none"
+        style={{
+          background: 'linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent)',
+        }}
+      />
+
+      {/* Header */}
+      <div className="flex items-center justify-between pb-2.5 border-b" style={{ borderColor: 'var(--border-subtle)' }}>
+        <div className="flex items-center gap-2 min-w-0">
+          <div
+            className="h-7 w-7 rounded-xl flex items-center justify-center border shrink-0"
+            style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
+          >
+            <Bell size={13} style={{ color: 'var(--accent-color)' }} />
+          </div>
+          <div className="min-w-0">
+            <p className="text-xs font-bold leading-tight truncate" style={{ color: 'var(--text-primary)' }}>
+              Notifications
+            </p>
+            <p className="text-[10px] leading-tight" style={{ color: 'var(--text-muted)' }}>
+              Deadlines &amp; today&rsquo;s schedule
+            </p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-1.5 shrink-0">
+          {totalAlerts > 0 && (
+            <span
+              className="text-[10px] font-bold px-2 py-0.5 rounded-full border"
+              style={{
+                background: 'rgba(244,63,94,0.14)',
+                borderColor: 'rgba(244,63,94,0.32)',
+                color: '#f43f5e',
+              }}
+            >
+              {totalAlerts}
+            </span>
+          )}
+          <button
+            type="button"
+            onClick={onClose}
+            className="h-7 w-7 rounded-xl flex items-center justify-center border transition-all active:scale-90 cursor-pointer hover:brightness-125"
+            style={{
+              background: 'var(--bg-surface)',
+              borderColor: 'var(--border-subtle)',
+              color: 'var(--text-muted)',
+            }}
+            aria-label="Close notifications"
+          >
+            <X size={13} />
+          </button>
+        </div>
+      </div>
+
+      {/* Empty State */}
+      {totalAlerts === 0 ? (
+        <div className="py-5 px-2 text-center">
+          <div
+            className="h-10 w-10 rounded-2xl mx-auto mb-2 flex items-center justify-center border"
+            style={{
+              background: 'rgba(16,185,129,0.12)',
+              borderColor: 'rgba(16,185,129,0.28)',
+              color: '#10b981',
+            }}
+          >
+            <Check size={18} strokeWidth={2.5} />
+          </div>
+          <p className="text-xs font-bold" style={{ color: 'var(--text-primary)' }}>All caught up</p>
+          <p className="text-[11px] mt-0.5" style={{ color: 'var(--text-muted)' }}>
+            No urgent deadlines or events pending today.
+          </p>
+        </div>
+      ) : (
+        <div className="space-y-3 max-h-[52vh] overflow-y-auto custom-scrollbar pr-0.5">
+          {/* Due / Overdue Tasks */}
+          {dueSoon.length > 0 && (
+            <div className="space-y-1.5">
+              <p className="text-[10px] font-bold uppercase tracking-wider px-0.5" style={{ color: 'var(--text-muted)' }}>
+                Task Deadlines ({dueSoon.length})
+              </p>
+              <ul className="space-y-1.5">
+                {dueSoon.slice(0, 5).map((t) => {
+                  const isOverdue = t.dueDate < todayStr;
+                  const isToday = t.dueDate === todayStr;
+                  const statusColor = isOverdue ? '#f43f5e' : isToday ? '#f59e0b' : 'var(--accent-color)';
+                  const statusLabel = isOverdue ? `Overdue (${t.dueDate})` : isToday ? 'Due Today' : `Due ${t.dueDate}`;
+
+                  return (
+                    <li
+                      key={t.id}
+                      onClick={() => onSelectTask(t)}
+                      className="flex items-start gap-2.5 p-2.5 rounded-xl border cursor-pointer transition-all active:scale-[0.98] group"
+                      style={{
+                        background: 'var(--bg-surface)',
+                        borderColor: 'var(--border-subtle)',
+                      }}
+                      onMouseEnter={e => e.currentTarget.style.borderColor = 'var(--border-card)'}
+                      onMouseLeave={e => e.currentTarget.style.borderColor = 'var(--border-subtle)'}
+                    >
+                      <span
+                        className="h-2 w-2 rounded-full shrink-0 mt-1.5"
+                        style={{ background: statusColor }}
+                      />
+                      <div className="min-w-0 flex-1">
+                        <span className="text-xs font-semibold leading-snug break-words block" style={{ color: 'var(--text-primary)' }}>
+                          {t.title}
+                        </span>
+                        <span className="text-[10px] font-mono font-semibold mt-0.5 block" style={{ color: statusColor }}>
+                          {statusLabel}
+                        </span>
+                      </div>
+                      <ArrowRight size={12} className="shrink-0 opacity-30 group-hover:opacity-80 self-center" style={{ color: 'var(--accent-color)' }} />
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          )}
+
+          {/* Today's Schedule Events */}
+          {todayEvents.length > 0 && (
+            <div className="space-y-1.5">
+              <p className="text-[10px] font-bold uppercase tracking-wider px-0.5" style={{ color: 'var(--text-muted)' }}>
+                Today&rsquo;s Schedule ({todayEvents.length})
+              </p>
+              <ul className="space-y-1.5">
+                {todayEvents.slice(0, 4).map((ev) => (
+                  <li
+                    key={ev.id}
+                    onClick={() => onSelectEvent(ev)}
+                    className="flex items-start gap-2.5 p-2.5 rounded-xl border cursor-pointer transition-all active:scale-[0.98] group"
+                    style={{
+                      background: 'var(--bg-surface)',
+                      borderColor: 'var(--border-subtle)',
+                    }}
+                    onMouseEnter={e => e.currentTarget.style.borderColor = 'var(--border-card)'}
+                    onMouseLeave={e => e.currentTarget.style.borderColor = 'var(--border-subtle)'}
+                  >
+                    <Calendar size={12} className="shrink-0 mt-0.5" style={{ color: 'var(--accent-color)' }} />
+                    <div className="min-w-0 flex-1">
+                      <span className="text-xs font-semibold leading-snug break-words block" style={{ color: 'var(--text-primary)' }}>
+                        {ev.title}
+                      </span>
+                      <span className="text-[10px] font-mono mt-0.5 block" style={{ color: 'var(--text-muted)' }}>
+                        {ev.time || 'All Day'}
+                      </span>
+                    </div>
+                    <ArrowRight size={12} className="shrink-0 opacity-30 group-hover:opacity-80 self-center" style={{ color: 'var(--accent-color)' }} />
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Footer Quick Links */}
+      <div className="pt-2 border-t flex items-center justify-between text-[11px] font-semibold" style={{ borderColor: 'var(--border-subtle)' }}>
+        <button
+          type="button"
+          onClick={() => onSelectTask(null)}
+          className="hover:underline cursor-pointer"
+          style={{ color: 'var(--accent-color)' }}
+        >
+          View all tasks &rarr;
+        </button>
+        <button
+          type="button"
+          onClick={() => onSelectEvent(null)}
+          className="hover:underline cursor-pointer"
+          style={{ color: 'var(--text-muted)' }}
+        >
+          Open calendar &rarr;
+        </button>
+      </div>
     </div>
   );
 }

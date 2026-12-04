@@ -33,6 +33,12 @@ export default function FunZoneAnnouncement() {
     setTimeout(() => setVisible(false), 300);
   }
 
+  function goToBubblePop() {
+    dismiss();
+    if (playChime) playChime("pop");
+    setTimeout(() => navigate("/fun-zone/bubble-pop"), 200);
+  }
+
   function goToFunZone() {
     dismiss();
     if (playChime) playChime("pop");
@@ -46,7 +52,7 @@ export default function FunZoneAnnouncement() {
       <div
         role="alertdialog"
         aria-live="polite"
-        aria-label="Fun Zone coming soon"
+        aria-label="New game in Fun Zone"
         className="fz-toast pointer-events-auto"
         style={{
           background: "var(--bg-card-solid)",
@@ -102,7 +108,7 @@ export default function FunZoneAnnouncement() {
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0 }}>
             <p style={{ fontSize: 12.5, fontWeight: 700, color: "var(--text-primary)", lineHeight: 1.2 }}>
-              Fun Zone
+              Zen Bubble Pop
             </p>
             <span
               style={{
@@ -112,43 +118,64 @@ export default function FunZoneAnnouncement() {
                 textTransform: "uppercase",
                 padding: "1px 5px",
                 borderRadius: 999,
-                background: "color-mix(in srgb, var(--accent-color) 15%, transparent)",
-                color: "var(--accent-color)",
-                border: "1px solid color-mix(in srgb, var(--accent-color) 30%, transparent)",
+                background: "rgba(16, 185, 129, 0.16)",
+                color: "#34d399",
+                border: "1px solid rgba(16, 185, 129, 0.35)",
               }}
             >
-              Soon
+              New Game
             </span>
           </div>
         </div>
 
         {/* Concise Description */}
         <p style={{ fontSize: 11.5, lineHeight: 1.45, color: "var(--text-muted)", marginBottom: 10 }}>
-          Arcade mini-games &amp; focus micro-breaks built right inside OneDesk.
+          Pop tactile bubbles or match Grid Clear combos with live stopwatch records in Fun Zone.
         </p>
 
-        {/* Action Button */}
+        {/* Action Buttons */}
         <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+          <button
+            onClick={goToBubblePop}
+            className="fz-toast-btn-primary"
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 5,
+              fontSize: 11,
+              fontWeight: 700,
+              color: "#ffffff",
+              background: "var(--accent-gradient)",
+              border: "1px solid transparent",
+              borderRadius: 999,
+              padding: "5px 12px",
+              cursor: "pointer",
+              transition: "filter 0.15s, transform 0.15s",
+            }}
+          >
+            <span>Play now</span>
+            <ArrowRight size={10} strokeWidth={2.4} />
+          </button>
+
           <button
             onClick={goToFunZone}
             className="fz-toast-btn"
             style={{
               display: "inline-flex",
               alignItems: "center",
-              gap: 5,
+              gap: 4,
               fontSize: 11,
               fontWeight: 600,
-              color: "var(--accent-color)",
+              color: "var(--text-muted)",
               background: "var(--bg-surface)",
               border: "1px solid var(--border-subtle)",
               borderRadius: 999,
-              padding: "5px 12px",
+              padding: "5px 10px",
               cursor: "pointer",
               transition: "background 0.15s, border-color 0.15s, transform 0.15s",
             }}
           >
-            <span>Take a peek</span>
-            <ArrowRight size={10} strokeWidth={2.4} />
+            <span>Fun Zone</span>
           </button>
         </div>
 
@@ -193,6 +220,14 @@ export default function FunZoneAnnouncement() {
             max-width: 360px;
             animation: fz-enter-up 0.36s cubic-bezier(0.16, 1, 0.3, 1) forwards;
           }
+        }
+
+        .fz-toast-btn-primary:hover {
+          filter: brightness(1.1);
+          transform: translateY(-0.5px);
+        }
+        .fz-toast-btn-primary:active {
+          transform: scale(0.96);
         }
 
         .fz-toast-btn:hover {
