@@ -35,6 +35,8 @@ import {
   Navigation,
   Compass,
   MessageSquare,
+  CircleDot,
+  Quote,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useData } from '../context/DataContext';
@@ -47,8 +49,8 @@ const PAGE_ITEMS = [
   {
     id: 'page-home',
     label: 'Home Dashboard',
-    description: 'Workspace command center, glanceable metrics & focus tasks',
-    keywords: ['home', 'dashboard', 'overview', 'main', 'start', 'metrics', 'glance', 'focus'],
+    description: 'Workspace command center, glanceable metrics, quick actions & focus tasks',
+    keywords: ['home', 'dashboard', 'overview', 'main', 'start', 'metrics', 'glance', 'focus', 'nav dock'],
     icon: Home,
     path: '/',
     color: '#818cf8',
@@ -56,8 +58,8 @@ const PAGE_ITEMS = [
   {
     id: 'page-tasks',
     label: 'Tasks & Todo',
-    description: 'Organize to-do items, track priorities, statuses & deadlines',
-    keywords: ['tasks', 'todo', 'task list', 'to do', 'checklist', 'work', 'kanban', 'priority', 'status', 'deadline'],
+    description: 'Single-box task creator, priority pills, statuses, due dates & Kanban board',
+    keywords: ['tasks', 'todo', 'task list', 'to do', 'checklist', 'work', 'kanban', 'priority', 'status', 'deadline', 'date picker'],
     icon: CheckSquare,
     path: '/tasks',
     color: '#f43f5e',
@@ -74,8 +76,8 @@ const PAGE_ITEMS = [
   {
     id: 'page-calendar',
     label: 'Schedule & Calendar',
-    description: 'Daily agenda, timeblocking, calendar milestones & events',
-    keywords: ['schedule', 'calendar', 'agenda', 'planner', 'timeline', 'timeblock', 'meetings', 'events', 'date', 'month', 'week'],
+    description: 'Daily agenda, timeblocking, enhanced date & time picker & reminders',
+    keywords: ['schedule', 'calendar', 'agenda', 'planner', 'timeline', 'timeblock', 'meetings', 'events', 'date', 'date picker', 'time picker', 'month', 'week'],
     icon: Calendar,
     path: '/calendar',
     color: '#f59e0b',
@@ -83,18 +85,28 @@ const PAGE_ITEMS = [
   {
     id: 'page-funzone',
     label: 'Fun Zone Arcade',
-    description: 'Retro mini games & focus micro-breaks to recharge',
-    keywords: ['fun', 'zone', 'funzone', 'game', 'games', 'arcade', 'play', 'break', 'breaktime', 'retro', 'mini games', 'chill'],
+    description: 'Mini-game hub featuring Zen Bubble Pop, Grid Clear & upcoming arcade picks',
+    keywords: ['fun', 'zone', 'funzone', 'game', 'games', 'arcade', 'play', 'break', 'breaktime', 'retro', 'mini games', 'chill', '2048', 'snake'],
     icon: Gamepad2,
     path: '/fun-zone',
-    badge: 'NEW',
+    badge: 'ARCADE',
     color: '#ec4899',
   },
   {
+    id: 'page-bubble-pop',
+    label: 'Zen Bubble Pop & Grid Clear',
+    description: 'Tactile bubble wrap, color-match Grid Clear, live stopwatch & time records',
+    keywords: ['zen', 'bubble', 'pop', 'bubble pop', 'grid', 'grid clear', 'match', 'stopwatch', 'timer', 'record', 'best time', 'reset stats', 'game', 'arcade'],
+    icon: CircleDot,
+    path: '/fun-zone/bubble-pop',
+    badge: 'PLAY',
+    color: '#34d399',
+  },
+  {
     id: 'page-appearance',
-    label: 'Themes & Appearance',
-    description: 'Explore 11 workspace themes, notebook styling & canvas waves',
-    keywords: ['appearance', 'themes', 'styles', 'colors', 'palettes', 'notebook style', 'dark mode', 'light mode', 'design'],
+    label: 'Themes, Interaction & Appearance',
+    description: '11 bloom themes, hourly quote bar toggle, ambient waves & sensory physics',
+    keywords: ['appearance', 'themes', 'styles', 'colors', 'palettes', 'notebook style', 'dark mode', 'light mode', 'design', 'bloom', 'ripple', 'interaction', 'quotes', 'top bar'],
     icon: Palette,
     path: '/settings/appearance',
     color: '#06b6d4',
@@ -102,8 +114,8 @@ const PAGE_ITEMS = [
   {
     id: 'page-settings',
     label: 'Settings & Preferences',
-    description: 'Account profile, sound chimes, alerts, privacy & feedback',
-    keywords: ['settings', 'preferences', 'configuration', 'options', 'account', 'profile', 'sound', 'haptics'],
+    description: 'Google sign-in profile, password security, permanent delete, app info v4.12 & feedback',
+    keywords: ['settings', 'preferences', 'configuration', 'options', 'account', 'profile', 'sound', 'haptics', 'security', 'delete account', 'v4.12'],
     icon: Settings,
     path: '/settings',
     color: '#a855f7',
@@ -153,6 +165,25 @@ const ACTION_ITEMS = [
     color: '#f59e0b',
   },
   {
+    id: 'action-bubble-pop',
+    label: 'Play Zen Bubble Pop',
+    description: 'Open Zen Bubble Pop & Grid Clear with live stopwatch records',
+    keywords: ['play bubble pop', 'zen bubble pop', 'grid clear', 'stopwatch', 'game', 'fun zone', 'micro break', 'pop'],
+    icon: CircleDot,
+    path: '/fun-zone/bubble-pop',
+    badge: 'GAME',
+    color: '#34d399',
+  },
+  {
+    id: 'action-toggle-quotes',
+    label: 'Toggle Top Bar Hourly Quotes',
+    description: 'Switch between unified quote bar and divided corner bubble bars',
+    keywords: ['quote', 'quotes', 'hourly quote', 'typewriter', 'top bar', 'split nav', 'divide', 'join', 'bubble bar', 'thought of the hour'],
+    icon: Quote,
+    action: 'toggleTopBarQuotes',
+    color: '#818cf8',
+  },
+  {
     id: 'action-feedback',
     label: 'Share User Feedback',
     description: 'Direct Google Form link to suggest features & report issues',
@@ -169,9 +200,9 @@ const ACTION_ITEMS = [
 const SETTINGS_ITEMS = [
   {
     id: 'profile',
-    label: 'Profile & Account',
-    description: 'Update display name, avatar picture, Google account',
-    keywords: ['profile', 'name', 'avatar', 'photo', 'picture', 'account', 'user', 'display', 'google photo'],
+    label: 'Profile & Google Account',
+    description: 'Update display name, avatar picture & Google OAuth account info',
+    keywords: ['profile', 'name', 'avatar', 'photo', 'picture', 'account', 'user', 'display', 'google', 'oauth', 'google sign in'],
     icon: UserIcon,
     path: '/settings',
     navState: { openModal: 'editProfile' },
@@ -180,7 +211,7 @@ const SETTINGS_ITEMS = [
   {
     id: 'password',
     label: 'Password & Security',
-    description: 'Update password, reset credentials & enhance data security',
+    description: 'Update password, forgot/reset recovery & enhanced credential security',
     keywords: ['password', 'security', 'login', 'change password', 'reset', 'credentials', 'auth', 'protection', 'forgot password'],
     icon: Key,
     path: '/settings',
@@ -189,20 +220,29 @@ const SETTINGS_ITEMS = [
   },
   {
     id: 'appearance',
-    label: 'Appearance & Themes',
-    description: '11 themes, ruled notebook styles, dark mode & background waves',
-    keywords: ['theme', 'dark', 'light', 'appearance', 'color', 'notebook', 'style', 'palette', 'mode', 'background', 'wave'],
+    label: 'Appearance & Bloom Themes',
+    description: '11 themes with circular bloom animations, notebook styles & dark/light mode',
+    keywords: ['theme', 'dark', 'light', 'appearance', 'color', 'notebook', 'style', 'palette', 'mode', 'bloom', 'ripple', 'transition'],
     icon: Palette,
     path: '/settings/appearance',
     color: '#34d399',
   },
   {
+    id: 'top-bar-quotes',
+    label: 'Top Bar Hourly Quotes & Split Nav',
+    description: 'Toggle hourly typewriter quotes & unified/divided top bubble bars',
+    keywords: ['quote', 'quotes', 'hourly quote', 'typewriter', 'thought of the hour', 'top bar', 'nav bar', 'bubble bar', 'split', 'divide', 'join', 'interaction'],
+    icon: Quote,
+    path: '/settings/appearance',
+    color: '#818cf8',
+  },
+  {
     id: 'sensory',
-    label: 'Sensory & Audio Dynamics',
-    description: 'Audio chimes, tactile spring physics & ambient waves',
-    keywords: ['sound', 'audio', 'chime', 'bell', 'sound effects', 'haptic', 'spring', 'physics', 'wave', 'sensory', 'dynamics'],
+    label: 'Interactive & Sensory Dynamics',
+    description: 'Audio chimes, tactile spring physics, nav badges & ambient waves',
+    keywords: ['sound', 'audio', 'chime', 'bell', 'sound effects', 'haptic', 'spring', 'physics', 'wave', 'sensory', 'dynamics', 'interaction', 'due badges'],
     icon: Sparkles,
-    path: '/settings',
+    path: '/settings/appearance',
     color: '#06b6d4',
   },
   {
@@ -227,8 +267,8 @@ const SETTINGS_ITEMS = [
   {
     id: 'app-info',
     label: 'App Info (v4.12)',
-    description: 'Build #OD-4.12-1, release notes & all systems normal status',
-    keywords: ['info', 'app info', 'version', 'build', 'v4.12', 'od-4.12-1', 'release date', 'system info', 'status', 'changelog', 'developer', 'updates', 'whats new'],
+    description: 'Build #OD-4.12-1, Latest Updates changelog & all systems normal status',
+    keywords: ['info', 'app info', 'version', 'build', 'v4.12', 'od-4.12-1', 'phase4', 'release date', 'system info', 'status', 'changelog', 'latest updates', 'developer', 'updates', 'whats new'],
     icon: Info,
     path: '/settings',
     navState: { openModal: 'changelog' },
@@ -237,9 +277,9 @@ const SETTINGS_ITEMS = [
   },
   {
     id: 'danger',
-    label: 'Delete Account (Danger Zone)',
-    description: 'Permanently wipe workspace account and cloud data',
-    keywords: ['delete', 'account', 'remove', 'danger', 'terminate', 'deactivate', 'wipe', 'danger zone'],
+    label: 'Permanent Delete Account (Danger Zone)',
+    description: 'Permanently delete your workspace account and wipe all cloud data',
+    keywords: ['delete', 'permanent delete', 'delete account', 'remove', 'danger', 'terminate', 'deactivate', 'wipe', 'danger zone'],
     icon: Trash2,
     path: '/settings',
     navState: { openModal: 'deleteAccount' },
@@ -333,7 +373,7 @@ const quickActions = [
 export default function TopNavPill() {
   const { user, logout } = useAuth();
   const { tasks, notes, events, addTask } = useData();
-  const { settings, playChime } = useSettings();
+  const { settings, toggleSetting, playChime } = useSettings();
   const { theme, setTheme } = useTheme();
   const navigate = useNavigate();
   const isNotebook = theme === 'notebook-light' || theme === 'notebook-dark';
@@ -569,7 +609,12 @@ export default function TopNavPill() {
       return;
     }
 
-    if (item.url && item.external) {
+    if (item.action === 'toggleTopBarQuotes') {
+      toggleSetting?.('topBarQuotes');
+      return;
+    }
+
+    if (item.url) {
       window.open(item.url, '_blank', 'noopener,noreferrer');
       return;
     }
@@ -1336,7 +1381,7 @@ export default function TopNavPill() {
                   ref={desktopSearchInputRef}
                   value={query}
                   onChange={e => setQuery(e.target.value)}
-                  placeholder="Search tasks, notes, schedule, settings, themes…"
+                  placeholder="Search tasks, notes, bubble pop, quotes, themes…"
                   className="flex-1 min-w-0 bg-transparent text-xs sm:text-sm outline-none font-medium"
                   style={{ color: 'var(--text-primary)' }}
                   autoFocus
@@ -1431,7 +1476,7 @@ export default function TopNavPill() {
                   ref={mobileSearchInputRef}
                   value={query}
                   onChange={e => setQuery(e.target.value)}
-                  placeholder="Search tasks, notes, schedule…"
+                  placeholder="Search tasks, notes, bubble pop, quotes…"
                   className="flex-1 min-w-0 bg-transparent text-xs sm:text-sm outline-none font-medium"
                   style={{ color: 'var(--text-primary)' }}
                   autoFocus
@@ -1649,11 +1694,12 @@ export default function TopNavPill() {
           </div>
         )}
 
-        {/* Mobile Search Results Dropdown — FIXED and CENTERED within screen margins, NEVER clips! */}
-        {searchOpen && query.trim() && (
+        {/* Mobile Search Results Dropdown — Unified Search View, NEVER clips! */}
+        {searchOpen && (
           <div
             ref={mobileSearchDropdownRef}
-            className="fixed inset-x-3.5 top-[62px] max-w-sm mx-auto rounded-2xl border shadow-2xl p-4 space-y-3 animate-menu-pop z-50 overflow-y-auto max-h-[70vh]"
+            onClick={(e) => e.stopPropagation()}
+            className="fixed inset-x-3.5 top-[62px] max-w-sm mx-auto rounded-2xl border shadow-2xl p-4 space-y-3 animate-menu-pop z-50 overflow-y-auto max-h-[72vh] custom-scrollbar"
             style={{
               background: 'var(--bg-card-solid)',
               borderColor: 'var(--border-card)',
@@ -1662,36 +1708,14 @@ export default function TopNavPill() {
               boxShadow: '0 24px 60px rgba(0,0,0,0.7), inset 0 1px 0 rgba(255,255,255,0.12)',
             }}
           >
-            <div
-              className="absolute top-0 inset-x-4 h-px pointer-events-none"
-              style={{
-                background: 'linear-gradient(90deg, transparent, rgba(255,255,255,0.22), transparent)',
-              }}
+            <SearchDropdownView
+              results={results}
+              query={query}
+              totalCount={totalResultsCount}
+              theme={theme}
+              onSelect={handleSelectSearchResult}
+              onSeeCategory={(cat) => handleSelectSearchResult(null, cat)}
             />
-            {results.themes.length > 0 && (
-              <ThemeSearchGroup
-                items={results.themes}
-                currentTheme={theme}
-                onSelect={(themeId) => {
-                  setTheme(themeId);
-                  if (playChime) playChime('success');
-                  setSearchOpen(false);
-                  setQuery('');
-                }}
-              />
-            )}
-            {results.settings.length > 0 && (
-              <SettingsSearchGroup
-                items={results.settings}
-                onSelect={(item) => { if (playChime) playChime('pop'); setSearchOpen(false); setQuery(''); navigate(item.path, { state: item.navState || {} }); }}
-              />
-            )}
-            <SearchGroup label="Tasks"    count={results.tasks.length}  items={results.tasks.map(t  => t.title)}  onSee={() => { if (playChime) playChime('pop'); setSearchOpen(false); navigate('/tasks'); }} />
-            <SearchGroup label="Notes"    count={results.notes.length}  items={results.notes.map(n  => n.title)}  onSee={() => { if (playChime) playChime('pop'); setSearchOpen(false); navigate('/notes'); }} />
-            <SearchGroup label="Schedule" count={results.events.length} items={results.events.map(e => e.title)} onSee={() => { if (playChime) playChime('pop'); setSearchOpen(false); navigate('/calendar'); }} />
-            {results.notes.length + results.tasks.length + results.events.length + results.settings.length + results.themes.length === 0 && (
-              <p className="text-xs py-3 text-center" style={{ color: 'var(--text-muted)' }}>No results for &ldquo;{query}&rdquo;.</p>
-            )}
           </div>
         )}
 
@@ -2371,7 +2395,7 @@ function SearchDropdownView({ results, query, totalCount, theme, onSelect, onSee
             No results found for &ldquo;{query}&rdquo;
           </p>
           <p className="text-[11px] mt-1 leading-relaxed" style={{ color: 'var(--text-muted)' }}>
-            Try searching for <span style={{ color: 'var(--accent-color)' }}>tasks</span>, <span style={{ color: 'var(--accent-color)' }}>notes</span>, <span style={{ color: 'var(--accent-color)' }}>themes</span>, <span style={{ color: 'var(--accent-color)' }}>funzone</span>, <span style={{ color: 'var(--accent-color)' }}>feedback</span>, or <span style={{ color: 'var(--accent-color)' }}>app info</span>.
+            Try searching for <span style={{ color: 'var(--accent-color)' }}>bubble pop</span>, <span style={{ color: 'var(--accent-color)' }}>quotes</span>, <span style={{ color: 'var(--accent-color)' }}>themes</span>, <span style={{ color: 'var(--accent-color)' }}>tasks</span>, <span style={{ color: 'var(--accent-color)' }}>delete account</span>, or <span style={{ color: 'var(--accent-color)' }}>app info</span>.
           </p>
         </div>
       )}
