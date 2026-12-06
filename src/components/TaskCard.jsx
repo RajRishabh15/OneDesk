@@ -197,8 +197,8 @@ export default function TaskCard({
           </div>
         </div>
 
-        {/* Quick Action Touch Buttons (Edit & Delete) */}
-        <div className="flex items-center gap-0.5 shrink-0 opacity-80 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
+        {/* Quick Action Touch Buttons (Edit & Delete — Always visible on mobile/touch) */}
+        <div className="flex items-center gap-0.5 shrink-0 opacity-100 md:opacity-0 md:group-hover:opacity-100 touch-always-visible transition-opacity">
           <button
             type="button"
             onClick={(e) => {

@@ -611,8 +611,9 @@ export default function Dashboard() {
 
                       <button
                         onClick={() => deleteTask(task.id)}
-                        className="opacity-0 group-hover:opacity-100 p-1 text-stone-400 hover:text-rose-400 transition-opacity"
+                        className="opacity-100 md:opacity-0 md:group-hover:opacity-100 touch-always-visible p-1.5 rounded-lg text-stone-400 hover:text-rose-400 hover:bg-rose-500/10 transition-all cursor-pointer active:scale-90"
                         title="Delete"
+                        aria-label="Delete task"
                       >
                         <Trash2 size={13} />
                       </button>

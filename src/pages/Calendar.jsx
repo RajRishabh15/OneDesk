@@ -1045,7 +1045,7 @@ function PlannerView({ cursor, today, itemsOn, onSlotClick, onItemClick, isNoteb
                     <button
                       type="button"
                       onClick={() => onSlotClick(hourSlot)}
-                      className="opacity-40 sm:opacity-0 sm:group-hover:opacity-100 hover:opacity-100 flex items-center gap-1 text-[11px] font-semibold py-1 px-2.5 rounded-lg border transition-all hover:border-indigo-400"
+                      className="opacity-75 md:opacity-0 md:group-hover:opacity-100 touch-always-visible hover:opacity-100 flex items-center gap-1 text-[11px] font-semibold py-1 px-2.5 rounded-lg border transition-all hover:border-indigo-400"
                       style={{
                         color: 'var(--text-muted)',
                         background: 'var(--bg-surface)',
@@ -1345,7 +1345,7 @@ function MonthView({ cursor, today, itemsOn, onDayClick, onItemClick, isNotebook
                 >
                   {d.getDate()}
                 </span>
-                <span className="opacity-0 group-hover:opacity-100 text-[10px] font-bold" style={{ color: 'var(--text-muted)' }}>
+                <span className="opacity-60 md:opacity-0 md:group-hover:opacity-100 touch-always-visible text-[10px] font-bold" style={{ color: 'var(--text-muted)' }}>
                   +
                 </span>
               </div>

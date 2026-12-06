@@ -1541,3 +1541,10 @@ input[type="time"]::-webkit-calendar-picker-indicator {
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
+
+/* ── Touch / No-Hover Devices: keep edit/delete action buttons permanently visible ── */
+@media (hover: none), (pointer: coarse) {
+  .touch-always-visible {
+    opacity: 1 !important;
+  }
+}
