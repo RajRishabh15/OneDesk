@@ -497,7 +497,7 @@ export default function Settings() {
               setConfirmPassword('');
               setPasswordModalOpen(true);
             }}
-            className="inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-1.5 rounded-full border text-[11px] sm:text-xs font-semibold transition-all hover:border-[var(--accent-color)] hover:text-[var(--text-primary)] active:scale-95 cursor-pointer shadow-xs whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-1.5 rounded-xl border text-[11px] sm:text-xs font-semibold transition-all hover:border-[var(--accent-color)] hover:text-[var(--text-primary)] active:scale-95 cursor-pointer shadow-xs whitespace-nowrap shrink-0"
             style={{
               background: 'var(--bg-surface)',
               borderColor: 'var(--border-subtle)',
@@ -1049,7 +1049,7 @@ export default function Settings() {
               type="button"
               disabled={editSaving}
               onClick={() => setEditProfileOpen(false)}
-              className="w-full sm:w-auto inline-flex items-center justify-center px-4 py-2.5 rounded-full border text-xs font-semibold transition-all hover:brightness-110 active:scale-95 disabled:opacity-50 cursor-pointer"
+              className="w-full sm:w-auto inline-flex items-center justify-center px-4 py-2.5 rounded-xl border text-xs font-semibold transition-all hover:brightness-110 active:scale-95 disabled:opacity-50 cursor-pointer"
               style={{
                 background: 'var(--bg-surface)',
                 borderColor: 'var(--border-subtle)',
@@ -1061,7 +1061,7 @@ export default function Settings() {
             <button
               type="submit"
               disabled={editSaving}
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full text-xs font-bold text-white transition-all shadow-md active:scale-95 disabled:opacity-50 cursor-pointer"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold text-white transition-all shadow-md active:scale-95 disabled:opacity-50 cursor-pointer"
               style={{
                 background: 'var(--accent-gradient)',
                 boxShadow: '0 4px 14px var(--accent-glow)',
@@ -1312,7 +1312,7 @@ export default function Settings() {
                 type="button"
                 disabled={passwordLoading}
                 onClick={() => setPasswordModalOpen(false)}
-                className="px-4 py-2.5 rounded-full border text-xs font-semibold transition-all hover:brightness-110 active:scale-95 disabled:opacity-50 cursor-pointer"
+                className="px-4 py-2.5 rounded-xl border text-xs font-semibold transition-all hover:brightness-110 active:scale-95 disabled:opacity-50 cursor-pointer"
                 style={{
                   background: 'var(--bg-surface)',
                   borderColor: 'var(--border-subtle)',
@@ -1324,7 +1324,7 @@ export default function Settings() {
               <button
                 type="submit"
                 disabled={passwordLoading || passwordSuccess}
-                className="flex items-center gap-2 px-5 py-2.5 rounded-full text-xs font-bold text-white transition-all shadow-md active:scale-95 disabled:opacity-50 cursor-pointer"
+                className="flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold text-white transition-all shadow-md active:scale-95 disabled:opacity-50 cursor-pointer"
                 style={{
                   background: 'var(--accent-gradient)',
                   boxShadow: '0 4px 14px var(--accent-glow)',
@@ -1456,7 +1456,7 @@ export default function Settings() {
             <button
               type="button"
               onClick={() => setChangelogModalOpen(false)}
-              className="w-full sm:w-auto px-5 py-2 rounded-full border text-xs font-semibold transition-all hover:brightness-110 active:scale-95 cursor-pointer shadow-xs text-center"
+              className="w-full sm:w-auto px-5 py-2 rounded-xl border text-xs font-semibold transition-all hover:brightness-110 active:scale-95 cursor-pointer shadow-xs text-center"
               style={{
                 background: 'var(--bg-surface)',
                 borderColor: 'var(--border-subtle)',

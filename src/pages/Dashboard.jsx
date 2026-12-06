@@ -306,7 +306,7 @@ export default function Dashboard() {
           <button
             type="button"
             onClick={() => setTaskModalOpen(true)}
-            className="btn-glass-primary rounded-full px-4 py-2 text-xs font-semibold"
+            className="btn-glass-primary rounded-xl px-4 py-2 text-xs font-semibold cursor-pointer"
           >
             <Plus size={14} />
             <span>New Task</span>
@@ -315,7 +315,7 @@ export default function Dashboard() {
           <button
             type="button"
             onClick={() => setEventModalOpen(true)}
-            className="btn-glass rounded-full px-4 py-2 text-xs font-semibold"
+            className="btn-glass rounded-xl px-4 py-2 text-xs font-semibold cursor-pointer"
           >
             <CalendarIcon size={13} style={{ color: 'var(--accent-color)' }} />
             <span>Schedule</span>
@@ -363,7 +363,11 @@ export default function Dashboard() {
                 <Clock size={11} />
                 Next Event
               </span>
-              <Link to="/calendar" className="text-[10px] text-indigo-400 hover:underline flex items-center gap-0.5">
+              <Link
+                to="/calendar"
+                className="btn-glass px-2.5 py-1 rounded-lg text-[10px] font-bold transition-all active:scale-95"
+                style={{ color: 'var(--accent-color, #818cf8)' }}
+              >
                 Calendar <ArrowUpRight size={10} />
               </Link>
             </div>
@@ -419,13 +423,13 @@ export default function Dashboard() {
         <div className="lg:col-span-7 rounded-[28px] glass-panel-fluid p-6 space-y-4">
           
           {/* Header */}
-          <div className="flex items-center justify-between pb-3 border-b border-white/10">
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-white/10">
             <div className="flex items-center gap-2">
               <h2 className="text-base font-bold tracking-tight" style={{ color: 'var(--text-primary)' }}>
                 Focus Tasks
               </h2>
               <span
-                className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold"
+                className="px-2 py-0.5 rounded-lg text-[10px] font-mono font-bold"
                 style={{
                   background: 'var(--bg-surface)',
                   color: 'var(--text-muted)',
@@ -436,31 +440,43 @@ export default function Dashboard() {
               </span>
             </div>
 
-            {/* Clean minimal text filter */}
-            <div className="flex items-center gap-3 text-xs font-semibold">
-              {['All', 'Today', 'Completed'].map((tab) => (
-                <button
-                  key={tab}
-                  onClick={() => setActiveFilter(tab)}
-                  className={`transition-colors ${
-                    activeFilter === tab
-                      ? 'text-white border-b-2 border-indigo-400 pb-0.5'
-                      : 'hover:text-stone-300'
-                  }`}
-                  style={{
-                    color: activeFilter === tab ? 'var(--text-primary)' : 'var(--text-muted)',
-                  }}
-                >
-                  {tab}
-                </button>
-              ))}
+            {/* Squircle Segmented Filter */}
+            <div
+              className="inline-flex items-center gap-1 p-1 rounded-xl border text-xs font-semibold"
+              style={{
+                background: 'var(--bg-surface)',
+                borderColor: 'var(--border-subtle)',
+              }}
+            >
+              {['All', 'Today', 'Completed'].map((tab) => {
+                const active = activeFilter === tab;
+                return (
+                  <button
+                    key={tab}
+                    type="button"
+                    onClick={() => setActiveFilter(tab)}
+                    className="px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all cursor-pointer active:scale-95"
+                    style={
+                      active
+                        ? {
+                            background: 'var(--bg-card-solid)',
+                            color: 'var(--text-primary)',
+                            boxShadow: '0 2px 6px rgba(0,0,0,0.22)',
+                          }
+                        : { color: 'var(--text-muted)' }
+                    }
+                  >
+                    {tab}
+                  </button>
+                );
+              })}
             </div>
           </div>
 
           {/* Clean Quick-Add Input */}
           <form
             onSubmit={handleQuickTaskAdd}
-            className="flex items-center gap-3 px-4 py-2.5 rounded-full border transition-all focus-within:border-indigo-400/50"
+            className="flex items-center gap-3 px-4 py-2.5 rounded-2xl border transition-all focus-within:border-indigo-400/50"
             style={{
               background: 'var(--bg-surface)',
               borderColor: 'var(--border-subtle)',
@@ -624,13 +640,13 @@ export default function Dashboard() {
             )}
           </div>
 
-          <div className="pt-2 text-right">
+          <div className="pt-2 flex justify-end">
             <Link
               to="/tasks"
-              className="text-xs font-semibold inline-flex items-center gap-1 hover:opacity-80 transition-opacity"
+              className="btn-glass px-3.5 py-2 rounded-xl text-xs font-bold transition-all active:scale-95"
               style={{ color: 'var(--accent-color, #818cf8)' }}
             >
-              Open Tasks Board <ArrowUpRight size={12} />
+              Open Tasks Board <ArrowUpRight size={13} />
             </Link>
           </div>
         </div>
@@ -645,8 +661,12 @@ export default function Dashboard() {
               <h3 className={`text-sm font-bold tracking-tight${isNotebook ? ' nb-hand text-base' : ''}`} style={{ color: 'var(--text-primary)' }}>
                 {isNotebook ? '✎ Today\'s Schedule & Log' : 'Today\'s Schedule'}
               </h3>
-              <Link to="/calendar" className="text-xs font-semibold flex items-center gap-0.5" style={{ color: 'var(--accent-color, #818cf8)' }}>
-                Calendar <ArrowUpRight size={11} />
+              <Link
+                to="/calendar"
+                className="btn-glass px-3 py-1.5 rounded-xl text-xs font-bold transition-all active:scale-95"
+                style={{ color: 'var(--accent-color, #818cf8)' }}
+              >
+                Calendar <ArrowUpRight size={12} />
               </Link>
             </div>
 
@@ -670,7 +690,7 @@ export default function Dashboard() {
                         {evt.time || 'All Day'}
                       </p>
                     </div>
-                    <span className={`text-[10px] font-mono px-2 py-0.5 rounded-full bg-white/5${isNotebook ? ' nb-stamp' : ''}`} style={{ color: 'var(--text-muted)' }}>
+                    <span className={`text-[10px] font-mono px-2 py-0.5 rounded-lg bg-white/5${isNotebook ? ' nb-stamp' : ''}`} style={{ color: 'var(--text-muted)' }}>
                       {evt.category || 'Event'}
                     </span>
                   </div>
@@ -691,38 +711,54 @@ export default function Dashboard() {
                 <div className="nb-wire-ring" />
               </div>
             )}
-            <div className="flex items-center justify-between pb-2 border-b border-white/10" style={{ borderBottom: isNotebook ? '2px solid var(--nb-rule-color)' : undefined }}>
-              <div className="flex items-center gap-3 text-xs font-bold">
+            <div className="flex items-center justify-between gap-2 pb-2 border-b border-white/10" style={{ borderBottom: isNotebook ? '2px solid var(--nb-rule-color)' : undefined }}>
+              <div
+                className="inline-flex items-center gap-1 p-1 rounded-xl border text-xs font-bold"
+                style={{
+                  background: 'var(--bg-surface)',
+                  borderColor: 'var(--border-subtle)',
+                }}
+              >
                 <button
+                  type="button"
                   onClick={() => setSideTab('scratchpad')}
-                  className={`transition-colors ${
+                  className="px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer active:scale-95"
+                  style={
                     sideTab === 'scratchpad'
-                      ? 'text-white border-b-2 border-indigo-400 pb-0.5'
-                      : 'hover:text-stone-300'
-                  }`}
-                  style={{
-                    color: sideTab === 'scratchpad' ? 'var(--text-primary)' : 'var(--text-muted)',
-                  }}
+                      ? {
+                          background: 'var(--bg-card-solid)',
+                          color: 'var(--text-primary)',
+                          boxShadow: '0 2px 6px rgba(0,0,0,0.22)',
+                        }
+                      : { color: 'var(--text-muted)' }
+                  }
                 >
                   Scratchpad
                 </button>
                 <button
+                  type="button"
                   onClick={() => setSideTab('notes')}
-                  className={`transition-colors ${
+                  className="px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer active:scale-95"
+                  style={
                     sideTab === 'notes'
-                      ? 'text-white border-b-2 border-indigo-400 pb-0.5'
-                      : 'hover:text-stone-300'
-                  }`}
-                  style={{
-                    color: sideTab === 'notes' ? 'var(--text-primary)' : 'var(--text-muted)',
-                  }}
+                      ? {
+                          background: 'var(--bg-card-solid)',
+                          color: 'var(--text-primary)',
+                          boxShadow: '0 2px 6px rgba(0,0,0,0.22)',
+                        }
+                      : { color: 'var(--text-muted)' }
+                  }
                 >
                   Recent Notes
                 </button>
               </div>
 
               {sideTab === 'notes' && (
-                <Link to="/notes" className="text-xs font-semibold flex items-center gap-0.5" style={{ color: 'var(--accent-color, #818cf8)' }}>
+                <Link
+                  to="/notes"
+                  className="btn-glass px-2.5 py-1 rounded-xl text-xs font-bold transition-all active:scale-95"
+                  style={{ color: 'var(--accent-color, #818cf8)' }}
+                >
                   All <ArrowUpRight size={11} />
                 </Link>
               )}
@@ -756,7 +792,7 @@ export default function Dashboard() {
                     <button
                       type="button"
                       onClick={handleSaveScratchpad}
-                      className="btn-glass-primary rounded-full px-4 py-1.5 text-xs font-semibold"
+                      className="btn-glass-primary rounded-xl px-4 py-1.5 text-xs font-semibold cursor-pointer"
                     >
                       Save as Note
                     </button>
@@ -858,13 +894,13 @@ export default function Dashboard() {
             <button
               type="button"
               onClick={() => setTaskModalOpen(false)}
-              className="btn-glass rounded-full px-4 py-1.5 text-xs font-semibold cursor-pointer"
+              className="btn-glass rounded-xl px-4 py-1.5 text-xs font-semibold cursor-pointer"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="btn-glass-primary rounded-full px-5 py-1.5 text-xs font-bold cursor-pointer"
+              className="btn-glass-primary rounded-xl px-5 py-1.5 text-xs font-bold cursor-pointer"
             >
               Save Task
             </button>
@@ -944,13 +980,13 @@ export default function Dashboard() {
             <button
               type="button"
               onClick={() => setEventModalOpen(false)}
-              className="btn-glass rounded-full px-4 py-1.5 text-xs font-semibold cursor-pointer"
+              className="btn-glass rounded-xl px-4 py-1.5 text-xs font-semibold cursor-pointer"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="btn-glass-primary rounded-full px-5 py-1.5 text-xs font-bold cursor-pointer"
+              className="btn-glass-primary rounded-xl px-5 py-1.5 text-xs font-bold cursor-pointer"
             >
               Save Event
             </button>

@@ -291,7 +291,7 @@ export default function CalendarPage() {
                     setCursor(new Date());
                     setView('planner');
                   }}
-                  className="inline-flex items-center gap-1.5 text-[10px] sm:text-[11px] font-bold px-2 sm:px-2.5 py-0.5 rounded-full border cursor-pointer transition-all hover:brightness-110 active:scale-95 shrink-0 whitespace-nowrap"
+                  className="inline-flex items-center gap-1.5 text-[10px] sm:text-[11px] font-bold px-2.5 py-1 rounded-xl border cursor-pointer transition-all hover:brightness-110 active:scale-95 shrink-0 whitespace-nowrap"
                   style={{
                     color: todayCount > 0 ? 'var(--accent-color)' : 'var(--text-muted)',
                     borderColor: todayCount > 0 ? 'color-mix(in srgb, var(--accent-color) 35%, transparent)' : 'var(--border-subtle)',
@@ -314,7 +314,7 @@ export default function CalendarPage() {
             <button
               type="button"
               onClick={() => openNew()}
-              className="btn-glass-primary rounded-full px-3.5 py-2 text-xs font-bold text-white shadow-md active:scale-95 cursor-pointer whitespace-nowrap"
+              className="btn-glass-primary rounded-xl px-3.5 py-2 text-xs font-bold text-white shadow-md active:scale-95 cursor-pointer whitespace-nowrap"
             >
               <Plus size={14} className="shrink-0" />
               <span>New</span>
@@ -362,7 +362,7 @@ export default function CalendarPage() {
             <button
               type="button"
               onClick={() => openNew()}
-              className="btn-glass-primary rounded-full px-4 py-2 text-xs font-bold text-white transition-all shadow-lg active:scale-95 cursor-pointer whitespace-nowrap"
+              className="btn-glass-primary rounded-xl px-4 py-2 text-xs font-bold text-white transition-all shadow-lg active:scale-95 cursor-pointer whitespace-nowrap"
               style={{ boxShadow: '0 4px 18px var(--accent-glow)' }}
             >
               <Plus size={15} className="shrink-0" />
@@ -466,7 +466,7 @@ export default function CalendarPage() {
                     if (playChime) playChime('pop');
                     setCursor(new Date());
                   }}
-                  className="px-2.5 py-1 rounded-full text-[10px] font-bold border cursor-pointer shrink-0 whitespace-nowrap"
+                  className="px-2.5 py-1 rounded-xl text-[10px] font-bold border cursor-pointer shrink-0 whitespace-nowrap"
                   style={{
                     background: 'color-mix(in srgb, var(--accent-color) 14%, transparent)',
                     borderColor: 'color-mix(in srgb, var(--accent-color) 35%, transparent)',
@@ -480,7 +480,7 @@ export default function CalendarPage() {
 
             {/* Filter Chips: All / Events / Tasks */}
             <div
-              className="grid grid-cols-3 sm:inline-flex items-center gap-1 p-1 rounded-2xl sm:rounded-full border w-full sm:w-auto shrink-0 min-w-0"
+              className="grid grid-cols-3 sm:inline-flex items-center gap-1 p-1 rounded-xl border w-full sm:w-auto shrink-0 min-w-0"
               style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
             >
               {[
@@ -497,7 +497,7 @@ export default function CalendarPage() {
                       if (playChime) playChime('pop');
                       setFilterType(tab.id);
                     }}
-                    className="flex items-center justify-center gap-1 px-2 sm:px-2.5 py-1 rounded-xl sm:rounded-full text-[11px] font-bold transition-all cursor-pointer min-w-0 whitespace-nowrap"
+                    className="flex items-center justify-center gap-1 px-2 sm:px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all cursor-pointer min-w-0 whitespace-nowrap"
                     style={
                       active
                         ? {
@@ -689,7 +689,7 @@ export default function CalendarPage() {
               <button
                 type="button"
                 onClick={handleDelete}
-                className="flex items-center gap-1.5 rounded-full px-3 sm:px-3.5 py-1.5 text-xs font-semibold transition-all hover:brightness-125 cursor-pointer shrink-0 whitespace-nowrap"
+                className="flex items-center gap-1.5 rounded-xl px-3 sm:px-3.5 py-1.5 text-xs font-semibold transition-all hover:brightness-125 cursor-pointer shrink-0 whitespace-nowrap"
                 style={{
                   background: 'rgba(251,113,133,0.1)',
                   border: '1px solid rgba(251,113,133,0.3)',
@@ -706,14 +706,14 @@ export default function CalendarPage() {
               <button
                 type="button"
                 onClick={() => setModalOpen(false)}
-                className="btn-glass rounded-full px-3.5 sm:px-4 py-1.5 text-xs font-semibold cursor-pointer whitespace-nowrap"
+                className="btn-glass rounded-xl px-3.5 sm:px-4 py-1.5 text-xs font-semibold cursor-pointer whitespace-nowrap"
               >
                 Cancel
               </button>
               {!editing?.isTask && (
                 <button
                   type="submit"
-                  className="btn-glass-primary rounded-full px-4 sm:px-5 py-1.5 text-xs font-bold text-white shadow-md active:scale-95 cursor-pointer whitespace-nowrap"
+                  className="btn-glass-primary rounded-xl px-4 sm:px-5 py-1.5 text-xs font-bold text-white shadow-md active:scale-95 cursor-pointer whitespace-nowrap"
                 >
                   {editing ? 'Save changes' : 'Add event'}
                 </button>
@@ -805,7 +805,7 @@ function DayPlannerView({ cursor, today, itemsOn, onSlotClick, onItemClick, onQu
             <span className="text-xs font-bold truncate" style={{ color: 'var(--text-primary)' }}>
               {relativeDay(iso)} Timeline
             </span>
-            <span className="text-[10px] font-mono px-2 py-0.5 rounded-full shrink-0 whitespace-nowrap" style={{ background: 'var(--bg-surface)', color: 'var(--text-muted)' }}>
+            <span className="text-[10px] font-mono px-2 py-0.5 rounded-lg shrink-0 whitespace-nowrap" style={{ background: 'var(--bg-surface)', color: 'var(--text-muted)' }}>
               {timedItems.length} scheduled
             </span>
           </div>
@@ -813,7 +813,7 @@ function DayPlannerView({ cursor, today, itemsOn, onSlotClick, onItemClick, onQu
           <button
             type="button"
             onClick={() => setShowAllHours((v) => !v)}
-            className="text-[11px] font-semibold cursor-pointer hover:underline shrink-0 whitespace-nowrap"
+            className="btn-glass px-2.5 py-1 rounded-xl text-[11px] font-semibold cursor-pointer shrink-0 whitespace-nowrap"
             style={{ color: 'var(--accent-color)' }}
           >
             {showAllHours ? 'Work hours (8–20)' : 'All hours (6–23)'}
@@ -841,7 +841,7 @@ function DayPlannerView({ cursor, today, itemsOn, onSlotClick, onItemClick, onQu
                   key={slot.label}
                   type="button"
                   onClick={() => onSlotClick(slot.label)}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold border cursor-pointer transition-all hover:brightness-125 active:scale-95 whitespace-nowrap"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-[10px] font-bold border cursor-pointer transition-all hover:brightness-125 active:scale-95 whitespace-nowrap"
                   style={{
                     background: 'var(--bg-card-solid)',
                     borderColor: 'var(--border-subtle)',
@@ -1120,7 +1120,7 @@ function WeekView({ cursor, today, itemsOn, onDayClick, onItemClick, onQuickDele
                   {d.toLocaleDateString(undefined, { weekday: 'short' })}
                 </span>
                 <span
-                  className="inline-flex h-6 w-6 items-center justify-center rounded-full text-xs font-black lg:mt-0.5 shrink-0"
+                  className="inline-flex h-6 w-6 items-center justify-center rounded-lg text-xs font-black lg:mt-0.5 shrink-0"
                   style={
                     isToday
                       ? { background: 'var(--accent-gradient)', color: '#ffffff' }
@@ -1133,7 +1133,7 @@ function WeekView({ cursor, today, itemsOn, onDayClick, onItemClick, onQuickDele
               <button
                 type="button"
                 onClick={() => onDayClick(iso)}
-                className="h-6 w-6 flex items-center justify-center rounded-full border cursor-pointer hover:brightness-125 shrink-0"
+                className="h-6 w-6 flex items-center justify-center rounded-lg border cursor-pointer hover:brightness-125 shrink-0"
                 style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
                 aria-label="Add event"
               >
@@ -1256,7 +1256,7 @@ function MonthView({ cursor, today, selectedIso, itemsOn, onSelectDay, onDayDoub
               >
                 <div className="flex items-center justify-center sm:justify-between w-full mb-1 min-w-0">
                   <span
-                    className="text-[10px] sm:text-[11px] font-bold inline-flex h-5 w-5 items-center justify-center rounded-full leading-none shrink-0"
+                    className="text-[10px] sm:text-[11px] font-bold inline-flex h-5 w-5 items-center justify-center rounded-lg leading-none shrink-0"
                     style={
                       isToday
                         ? { background: 'var(--accent-gradient)', color: '#fff' }
@@ -1271,7 +1271,7 @@ function MonthView({ cursor, today, selectedIso, itemsOn, onSelectDay, onDayDoub
                       e.stopPropagation();
                       onDayDoubleOrAdd(iso);
                     }}
-                    className="hidden sm:flex opacity-70 md:opacity-0 md:group-hover:opacity-100 touch-always-visible h-5 w-5 rounded-full items-center justify-center text-[11px] font-bold hover:bg-white/10 cursor-pointer shrink-0"
+                    className="hidden sm:flex opacity-70 md:opacity-0 md:group-hover:opacity-100 touch-always-visible h-5 w-5 rounded-lg items-center justify-center text-[11px] font-bold hover:bg-white/10 cursor-pointer shrink-0"
                     style={{ color: 'var(--text-muted)' }}
                     aria-label="Add event"
                   >
@@ -1347,8 +1347,7 @@ function MonthView({ cursor, today, selectedIso, itemsOn, onSelectDay, onDayDoub
           <button
             type="button"
             onClick={() => onDayDoubleOrAdd(selectedIso)}
-            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-bold text-white cursor-pointer active:scale-95 shrink-0 whitespace-nowrap"
-            style={{ background: 'var(--accent-gradient)' }}
+            className="btn-glass-primary px-3 py-1.5 rounded-xl text-xs font-bold text-white cursor-pointer active:scale-95 shrink-0 whitespace-nowrap"
           >
             <Plus size={12} className="shrink-0" /> Add Event
           </button>
@@ -1417,7 +1416,7 @@ function NavBtn({ children, onClick, ariaLabel = 'Navigate' }) {
     <button
       type="button"
       onClick={onClick}
-      className="flex h-7 w-7 items-center justify-center rounded-full border cursor-pointer transition-all active:scale-90 hover:brightness-125 shrink-0"
+      className="flex h-7 w-7 items-center justify-center rounded-xl border cursor-pointer transition-all active:scale-90 hover:brightness-125 shrink-0"
       style={{
         background: 'var(--bg-surface)',
         borderColor: 'var(--border-subtle)',
@@ -1484,7 +1483,7 @@ function DateJumpCard({
             <button
               type="button"
               onClick={onToggleCompact}
-              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border cursor-pointer transition-all hover:brightness-125 whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-bold border cursor-pointer transition-all hover:brightness-125 whitespace-nowrap shrink-0"
               style={{
                 background: 'var(--bg-surface)',
                 borderColor: 'var(--border-subtle)',
@@ -1499,7 +1498,7 @@ function DateJumpCard({
           <button
             type="button"
             onClick={onToday}
-            className="px-2 py-0.5 rounded-full text-[10px] font-bold border cursor-pointer transition-all hover:brightness-125 whitespace-nowrap shrink-0"
+            className="px-2 py-1 rounded-lg text-[10px] font-bold border cursor-pointer transition-all hover:brightness-125 whitespace-nowrap shrink-0"
             style={{
               background: 'color-mix(in srgb, var(--accent-color) 12%, var(--bg-surface))',
               borderColor: 'color-mix(in srgb, var(--accent-color) 32%, transparent)',
@@ -1511,7 +1510,7 @@ function DateJumpCard({
           <button
             type="button"
             onClick={() => stepCalendar(-1)}
-            className="h-6 w-6 flex items-center justify-center rounded-full border cursor-pointer hover:brightness-125 shrink-0"
+            className="h-6 w-6 flex items-center justify-center rounded-lg border cursor-pointer hover:brightness-125 shrink-0"
             style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
             aria-label="Previous"
           >
@@ -1520,7 +1519,7 @@ function DateJumpCard({
           <button
             type="button"
             onClick={() => stepCalendar(1)}
-            className="h-6 w-6 flex items-center justify-center rounded-full border cursor-pointer hover:brightness-125 shrink-0"
+            className="h-6 w-6 flex items-center justify-center rounded-lg border cursor-pointer hover:brightness-125 shrink-0"
             style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
             aria-label="Next"
           >

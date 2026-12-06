@@ -46,7 +46,7 @@ export default function Appearance() {
             if (playChime) playChime('pop');
             navigate('/settings');
           }}
-          className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border text-xs font-semibold w-fit transition-all hover:scale-105 active:scale-95 cursor-pointer shadow-xs"
+          className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border text-xs font-semibold w-fit transition-all hover:scale-105 active:scale-95 cursor-pointer shadow-xs"
           style={{
             background: 'var(--bg-card-solid)',
             borderColor: 'var(--border-subtle)',

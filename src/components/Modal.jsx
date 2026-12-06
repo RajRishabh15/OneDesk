@@ -102,10 +102,10 @@ export default function Modal({ open, onClose, title, children, wide = false }) 
           <button
             onClick={onClose}
             aria-label="Close dialog"
-            className={`flex h-8 w-8 items-center justify-center rounded-full transition-all active:scale-95 cursor-pointer ${
+            className={`flex h-8 w-8 items-center justify-center rounded-xl transition-all active:scale-95 cursor-pointer ${
               isNotebook
                 ? 'hover:brightness-125 border border-[var(--nb-rule-color)]'
-                : 'hover:bg-white/10'
+                : 'hover:bg-white/10 border'
             }`}
             style={{
               background: 'var(--bg-surface)',

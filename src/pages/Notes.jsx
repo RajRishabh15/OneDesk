@@ -209,7 +209,7 @@ export default function Notes() {
         <button
           type="button"
           onClick={openNew}
-          className="btn-glass-primary rounded-full px-5 py-2.5 text-xs font-bold shrink-0 shadow-md"
+          className="btn-glass-primary rounded-xl px-5 py-2.5 text-xs font-bold shrink-0 shadow-md"
         >
           <Plus size={15} /> <span>New note</span>
         </button>
@@ -276,7 +276,7 @@ export default function Notes() {
                       key={cat}
                       type="button"
                       onClick={() => setQuickCategory(cat)}
-                      className="px-2.5 py-1 rounded-full text-xs font-medium shrink-0 transition-all border"
+                      className="px-2.5 py-1 rounded-xl text-xs font-medium shrink-0 transition-all border"
                       style={{
                         background: active ? 'var(--accent-color)' : 'var(--bg-surface)',
                         color: active ? '#fff' : 'var(--text-muted)',
@@ -326,7 +326,7 @@ export default function Notes() {
                       setQuickTitle('');
                       setQuickDesc('');
                     }}
-                    className="px-3 py-1.5 rounded-full text-xs font-semibold transition-all hover:bg-[var(--bg-surface)]"
+                    className="px-3 py-1.5 rounded-xl text-xs font-semibold transition-all hover:bg-[var(--bg-surface)]"
                     style={{ color: 'var(--text-muted)' }}
                   >
                     Close
@@ -334,7 +334,7 @@ export default function Notes() {
                   <button
                     type="submit"
                     disabled={!quickTitle.trim() && !quickDesc.trim()}
-                    className="btn-glass-primary rounded-full px-4 py-1.5 text-xs font-bold disabled:opacity-40 shadow-sm"
+                    className="btn-glass-primary rounded-xl px-4 py-1.5 text-xs font-bold disabled:opacity-40 shadow-sm"
                   >
                     Save Note
                   </button>
@@ -358,7 +358,7 @@ export default function Notes() {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search notes, tags, or content…"
-            className="w-full rounded-full py-2.5 pl-10 pr-9 text-xs sm:text-sm outline-none border transition-all glass-card"
+            className="w-full rounded-2xl py-2.5 pl-10 pr-9 text-xs sm:text-sm outline-none border transition-all glass-card"
             style={{
               color: 'var(--text-primary)',
               borderColor: 'var(--border-card)',
@@ -367,7 +367,7 @@ export default function Notes() {
           {query && (
             <button
               onClick={() => setQuery('')}
-              className="absolute right-3 top-1/2 -translate-y-1/2 p-1 rounded-full transition-all hover:bg-[var(--bg-surface)]"
+              className="absolute right-3 top-1/2 -translate-y-1/2 p-1 rounded-lg transition-all hover:bg-[var(--bg-surface)]"
               style={{ color: 'var(--text-muted)' }}
             >
               <X size={13} />
@@ -377,7 +377,7 @@ export default function Notes() {
 
         {/* Category Pills Track */}
         <div
-          className="flex items-center p-1 gap-1 rounded-full border overflow-x-auto scrollbar-none shrink-0"
+          className="flex items-center p-1 gap-1 rounded-xl border overflow-x-auto scrollbar-none shrink-0"
           style={{
             background: 'var(--bg-surface)',
             borderColor: 'var(--border-card)',
@@ -394,7 +394,7 @@ export default function Notes() {
                 key={c}
                 type="button"
                 onClick={() => setCategory(c)}
-                className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all duration-200 shrink-0 select-none ${
+                className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all duration-200 shrink-0 select-none ${
                   active ? 'shadow-sm font-bold' : 'hover:bg-white/[0.04]'
                 }`}
                 style={
@@ -413,7 +413,7 @@ export default function Notes() {
               >
                 <span>{c}</span>
                 <span
-                  className="text-[10px] font-mono px-1.5 py-0.2 rounded-full"
+                  className="text-[10px] font-mono px-1.5 py-0.2 rounded-md"
                   style={{
                     background: active ? 'var(--bg-surface)' : 'transparent',
                     color: active ? 'var(--accent-color)' : 'var(--text-muted)',
@@ -651,7 +651,7 @@ export default function Notes() {
                     key={c.id}
                     type="button"
                     onClick={() => setForm((f) => ({ ...f, color: c.id }))}
-                    className="flex items-center gap-2 px-3 py-1.5 rounded-full border transition-all duration-200"
+                    className="flex items-center gap-2 px-3 py-1.5 rounded-xl border transition-all duration-200"
                     style={{
                       background: active ? `${c.hex}25` : 'var(--bg-surface)',
                       borderColor: active ? c.hex : 'var(--border-subtle)',
@@ -682,7 +682,7 @@ export default function Notes() {
             <button
               type="button"
               onClick={() => setModalOpen(false)}
-              className="rounded-full px-5 py-2.5 text-xs font-semibold transition-all hover:bg-[var(--bg-surface)]"
+              className="rounded-xl px-5 py-2.5 text-xs font-semibold transition-all hover:bg-[var(--bg-surface)]"
               style={{
                 border: '1px solid var(--border-card)',
                 color: 'var(--text-muted)',
@@ -692,7 +692,7 @@ export default function Notes() {
             </button>
             <button
               type="submit"
-              className="rounded-full px-6 py-2.5 text-xs font-bold text-white transition-all shadow-md hover:brightness-110 active:scale-95"
+              className="rounded-xl px-6 py-2.5 text-xs font-bold text-white transition-all shadow-md hover:brightness-110 active:scale-95"
               style={{
                 background: 'var(--accent-gradient)',
                 boxShadow: '0 4px 16px var(--accent-glow)',

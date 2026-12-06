@@ -387,7 +387,7 @@ export default function BubblePopGame() {
               triggerSound("pop");
               navigate("/fun-zone");
             }}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-semibold transition-all hover:scale-105 active:scale-95 cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-semibold transition-all hover:scale-105 active:scale-95 cursor-pointer"
             style={{
               background: "var(--bg-card-solid)",
               borderColor: "var(--border-subtle)",
@@ -600,7 +600,7 @@ export default function BubblePopGame() {
           <button
             type="button"
             onClick={mode === "zen" ? resetZen : resetMatch}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-semibold transition-all active:scale-95 cursor-pointer hover:brightness-110 shrink-0"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-semibold transition-all active:scale-95 cursor-pointer hover:brightness-110 shrink-0"
             style={{
               background: "var(--bg-surface)",
               borderColor: "var(--border-subtle)",

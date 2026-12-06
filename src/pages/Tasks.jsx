@@ -185,7 +185,7 @@ export default function Tasks() {
                 Tasks
               </h1>
               <span
-                className="text-[10px] font-bold px-2 py-0.5 rounded-full border transition-all"
+                className="text-[10px] font-bold px-2 py-0.5 rounded-lg border transition-all"
                 style={{
                   color: 'var(--accent-color)',
                   borderColor: 'var(--border-card)',
@@ -201,7 +201,7 @@ export default function Tasks() {
             <button
               type="button"
               onClick={openNew}
-              className="btn-glass-primary rounded-full px-3.5 py-1.5 text-xs font-bold shrink-0 shadow-md flex items-center gap-1.5 active:scale-95 transition-transform"
+              className="btn-glass-primary rounded-xl px-3.5 py-1.5 text-xs font-bold shrink-0 shadow-md flex items-center gap-1.5 active:scale-95 transition-transform"
             >
               <Plus size={14} strokeWidth={2.5} />
               <span className="hidden xs:inline">New task</span>
@@ -232,7 +232,7 @@ export default function Tasks() {
           type="button"
           onClick={cycleInlinePriority}
           title={`Priority: ${inlinePriority} (tap to cycle)`}
-          className="h-7 sm:h-8 px-2.5 rounded-full border text-[10px] font-bold shrink-0 flex items-center gap-1.5 active:scale-90 transition-all select-none touch-manipulation"
+          className="h-7 sm:h-8 px-2.5 rounded-xl border text-[10px] font-bold shrink-0 flex items-center gap-1.5 active:scale-90 transition-all select-none touch-manipulation"
           style={{
             background: `${priorityColor}18`,
             borderColor: `${priorityColor}45`,
@@ -258,7 +258,7 @@ export default function Tasks() {
           type="submit"
           disabled={!inlineTitle.trim()}
           aria-label="Add task"
-          className="h-7 w-7 sm:h-8 sm:w-8 rounded-full btn-glass-primary flex items-center justify-center shrink-0 disabled:opacity-25 disabled:pointer-events-none active:scale-90 transition-transform shadow-xs"
+          className="h-7 w-7 sm:h-8 sm:w-8 rounded-xl btn-glass-primary flex items-center justify-center shrink-0 disabled:opacity-25 disabled:pointer-events-none active:scale-90 transition-transform shadow-xs"
         >
           <Plus size={15} strokeWidth={2.5} />
         </button>
@@ -282,7 +282,7 @@ export default function Tasks() {
                   if (playChime) playChime('pop');
                   setStatusFilter(tab.id);
                 }}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs transition-all duration-200 shrink-0 select-none active:scale-95 ${
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs transition-all duration-200 shrink-0 select-none active:scale-95 ${
                   active ? 'font-bold' : 'font-medium opacity-80 hover:opacity-100'
                 }`}
                 style={{
@@ -293,7 +293,7 @@ export default function Tasks() {
               >
                 <span>{tab.label}</span>
                 <span
-                  className="text-[9.5px] font-mono px-1.5 py-0.2 rounded-full"
+                  className="text-[9.5px] font-mono px-1.5 py-0.2 rounded-md"
                   style={{
                     background: active ? 'var(--bg-surface)' : 'rgba(255,255,255,0.05)',
                     color: active ? 'var(--accent-color)' : 'var(--text-muted)',
@@ -308,7 +308,7 @@ export default function Tasks() {
 
         {/* View Switcher Toggle (List / Kanban) */}
         <div
-          className="hidden md:flex rounded-full p-0.5 gap-0.5 border shrink-0"
+          className="hidden md:flex rounded-xl p-0.5 gap-0.5 border shrink-0"
           style={{
             background: 'var(--bg-surface)',
             borderColor: 'var(--border-card)',
@@ -321,7 +321,7 @@ export default function Tasks() {
               setView('list');
             }}
             aria-label="List view"
-            className="p-1.5 rounded-full transition-all active:scale-90"
+            className="p-1.5 rounded-lg transition-all active:scale-90"
             style={
               view === 'list'
                 ? { background: 'var(--bg-card)', color: 'var(--text-primary)' }
@@ -337,7 +337,7 @@ export default function Tasks() {
               setView('kanban');
             }}
             aria-label="Kanban view"
-            className="p-1.5 rounded-full transition-all active:scale-90"
+            className="p-1.5 rounded-lg transition-all active:scale-90"
             style={
               view === 'kanban'
                 ? { background: 'var(--bg-card)', color: 'var(--text-primary)' }
@@ -360,7 +360,7 @@ export default function Tasks() {
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Search tasks..."
-          className="w-full rounded-full py-1.5 pl-8 pr-7 text-xs outline-none border transition-all glass-card placeholder:text-[var(--text-muted)]"
+          className="w-full rounded-2xl py-1.5 pl-8 pr-7 text-xs outline-none border transition-all glass-card placeholder:text-[var(--text-muted)]"
           style={{
             color: 'var(--text-primary)',
             borderColor: 'var(--border-card)',
@@ -370,7 +370,7 @@ export default function Tasks() {
           <button
             type="button"
             onClick={() => setQuery('')}
-            className="absolute right-2 top-1/2 -translate-y-1/2 p-0.5 rounded-full hover:bg-white/10"
+            className="absolute right-2 top-1/2 -translate-y-1/2 p-0.5 rounded-lg hover:bg-white/10"
             style={{ color: 'var(--text-muted)' }}
           >
             <X size={11} />
@@ -629,13 +629,13 @@ export default function Tasks() {
             <button
               type="button"
               onClick={() => setModalOpen(false)}
-              className="btn-glass rounded-full px-4 py-1.5 text-xs font-semibold cursor-pointer"
+              className="btn-glass rounded-xl px-4 py-1.5 text-xs font-semibold cursor-pointer"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="btn-glass-primary rounded-full px-5 py-1.5 text-xs font-bold shadow-md cursor-pointer"
+              className="btn-glass-primary rounded-xl px-5 py-1.5 text-xs font-bold shadow-md cursor-pointer"
             >
               {editing ? 'Save changes' : 'Add task'}
             </button>

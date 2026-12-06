@@ -177,7 +177,7 @@ export default function FunZone() {
           </div>
 
           <div
-            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-full text-xs font-bold text-white shrink-0 shadow-md transition-transform group-hover:translate-x-0.5"
+            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold text-white shrink-0 shadow-md transition-transform group-hover:translate-x-0.5"
             style={{ background: "var(--accent-gradient)" }}
           >
             <span>Play Now</span>
