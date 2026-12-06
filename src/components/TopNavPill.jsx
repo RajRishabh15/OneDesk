@@ -158,7 +158,20 @@ export default function TopNavPill() {
   }, [searchOpen]);
   const [profileOpen, setProfileOpen]           = useState(false);
   const [notifOpen, setNotifOpen]               = useState(false);
+  const [notifRendered, setNotifRendered]       = useState(false);
   const [quickAddOpen, setQuickAddOpen]         = useState(false);
+
+  /* ── Smooth Slide-Down (Open) & Slide-Up (Close) Notification Lifecycle ── */
+  useEffect(() => {
+    if (notifOpen) {
+      setNotifRendered(true);
+    } else if (notifRendered) {
+      const timer = setTimeout(() => {
+        setNotifRendered(false);
+      }, 280);
+      return () => clearTimeout(timer);
+    }
+  }, [notifOpen, notifRendered]);
   const [mobileQuickSheetOpen, setMobileQuickSheetOpen] = useState(false);
   const location = useLocation();
   const touchStartY = useRef(0);
@@ -783,16 +796,19 @@ export default function TopNavPill() {
                 )}
               </button>
 
-              {notifOpen && (
+              {notifRendered && (
                 <div
                   onClick={(e) => e.stopPropagation()}
-                  className="absolute -right-[60px] sm:-right-[64px] top-full mt-[18px] w-[330px] max-w-[calc(100vw-32px)] rounded-2xl border shadow-2xl p-4 animate-menu-pop z-50 overflow-hidden"
+                  className={`absolute -right-[60px] sm:-right-[64px] top-full mt-[18px] w-[330px] max-w-[calc(100vw-32px)] rounded-2xl border p-4 z-50 overflow-hidden ${
+                    notifOpen ? 'animate-notif-down' : 'animate-notif-up'
+                  }`}
                   style={{
                     background: 'var(--bg-card-solid)',
                     borderColor: 'var(--border-card)',
                     backdropFilter: 'blur(36px)',
                     WebkitBackdropFilter: 'blur(36px)',
                     boxShadow: '0 24px 60px rgba(0,0,0,0.65), inset 0 1px 0 rgba(255,255,255,0.1)',
+                    pointerEvents: notifOpen ? 'auto' : 'none',
                   }}
                 >
                   <NotificationPanel
@@ -1444,17 +1460,20 @@ export default function TopNavPill() {
         </div>
 
         {/* Mobile Notification Popover — FIXED and CENTERED within screen margins, NEVER clips! */}
-        {notifOpen && (
+        {notifRendered && (
           <div
             ref={mobileNotifDropdownRef}
             onClick={(e) => e.stopPropagation()}
-            className="fixed inset-x-3.5 top-[64px] max-w-sm mx-auto rounded-2xl border shadow-2xl p-4 animate-menu-pop z-50 overflow-hidden"
+            className={`fixed inset-x-3.5 top-[64px] max-w-sm mx-auto rounded-2xl border p-4 z-50 overflow-hidden ${
+              notifOpen ? 'animate-notif-down' : 'animate-notif-up'
+            }`}
             style={{
               background: 'var(--bg-card-solid)',
               borderColor: 'var(--border-card)',
               backdropFilter: 'blur(40px)',
               WebkitBackdropFilter: 'blur(40px)',
               boxShadow: '0 24px 60px rgba(0,0,0,0.7), inset 0 1px 0 rgba(255,255,255,0.12)',
+              pointerEvents: notifOpen ? 'auto' : 'none',
             }}
           >
             <NotificationPanel
@@ -1901,7 +1920,7 @@ export default function TopNavPill() {
               <button
                 type="button"
                 onClick={() => setMobileQuickSheetOpen(false)}
-                className="h-8 w-8 rounded-full flex items-center justify-center border transition-all active:scale-90 cursor-pointer"
+                className="h-8 w-8 rounded-xl flex items-center justify-center border transition-all active:scale-90 cursor-pointer"
                 style={{
                   background: 'var(--bg-surface)',
                   borderColor: 'var(--border-subtle)',
@@ -1956,7 +1975,7 @@ export default function TopNavPill() {
                   </div>
                 </div>
                 <div
-                  className="h-8 w-8 rounded-full flex items-center justify-center shrink-0 border transition-transform duration-200 group-hover:translate-x-0.5"
+                  className="h-8 w-8 rounded-xl flex items-center justify-center shrink-0 border transition-transform duration-200 group-hover:translate-x-0.5"
                   style={{
                     background: 'var(--bg-card-solid)',
                     borderColor: 'var(--border-subtle)',
@@ -2001,7 +2020,7 @@ export default function TopNavPill() {
                         Themes
                       </div>
                       <span
-                        className="text-[10px] font-bold px-2.5 py-0.5 rounded-full border uppercase tracking-wider transition-all"
+                        className="text-[10px] font-bold px-2.5 py-0.5 rounded-lg border uppercase tracking-wider transition-all"
                         style={{
                           background: 'var(--bg-card-solid)',
                           borderColor: 'var(--accent-color)',
@@ -2020,7 +2039,7 @@ export default function TopNavPill() {
                   </div>
                 </div>
                 <div
-                  className="h-8 w-8 rounded-full flex items-center justify-center shrink-0 border transition-transform duration-200 group-hover:translate-x-0.5"
+                  className="h-8 w-8 rounded-xl flex items-center justify-center shrink-0 border transition-transform duration-200 group-hover:translate-x-0.5"
                   style={{
                     background: 'var(--bg-card-solid)',
                     borderColor: 'var(--border-subtle)',
@@ -2072,7 +2091,7 @@ export default function TopNavPill() {
                   </div>
                 </div>
                 <div
-                  className="h-8 w-8 rounded-full flex items-center justify-center shrink-0 border transition-transform duration-200 group-hover:translate-x-0.5"
+                  className="h-8 w-8 rounded-xl flex items-center justify-center shrink-0 border transition-transform duration-200 group-hover:translate-x-0.5"
                   style={{
                     background: 'var(--bg-card-solid)',
                     borderColor: 'var(--border-subtle)',
@@ -2852,7 +2871,7 @@ function NotificationPanel({ dueSoon, todayEvents, todayStr, onClose, onSelectTa
         <div className="flex items-center gap-1.5 shrink-0">
           {totalAlerts > 0 && (
             <span
-              className="text-[10px] font-bold px-2 py-0.5 rounded-full border"
+              className="text-[10px] font-bold px-2 py-0.5 rounded-lg border"
               style={{
                 background: 'rgba(244,63,94,0.14)',
                 borderColor: 'rgba(244,63,94,0.32)',
@@ -2980,23 +2999,33 @@ function NotificationPanel({ dueSoon, todayEvents, todayStr, onClose, onSelectTa
         </div>
       )}
 
-      {/* Footer Quick Links */}
-      <div className="pt-2 border-t flex items-center justify-between text-[11px] font-semibold" style={{ borderColor: 'var(--border-subtle)' }}>
+      {/* Footer Quick Links (Squircle Action Buttons) */}
+      <div className="pt-2.5 border-t grid grid-cols-2 gap-2" style={{ borderColor: 'var(--border-subtle)' }}>
         <button
           type="button"
           onClick={() => onSelectTask(null)}
-          className="hover:underline cursor-pointer"
-          style={{ color: 'var(--accent-color)' }}
+          className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl border text-[11px] font-bold transition-all hover:brightness-125 active:scale-95 cursor-pointer whitespace-nowrap"
+          style={{
+            background: 'var(--bg-surface)',
+            borderColor: 'var(--border-card)',
+            color: 'var(--accent-color)',
+          }}
         >
-          View all tasks &rarr;
+          <span>View all tasks</span>
+          <ArrowRight size={11} className="shrink-0" />
         </button>
         <button
           type="button"
           onClick={() => onSelectEvent(null)}
-          className="hover:underline cursor-pointer"
-          style={{ color: 'var(--text-muted)' }}
+          className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl border text-[11px] font-bold transition-all hover:brightness-125 active:scale-95 cursor-pointer whitespace-nowrap"
+          style={{
+            background: 'var(--bg-surface)',
+            borderColor: 'var(--border-card)',
+            color: 'var(--text-primary)',
+          }}
         >
-          Open calendar &rarr;
+          <span>Open calendar</span>
+          <ArrowRight size={11} className="shrink-0" style={{ color: 'var(--accent-color)' }} />
         </button>
       </div>
     </div>
