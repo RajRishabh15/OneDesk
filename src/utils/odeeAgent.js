@@ -88,6 +88,7 @@ export async function executeOdeeCommand(rawInput, ctx) {
   const input = (rawInput || '').trim();
   const q = input.toLowerCase();
   const {
+    isAuthenticated = Boolean(ctx?.addTask),
     buddyName = 'Odee',
     setTheme,
     updateSetting,
@@ -116,8 +117,7 @@ export async function executeOdeeCommand(rawInput, ctx) {
       return {
         mood: 'excited',
         reply: `Surprise! Switched your workspace theme to ${pick.name}.`,
-        actionLabel: 'Browse Themes',
-        actionPath: '/settings/appearance',
+        ...(isAuthenticated ? { actionLabel: 'Browse Themes', actionPath: '/settings/appearance' } : {}),
       };
     }
   }
@@ -131,8 +131,7 @@ export async function executeOdeeCommand(rawInput, ctx) {
       return {
         mood: 'excited',
         reply: `Ooh, love it! Changed my orb palette to ${pal.label}.`,
-        actionLabel: `${buddyName} Settings`,
-        actionPath: '/settings/odee',
+        ...(isAuthenticated ? { actionLabel: `${buddyName} Settings`, actionPath: '/settings/odee' } : {}),
       };
     }
     return {
@@ -177,8 +176,7 @@ export async function executeOdeeCommand(rawInput, ctx) {
         return {
           mood: 'thinking',
           reply: `${targetTheme.name} is still marked Coming Soon! Try Notebook Light, Aurora, Midnight, or Ocean instead.`,
-          actionLabel: 'Open Themes',
-          actionPath: '/settings/appearance',
+          ...(isAuthenticated ? { actionLabel: 'Open Themes', actionPath: '/settings/appearance' } : {}),
         };
       }
       setTheme?.(targetTheme.id);
@@ -186,33 +184,41 @@ export async function executeOdeeCommand(rawInput, ctx) {
       return {
         mood: 'excited',
         reply: `Done! Switched your workspace theme to ${targetTheme.name}.`,
-        actionLabel: 'All Themes',
-        actionPath: '/settings/appearance',
+        ...(isAuthenticated ? { actionLabel: 'All Themes', actionPath: '/settings/appearance' } : {}),
       };
     }
     return {
       mood: 'curious',
       reply: `Which theme should I apply? Available: ${THEMES.filter((t) => !t.comingSoon).map((t) => t.name).join(', ')}.`,
-      actionLabel: 'View Themes',
-      actionPath: '/settings/appearance',
+      ...(isAuthenticated ? { actionLabel: 'View Themes', actionPath: '/settings/appearance' } : {}),
     };
   }
 
   // 5. Complete / finish an existing task
   const completeMatch = input.match(/(?:complete|finish|mark\s+done|check\s+off|done)\s+(?:task\s+)?["']?(.+?)["']?$/i);
-  if (completeMatch && completeMatch[1] && tasks.length > 0 && !/\b(new|add|create)\b/.test(q)) {
-    const search = completeMatch[1].replace(/\s+as\s+done$/i, '').trim().toLowerCase();
-    const pending = tasks.filter((t) => t.status !== 'Completed');
-    const hit = pending.find((t) => t.title.toLowerCase().includes(search));
-    if (hit && setTaskStatus) {
-      await setTaskStatus(hit.id, 'Completed');
-      if (playChime) playChime('success');
+  if (completeMatch && completeMatch[1] && !/\b(new|add|create)\b/.test(q)) {
+    if (!isAuthenticated || !setTaskStatus) {
       return {
-        mood: 'excited',
-        reply: `Nice! Marked "${hit.title}" as completed.`,
-        actionLabel: 'View Tasks',
-        actionPath: '/tasks',
+        mood: 'curious',
+        reply: 'Sign in first so I can update your personal tasks! You can switch workspace themes or customize my look right here.',
+        actionLabel: 'Go to Sign In',
+        actionPath: '/login',
       };
+    }
+    if (tasks.length > 0) {
+      const search = completeMatch[1].replace(/\s+as\s+done$/i, '').trim().toLowerCase();
+      const pending = tasks.filter((t) => t.status !== 'Completed');
+      const hit = pending.find((t) => t.title.toLowerCase().includes(search));
+      if (hit) {
+        await setTaskStatus(hit.id, 'Completed');
+        if (playChime) playChime('success');
+        return {
+          mood: 'excited',
+          reply: `Nice! Marked "${hit.title}" as completed.`,
+          actionLabel: 'View Tasks',
+          actionPath: '/tasks',
+        };
+      }
     }
   }
 
@@ -220,13 +226,21 @@ export async function executeOdeeCommand(rawInput, ctx) {
   const taskMatch = input.match(/(?:add|create|new|make|remind\s+me\s+to)\s+(?:(?:high|medium|low)\s+priority\s+)?(?:a\s+)?(?:task|todo|to-do)\s*(?::|-)?\s*(.+)/i)
     || input.match(/^remind\s+me\s+to\s+(.+)/i);
   if (taskMatch && taskMatch[1]) {
+    if (!isAuthenticated || !addTask) {
+      return {
+        mood: 'curious',
+        reply: 'Sign in first so I can save tasks to your workspace! Meanwhile, ask me to switch themes or rename me.',
+        actionLabel: 'Go to Sign In',
+        actionPath: '/login',
+      };
+    }
     let rawTitle = taskMatch[1].trim();
     let priority = 'Medium';
     if (/\bhigh(?:\s+priority)?\b/i.test(input)) priority = 'High';
     else if (/\blow(?:\s+priority)?\b/i.test(input)) priority = 'Low';
     rawTitle = rawTitle.replace(/\b(high|medium|low)\s+priority\b/gi, '').trim();
     const dueDate = /\btomorrow\b/i.test(q) ? localISO(new Date(Date.now() + 86400000)) : localISO();
-    if (rawTitle && addTask) {
+    if (rawTitle) {
       await addTask({
         title: rawTitle,
         priority,
@@ -248,31 +262,45 @@ export async function executeOdeeCommand(rawInput, ctx) {
   // 7. Add Note ("add note ...", "create note ...", "take note ...")
   const noteMatch = input.match(/(?:add|create|take|write|new)\s+(?:a\s+)?note\s*(?::|-)?\s*(.+)/i);
   if (noteMatch && noteMatch[1]) {
+    if (!isAuthenticated || !addNote) {
+      return {
+        mood: 'curious',
+        reply: 'Sign in first so I can save notes to your account! Feel free to try themes or rename me right now.',
+        actionLabel: 'Go to Sign In',
+        actionPath: '/login',
+      };
+    }
     const body = noteMatch[1].trim();
     const parts = body.split(/:\s*(.+)/);
     const title = parts.length > 1 ? parts[0].trim() : body.slice(0, 42);
     const description = parts.length > 1 ? parts[1].trim() : body;
-    if (addNote) {
-      await addNote({
-        title,
-        description,
-        category: 'Personal',
-        tags: [],
-        color: 'violet',
-      });
-      if (playChime) playChime('success');
-      return {
-        mood: 'happy',
-        reply: `Saved quick note: "${title}".`,
-        actionLabel: 'Open Notes',
-        actionPath: '/notes',
-      };
-    }
+    await addNote({
+      title,
+      description,
+      category: 'Personal',
+      tags: [],
+      color: 'violet',
+    });
+    if (playChime) playChime('success');
+    return {
+      mood: 'happy',
+      reply: `Saved quick note: "${title}".`,
+      actionLabel: 'Open Notes',
+      actionPath: '/notes',
+    };
   }
 
   // 8. Schedule Calendar Event ("schedule call tomorrow at 3pm", "add event standup at 09:00")
   const eventMatch = input.match(/(?:schedule|book|add\s+(?:a\s+)?(?:calendar\s+)?event|create\s+event)\s*(?::|-)?\s*(.+)/i);
   if (eventMatch && eventMatch[1]) {
+    if (!isAuthenticated || !addEvent) {
+      return {
+        mood: 'curious',
+        reply: 'Sign in first so I can schedule events onto your calendar!',
+        actionLabel: 'Go to Sign In',
+        actionPath: '/login',
+      };
+    }
     let rawEv = eventMatch[1].trim();
     const parsedTime = parseTimeString(rawEv) || '10:00';
     const isTomorrow = /\btomorrow\b/i.test(rawEv);
@@ -282,23 +310,21 @@ export async function executeOdeeCommand(rawInput, ctx) {
       .replace(/\bat\s+\d{1,2}(?::\d{2})?\s*(?:am|pm)?\b/gi, '')
       .replace(/\s+/g, ' ')
       .trim() || 'Scheduled Event';
-    if (addEvent) {
-      await addEvent({
-        title: cleanTitle,
-        date,
-        time: parsedTime,
-        category: 'work',
-        description: '',
-        reminder: false,
-      });
-      if (playChime) playChime('success');
-      return {
-        mood: 'excited',
-        reply: `Scheduled "${cleanTitle}" for ${isTomorrow ? 'Tomorrow' : 'Today'} at ${parsedTime}.`,
-        actionLabel: 'Open Calendar',
-        actionPath: '/calendar',
-      };
-    }
+    await addEvent({
+      title: cleanTitle,
+      date,
+      time: parsedTime,
+      category: 'work',
+      description: '',
+      reminder: false,
+    });
+    if (playChime) playChime('success');
+    return {
+      mood: 'excited',
+      reply: `Scheduled "${cleanTitle}" for ${isTomorrow ? 'Tomorrow' : 'Today'} at ${parsedTime}.`,
+      actionLabel: 'Open Calendar',
+      actionPath: '/calendar',
+    };
   }
 
   // 9. Settings & UI Toggles
@@ -344,6 +370,14 @@ export async function executeOdeeCommand(rawInput, ctx) {
 
   // 10. Live Workspace Summary / Today Overview
   if (/\b(summary|summarize|overview|status|what'?s\s+today|my\s+day|how\s+many|count)\b/.test(q)) {
+    if (!isAuthenticated) {
+      return {
+        mood: 'curious',
+        reply: 'Sign in first so I can summarize your tasks, events, and notes for today!',
+        actionLabel: 'Go to Sign In',
+        actionPath: '/login',
+      };
+    }
     const todayIso = localISO();
     const pending = tasks.filter((t) => t.status !== 'Completed');
     const dueToday = pending.filter((t) => t.dueDate === todayIso);
@@ -357,8 +391,11 @@ export async function executeOdeeCommand(rawInput, ctx) {
     };
   }
 
-  // 11. Page Navigation ("open calendar", "go to notes", "play bubble pop")
+  // 11. Page Navigation ("open calendar", "go to notes", "play bubble pop", "go to signup")
   const navTargets = [
+    { keys: ['sign in', 'signin', 'login'], path: '/login', label: 'Sign In', isPublic: true },
+    { keys: ['sign up', 'signup', 'create account', 'register'], path: '/signup', label: 'Create Account', isPublic: true },
+    { keys: ['landing', 'showcase', 'intro', 'about'], path: '/landing', label: 'Landing Showcase', isPublic: true },
     { keys: ['bubble pop', 'zen bubble', 'grid clear', 'play game'], path: '/fun-zone/bubble-pop', label: 'Zen Bubble Pop' },
     { keys: ['fun zone', 'funzone', 'arcade', 'games'], path: '/fun-zone', label: 'Fun Zone' },
     { keys: ['calendar', 'schedule', 'agenda', 'planner'], path: '/calendar', label: 'Schedule' },
@@ -372,6 +409,14 @@ export async function executeOdeeCommand(rawInput, ctx) {
   if (/\b(open|go\s+to|show|visit|take\s+me|navigate|play|launch)\b/.test(q)) {
     for (const target of navTargets) {
       if (target.keys.some((k) => q.includes(k))) {
+        if (!target.isPublic && !isAuthenticated) {
+          return {
+            mood: 'curious',
+            reply: `${target.label} is inside your workspace — sign in first to open it!`,
+            actionLabel: 'Sign In',
+            actionPath: '/login',
+          };
+        }
         navigate?.(target.path);
         if (playChime) playChime('pop');
         return {
@@ -385,6 +430,8 @@ export async function executeOdeeCommand(rawInput, ctx) {
   // 12. Friendly Fallback with Examples
   return {
     mood: 'thinking',
-    reply: `I can run actions right here! Try: "Change theme to Aurora", "Add task Review slides", "Schedule call at 4pm", "Take note Project idea", or "Summarize today".`,
+    reply: isAuthenticated
+      ? `I can run actions right here! Try: "Change theme to Aurora", "Add task Review slides", "Schedule call at 4pm", "Take note Project idea", or "Summarize today".`
+      : `I can run actions right here! Try: "Change theme to Aurora", "Switch to Notebook Light", "Rename yourself to Nova", "Turn off waves", or "Go to Sign Up".`,
   };
 }

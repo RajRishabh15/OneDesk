@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
   X,
@@ -17,7 +18,7 @@ import {
 } from 'lucide-react';
 import { useSettings } from '../context/SettingsContext';
 import { useTheme } from '../context/ThemeContext';
-import { useData } from '../context/DataContext';
+import { useOptionalData } from '../context/DataContext';
 import { ODEE_THEMES, getOdeeTheme } from '../utils/odeeThemes';
 import { executeOdeeCommand } from '../utils/odeeAgent';
 
@@ -25,6 +26,52 @@ export { ODEE_THEMES, getOdeeTheme };
 
 /* ── Route-Aware Guided Tutorial Content for Odee ──────────── */
 const ROUTE_GUIDES = [
+  {
+    match: (p) => p.startsWith('/login'),
+    areaLabel: 'Sign In',
+    nextRoute: '/signup',
+    nextLabel: 'Go to Sign Up →',
+    steps: [
+      {
+        mood: 'happy',
+        title: "Hey! I'm Odee ✨",
+        body: 'Welcome to OneDesk! Sign in with email & password or Continue with Google to jump into your workspace.',
+      },
+      {
+        mood: 'curious',
+        title: 'Password Reset & Tips',
+        body: 'Need a reset? Tap "Forgot?" inside the Password field to email a link (check Spam too), or click the App Info circle up top.',
+      },
+      {
+        mood: 'excited',
+        title: 'Customize Themes Live',
+        body: 'Want Aurora, Ocean, or Notebook Light right now? Tap my AI tab and ask me to change the workspace theme!',
+      },
+    ],
+  },
+  {
+    match: (p) => p.startsWith('/signup'),
+    areaLabel: 'Create Account',
+    nextRoute: '/login',
+    nextLabel: 'Go to Sign In →',
+    steps: [
+      {
+        mood: 'happy',
+        title: "Hey! I'm Odee ✨",
+        body: 'Set up your personal workspace in seconds — enter your name, email, and a 6+ character password, or use Google Sign-Up.',
+      },
+      {
+        mood: 'wink',
+        title: 'What Awaits Inside',
+        body: 'Unlock Kanban Tasks, interactive Note checklists, a 4-view Calendar, Zen Bubble Pop arcade, and 11 live bloom themes.',
+      },
+      {
+        mood: 'curious',
+        title: 'Your Companion Stays With You',
+        body: 'You can rename me, pick bright orb palettes, and control ambient waves & sounds anytime from Settings.',
+      },
+    ],
+  },
   {
     match: (p) => p === '/',
     areaLabel: 'Dashboard',
@@ -166,6 +213,41 @@ const ROUTE_GUIDES = [
 ];
 
 /* ── 1-Tap Quick Help Prompts ─────────────────────────────── */
+const AUTH_QUICK_PROMPTS = [
+  {
+    id: 'reset-pw',
+    label: 'Reset password',
+    mood: 'curious',
+    reply: 'On the Sign In form, click "Forgot?" inside the Password box, enter your email, and check both Inbox and Spam folders for the link.',
+    actionLabel: 'Go to Sign In',
+    actionPath: '/login',
+  },
+  {
+    id: 'create-acc',
+    label: 'New account setup',
+    mood: 'happy',
+    reply: 'Pick Create Account to sign up with a 6+ character password, or tap Continue with Google for 1-click onboarding.',
+    actionLabel: 'Go to Sign Up',
+    actionPath: '/signup',
+  },
+  {
+    id: 'auth-themes',
+    label: 'Try themes now',
+    mood: 'excited',
+    reply: 'Even before signing in, you can switch between 11 themes like Notebook Light, Aurora, Ocean, and Dark using the theme wheel or my AI tab!',
+    actionLabel: 'Ask AI Tab',
+    actionType: 'openAiTab',
+  },
+  {
+    id: 'landing-tour',
+    label: 'Explore showcase',
+    mood: 'wink',
+    reply: 'Curious about Dashboard, Notes Checklists, Calendar, and Fun Zone before joining? Check out the visual showcase on Landing.',
+    actionLabel: 'Open Landing',
+    actionPath: '/landing',
+  },
+];
+
 const QUICK_PROMPTS = [
   {
     id: 'shortcuts',
@@ -510,7 +592,17 @@ function loadSavedPos(w, h) {
 export default function OdeeBuddy() {
   const { settings, updateSetting, toggleSetting, playChime } = useSettings();
   const { theme, setTheme } = useTheme();
-  const { tasks, notes, events, addTask, addNote, addEvent, setTaskStatus } = useData();
+  const data = useOptionalData();
+  const isAuthenticated = Boolean(data);
+  const {
+    tasks = [],
+    notes = [],
+    events = [],
+    addTask = null,
+    addNote = null,
+    addEvent = null,
+    setTaskStatus = null,
+  } = data || {};
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -560,7 +652,7 @@ export default function OdeeBuddy() {
 
   const visible = settings?.showOdee !== false;
 
-  // Keep Odee responsive across viewport resizes & mobile/desktop breakpoint flips
+  // Keep Odee viewport state updated without overwriting user's resting pos on temporary resizes (e.g. mobile keyboard)
   useEffect(() => {
     function onResize() {
       const vw = window.innerWidth;
@@ -570,8 +662,6 @@ export default function OdeeBuddy() {
       if (nowMobile !== wasMobileRef.current) {
         wasMobileRef.current = nowMobile;
         setPos(loadSavedPos(vw, vh));
-      } else {
-        setPos((cur) => clampPos(cur.x, cur.y, vw, vh));
       }
     }
     window.addEventListener('resize', onResize);
@@ -709,6 +799,9 @@ export default function OdeeBuddy() {
     setOpen((v) => !v);
   }
 
+  // Clamp non-destructively for current viewport so temporary resizes never permanently shift saved position
+  const renderPos = clampPos(pos.x, pos.y, viewport.w, viewport.h);
+
   // Smart Responsive Popover Placement so expanded card NEVER clips on any viewport
   const isMobileScreen = viewport.w < 768;
   const orbFootprint = viewport.w < 640 ? 64 : 72;
@@ -716,15 +809,15 @@ export default function OdeeBuddy() {
 
   const safeTop = isMobileScreen ? 64 : 16;
   const safeBottom = isMobileScreen ? viewport.h - 86 : viewport.h - 14;
-  const spaceAbove = Math.max(0, pos.y - safeTop - 10);
-  const spaceBelow = Math.max(0, safeBottom - (pos.y + orbFootprint) - 10);
+  const spaceAbove = Math.max(0, renderPos.y - safeTop - 10);
+  const spaceBelow = Math.max(0, safeBottom - (renderPos.y + orbFootprint) - 10);
   const openBelow = spaceBelow > spaceAbove;
   const cardMaxH = Math.max(200, openBelow ? spaceBelow : spaceAbove);
 
-  const preferRightAlign = pos.x > viewport.w * 0.5;
-  const idealCardX = preferRightAlign ? pos.x + orbFootprint - cardWidth : pos.x;
+  const preferRightAlign = renderPos.x > viewport.w * 0.5;
+  const idealCardX = preferRightAlign ? renderPos.x + orbFootprint - cardWidth : renderPos.x;
   const clampedCardX = Math.max(12, Math.min(idealCardX, viewport.w - cardWidth - 12));
-  const cardLeftRel = clampedCardX - pos.x;
+  const cardLeftRel = clampedCardX - renderPos.x;
 
   function cycleFaceMood() {
     if (playChime) playChime('pop');
@@ -758,6 +851,10 @@ export default function OdeeBuddy() {
       setTab('guide');
       return;
     }
+    if (prompt.actionType === 'openAiTab') {
+      setTab('ai');
+      return;
+    }
     if (prompt.actionType === 'toggleQuotes') {
       toggleSetting?.('topBarQuotes');
       return;
@@ -777,6 +874,7 @@ export default function OdeeBuddy() {
     setManualMood('thinking');
 
     const res = await executeOdeeCommand(text, {
+      isAuthenticated,
       buddyName,
       setTheme,
       updateSetting,
@@ -805,21 +903,22 @@ export default function OdeeBuddy() {
     setAiBusy(false);
   }
 
-  return (
+  return createPortal(
     <div
       className="fixed z-[1150] pointer-events-none select-none"
       style={{
-        left: `${pos.x}px`,
-        top: `${pos.y}px`,
+        left: `${renderPos.x}px`,
+        top: `${renderPos.y}px`,
       }}
     >
-      {/* ── Expanded Tutorial Card (Smart Anchored & Responsive Height) ── */}
+      {/* ── Expanded Tutorial Card (Position locked explicitly as absolute so theme classes like .nb-brass-corner never shift orb) ── */}
       {open && (
         <div
-          className={`pointer-events-auto absolute rounded-[24px] border p-3.5 sm:p-4 shadow-2xl animate-odee-panel overflow-hidden flex flex-col${
+          className={`pointer-events-auto rounded-[24px] border p-3.5 sm:p-4 shadow-2xl animate-odee-panel overflow-hidden flex flex-col${
             isNotebook ? ' nb-brass-corner' : ''
           }`}
           style={{
+            position: 'absolute',
             width: `${cardWidth}px`,
             maxHeight: `${cardMaxH}px`,
             left: `${cardLeftRel}px`,
@@ -852,21 +951,23 @@ export default function OdeeBuddy() {
                   <span className="text-sm font-extrabold font-display tracking-tight truncate max-w-[110px]" style={{ color: 'var(--text-primary)' }}>
                     {buddyName}
                   </span>
-                  <button
-                    type="button"
-                    data-no-drag="true"
-                    onClick={() => {
-                      if (playChime) playChime('pop');
-                      setOpen(false);
-                      navigate('/settings/odee');
-                    }}
-                    className="p-0.5 rounded-md hover:bg-white/10 transition-colors cursor-pointer shrink-0"
-                    style={{ color: 'var(--text-muted)' }}
-                    title={`Open ${buddyName} settings`}
-                    aria-label="Open buddy settings"
-                  >
-                    <Pencil size={10} />
-                  </button>
+                  {isAuthenticated && (
+                    <button
+                      type="button"
+                      data-no-drag="true"
+                      onClick={() => {
+                        if (playChime) playChime('pop');
+                        setOpen(false);
+                        navigate('/settings/odee');
+                      }}
+                      className="p-0.5 rounded-md hover:bg-white/10 transition-colors cursor-pointer shrink-0"
+                      style={{ color: 'var(--text-muted)' }}
+                      title={`Open ${buddyName} settings`}
+                      aria-label="Open buddy settings"
+                    >
+                      <Pencil size={10} />
+                    </button>
+                  )}
                   <span
                     className="text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-md border shrink-0"
                     style={{
@@ -1073,7 +1174,7 @@ export default function OdeeBuddy() {
             /* Tab 2: Interactive Quick Help & Face Switcher */
             <div className="space-y-2.5">
               <div className="flex flex-wrap gap-1.5">
-                {QUICK_PROMPTS.map((p) => {
+                {(isAuthenticated ? QUICK_PROMPTS : AUTH_QUICK_PROMPTS).map((p) => {
                   const selected = activePrompt?.id === p.id;
                   return (
                     <button
@@ -1167,13 +1268,22 @@ export default function OdeeBuddy() {
                     </span>
                   </div>
                   <div className="flex flex-wrap gap-1.5">
-                    {[
-                      'Change theme to Aurora',
-                      'Switch to Notebook Light',
-                      'Summarize today',
-                      'Add task Review slides',
-                      'Turn off quotes',
-                    ].map((cmd) => (
+                    {(isAuthenticated
+                      ? [
+                          'Change theme to Aurora',
+                          'Switch to Notebook Light',
+                          'Summarize today',
+                          'Add task Review slides',
+                          'Turn off quotes',
+                        ]
+                      : [
+                          'Change theme to Aurora',
+                          'Switch to Notebook Light',
+                          'Rename yourself to Nova',
+                          location.pathname.startsWith('/signup') ? 'Go to Sign In' : 'Go to Sign Up',
+                          'Open Landing',
+                        ]
+                    ).map((cmd) => (
                       <button
                         key={cmd}
                         type="button"
@@ -1249,7 +1359,7 @@ export default function OdeeBuddy() {
                   ref={aiInputRef}
                   value={aiInput}
                   onChange={(e) => setAiInput(e.target.value)}
-                  placeholder="e.g. Change theme to Ocean…"
+                  placeholder={isAuthenticated ? 'e.g. Change theme to Ocean…' : 'e.g. Switch to Notebook Light…'}
                   className="flex-1 min-w-0 rounded-xl px-3 py-2 text-xs outline-none border transition-all"
                   style={{
                     background: 'var(--bg-surface)',
@@ -1309,6 +1419,7 @@ export default function OdeeBuddy() {
           )}
         </button>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

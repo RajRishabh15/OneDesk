@@ -25,6 +25,7 @@ import { useTheme, THEMES } from '../context/ThemeContext';
 import { useSettings } from '../context/SettingsContext';
 import GhostFibers from '../components/GhostFibers';
 import OneDeskLogo from '../components/OneDeskLogo';
+import OdeeBuddy from '../components/OdeeBuddy';
 
 export const THEME_FIBER_COLORS = {
   dark: { glowLine: '#140E35', glowColor: '#3437A0' },
@@ -833,6 +834,9 @@ export function AuthShell({ children, activeTab = 'login' }) {
           {children}
         </div>
       </div>
+
+      {/* Floating Onboarding & AI Tutorial Buddy */}
+      <OdeeBuddy />
     </div>
   );
 }
