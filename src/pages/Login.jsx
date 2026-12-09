@@ -382,7 +382,7 @@ export function AuthShell({ children, activeTab = 'login' }) {
         </Link>
 
         {/* Separate Circular App Info Button */}
-        <div className="relative" ref={infoContainerRef}>
+        <div className="relative" ref={infoContainerRef} data-odee-target="auth-app-info">
           <button
             type="button"
             onClick={handleInfoToggle}
@@ -589,7 +589,7 @@ export function AuthShell({ children, activeTab = 'login' }) {
 
 
       {/* Floating Theme Customizer Pill — Bottom Centralized on Mobile, Top-Right on Desktop */}
-      <div className="fixed bottom-3.5 sm:bottom-auto sm:top-4 inset-x-0 sm:inset-x-auto sm:right-8 mx-auto sm:mx-0 w-fit max-w-[calc(100vw-20px)] sm:max-w-none px-1 sm:px-0 z-30 pointer-events-auto">
+      <div data-odee-target="auth-theme-pill" className="fixed bottom-3.5 sm:bottom-auto sm:top-4 inset-x-0 sm:inset-x-auto sm:right-8 mx-auto sm:mx-0 w-fit max-w-[calc(100vw-20px)] sm:max-w-none px-1 sm:px-0 z-30 pointer-events-auto">
         <div
           className="flex items-center gap-1.5 sm:gap-2 p-1.5 sm:px-3 sm:py-1.5 rounded-full border shadow-2xl backdrop-blur-xl transition-all max-w-full overflow-hidden"
           style={{
@@ -754,7 +754,7 @@ export function AuthShell({ children, activeTab = 'login' }) {
 
 
       {/* Main Auth Container — Mobile responsive, compact centered container */}
-      <div className="relative z-10 w-full max-w-[380px] sm:max-w-[390px] my-auto">
+      <div data-odee-target="auth-form" className="relative z-10 w-full max-w-[380px] sm:max-w-[390px] my-auto">
         {/* Auth Glass Card */}
         <div
           className="rounded-[22px] sm:rounded-[28px] border p-4 sm:p-5 backdrop-blur-2xl shadow-2xl relative overflow-hidden transition-all duration-300 w-full"
@@ -800,6 +800,7 @@ export function AuthShell({ children, activeTab = 'login' }) {
 
           {/* Mode Switcher Tabs (Sign in / Create account) */}
           <div
+            data-odee-target="auth-tabs"
             className="grid grid-cols-2 p-0.5 rounded-full border mb-3 sm:mb-3.5"
             style={{
               background: 'var(--bg-surface)',
@@ -856,6 +857,7 @@ export function Field({ icon: Icon, type = 'text', placeholder, value, onChange,
           {actionLabel && (
             <button
               type="button"
+              data-odee-target="auth-forgot"
               onClick={onAction}
               className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border text-[10px] sm:text-[11px] font-bold tracking-tight transition-all duration-200 shadow-sm hover:brightness-110 hover:scale-105 active:scale-95 cursor-pointer select-none"
               style={{

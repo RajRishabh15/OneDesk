@@ -545,6 +545,13 @@ html.theme-blooming::view-transition-new(root) {
   transform-origin: bottom center;
   animation: odeePanelIn 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
+@keyframes odeeRingPulse {
+  0%, 100% { stroke-opacity: 0.92; stroke-width: 2.2px; }
+  50%      { stroke-opacity: 0.45; stroke-width: 3.4px; }
+}
+.animate-odee-ring {
+  animation: odeeRingPulse 2.1s ease-in-out infinite;
+}
 
 /* ─── Mobile tab bar slide-up ────────────────────────────── */
 @keyframes tabBarIn {

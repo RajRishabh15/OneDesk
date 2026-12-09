@@ -517,6 +517,7 @@ export default function Settings() {
       {/* ── 2. Appearance & Interaction (Dedicated Page Link for all screens) ── */}
       <SettingCard>
         <div
+          data-odee-target="settings-themes-card"
           onClick={() => {
             if (playChime) playChime('pop');
             navigate('/settings/appearance');
@@ -571,6 +572,7 @@ export default function Settings() {
       {/* ── 3. Odee Tutorial Buddy (Dedicated Page Link like Themes) ── */}
       <SettingCard>
         <div
+          data-odee-target="settings-odee-card"
           onClick={() => {
             if (playChime) playChime('pop');
             navigate('/settings/odee');

@@ -21,6 +21,7 @@ import { useTheme } from '../context/ThemeContext';
 import { useOptionalData } from '../context/DataContext';
 import { ODEE_THEMES, getOdeeTheme } from '../utils/odeeThemes';
 import { executeOdeeCommand } from '../utils/odeeAgent';
+import OdeePointerOverlay from './OdeePointerOverlay';
 
 export { ODEE_THEMES, getOdeeTheme };
 
@@ -36,16 +37,19 @@ const ROUTE_GUIDES = [
         mood: 'happy',
         title: "Hey! I'm Odee ✨",
         body: 'Welcome to OneDesk! Sign in with email & password or Continue with Google to jump into your workspace.',
+        targetSelector: '[data-odee-target="auth-form"]',
       },
       {
         mood: 'curious',
         title: 'Password Reset & Tips',
-        body: 'Need a reset? Tap "Forgot?" inside the Password field to email a link (check Spam too), or click the App Info circle up top.',
+        body: 'Need a reset? Tap "Forgot password?" inside the Password field to email a link (check Spam too), or click the App Info circle up top.',
+        targetSelector: '[data-odee-target="auth-forgot"], [data-odee-target="auth-app-info"]',
       },
       {
         mood: 'excited',
         title: 'Customize Themes Live',
         body: 'Want Aurora, Ocean, or Notebook Light right now? Tap my AI tab and ask me to change the workspace theme!',
+        targetSelector: '[data-odee-target="auth-theme-pill"]',
       },
     ],
   },
@@ -59,16 +63,19 @@ const ROUTE_GUIDES = [
         mood: 'happy',
         title: "Hey! I'm Odee ✨",
         body: 'Set up your personal workspace in seconds — enter your name, email, and a 6+ character password, or use Google Sign-Up.',
+        targetSelector: '[data-odee-target="auth-form"]',
       },
       {
         mood: 'wink',
         title: 'What Awaits Inside',
         body: 'Unlock Kanban Tasks, interactive Note checklists, a 4-view Calendar, Zen Bubble Pop arcade, and 11 live bloom themes.',
+        targetSelector: '[data-odee-target="auth-tabs"]',
       },
       {
         mood: 'curious',
         title: 'Your Companion Stays With You',
         body: 'You can rename me, pick bright orb palettes, and control ambient waves & sounds anytime from Settings.',
+        targetSelector: '[data-odee-target="auth-theme-pill"]',
       },
     ],
   },
@@ -82,21 +89,25 @@ const ROUTE_GUIDES = [
         mood: 'happy',
         title: "Hey! I'm Odee ✨",
         body: "I'm your OneDesk tutorial buddy! Tap me on any page for quick 1-tap tips, hidden tricks, and guided tours.",
+        targetSelector: '[data-odee-target="dash-brief"]',
       },
       {
         mood: 'curious',
         title: 'Glanceable Daily Brief',
         body: 'Top strip highlights your immediate Focus Task, Next Calendar Event, and live Today progress at a single glance.',
+        targetSelector: '[data-odee-target="dash-focus-task"]',
       },
       {
         mood: 'excited',
-        title: 'Instant Squircle Quick-Jumps',
-        body: 'Tap Done right on your Focus Task, or use Calendar ↗, Open Tasks Board ↗, and Scratchpad tabs seamlessly.',
+        title: 'Instant Scratchpad & Quick Notes',
+        body: 'Capture quick thoughts in Scratchpad or toggle right into Recent Notes without leaving the Dashboard.',
+        targetSelector: '[data-odee-target="dash-scratchpad"]',
       },
       {
         mood: 'wink',
         title: 'Pro Shortcut: Ctrl + K',
         body: 'Press Ctrl + K (or tap Search) anywhere to jump pages, switch themes, create tasks, or even summon me!',
+        targetSelector: '[data-odee-target="nav-search"], [data-odee-target="nav-search-mobile"]',
       },
     ],
   },
@@ -110,16 +121,19 @@ const ROUTE_GUIDES = [
         mood: 'happy',
         title: 'Quick-Add Bar Mastery',
         body: 'Tap the Priority chip (High / Medium / Low) inside the quick bar to cycle urgency in 1 tap before hitting Enter!',
+        targetSelector: '[data-odee-target="tasks-priority"]',
       },
       {
         mood: 'curious',
         title: 'List vs Kanban View',
         body: 'Filter by All, To Do, In Progress, or Done — or switch between stacked rows and Kanban columns cleanly.',
+        targetSelector: '[data-odee-target="tasks-view-toggle"], [data-odee-target="tasks-status-tabs"]',
       },
       {
         mood: 'wink',
         title: 'Touch-Ready Controls',
         body: 'Check off tasks for a rewarding chime, or tap Edit / Delete anytime — buttons stay visible on touch devices.',
+        targetSelector: '[data-odee-target="tasks-list"]',
       },
     ],
   },
@@ -133,16 +147,19 @@ const ROUTE_GUIDES = [
         mood: 'excited',
         title: '1-Tap Smart Templates',
         body: 'Tap Checklist, Daily Log, Meeting, or Idea right in Quick Capture to prefill structured notes instantly!',
+        targetSelector: '[data-odee-target="notes-templates"]',
       },
       {
         mood: 'happy',
         title: 'Live Card Checklists',
         body: 'Lines starting with "- [ ]" turn into interactive checkboxes right on your Note Card — tap them to tick without opening!',
+        targetSelector: '[data-odee-target="notes-grid"], [data-odee-target="notes-quick-capture"]',
       },
       {
         mood: 'curious',
         title: 'Pin, Tag Filter & Preview',
         body: 'Click #tags on cards to filter, toggle Grid vs List layout, or switch Write | Preview inside the editor modal.',
+        targetSelector: '[data-odee-target="notes-command-strip"]',
       },
     ],
   },
@@ -156,16 +173,19 @@ const ROUTE_GUIDES = [
         mood: 'happy',
         title: '4 Clean Schedule Modes',
         body: 'Switch effortlessly between Day Timeline, Agenda stream, 7-day Week horizon, and Month overview right at the top.',
+        targetSelector: '[data-odee-target="cal-view-modes"]',
       },
       {
         mood: 'curious',
         title: 'Top Date Jump & Strip Mode',
         body: 'On mobile your calendar sits handy up top! Tap Strip / Month to fold into a compact 7-day thumb scroller anytime.',
+        targetSelector: '[data-odee-target="cal-date-jump"]',
       },
       {
         mood: 'excited',
         title: '1-Tap Quick Plan Slots',
-        body: 'On open days, use 09:00, 14:00, or 18:00 quick chips — plus task deadlines appear automatically with amber accents.',
+        body: 'Browse open hour slots cleanly and jump back to Today in 1 tap — plus task deadlines appear automatically!',
+        targetSelector: '[data-odee-target="cal-main-stream"], [data-odee-target="cal-today-btn"]',
       },
     ],
   },
@@ -179,11 +199,13 @@ const ROUTE_GUIDES = [
         mood: 'excited',
         title: 'Micro-Break Arcade!',
         body: 'Launch Zen Bubble Pop or color-matching Grid Clear onto a dedicated screen for zero distraction.',
+        targetSelector: '[data-odee-target="fun-bubble-card"]',
       },
       {
         mood: 'wink',
         title: 'Beat the Stopwatch Record',
         body: 'Clear every bubble on a Zen sheet cleanly to set your personal Best Time — or reset stats cleanly anytime.',
+        targetSelector: '[data-odee-target="fun-records"]',
       },
     ],
   },
@@ -197,16 +219,19 @@ const ROUTE_GUIDES = [
         mood: 'excited',
         title: '11 Expressive Bloom Themes',
         body: 'Pick Notebook Light, Aurora, Ocean, Peacock, or Lavender under Themes and watch the circular bloom transition!',
+        targetSelector: '[data-odee-target="appearance-themes"], [data-odee-target="settings-themes-card"]',
       },
       {
         mood: 'thinking',
         title: 'Split Top Bar Quotes',
         body: 'Toggle Top Bar Hourly Quotes off under Interaction to smoothly divide the navbar into dual corner bubble bars.',
+        targetSelector: '[data-odee-target="settings-quotes-toggle"], [data-odee-target="settings-themes-card"]',
       },
       {
         mood: 'happy',
         title: 'Always Under Your Control',
-        body: 'You can toggle my sound effects, spring physics, and even hide or summon me right from Appearance & Interaction.',
+        body: 'You can toggle my sound effects, spring physics, and customize or hide me right from Appearance & Odee Settings.',
+        targetSelector: '[data-odee-target="settings-odee-toggle"], [data-odee-target="settings-odee-card"]',
       },
     ],
   },
@@ -613,6 +638,8 @@ export default function OdeeBuddy() {
   const [stepIdx, setStepIdx] = useState(0);
   const [activePrompt, setActivePrompt] = useState(null);
   const [manualMood, setManualMood] = useState(null);
+  const orbRef = useRef(null);
+  const cardRef = useRef(null);
   const [hovered, setHovered] = useState(false);
 
   // AI Assistant Chat State
@@ -904,19 +931,30 @@ export default function OdeeBuddy() {
   }
 
   return createPortal(
-    <div
-      className="fixed z-[1150] pointer-events-none select-none"
-      style={{
-        left: `${renderPos.x}px`,
-        top: `${renderPos.y}px`,
-      }}
-    >
-      {/* ── Expanded Tutorial Card (Position locked explicitly as absolute so theme classes like .nb-brass-corner never shift orb) ── */}
-      {open && (
-        <div
-          className={`pointer-events-auto rounded-[24px] border p-3.5 sm:p-4 shadow-2xl animate-odee-panel overflow-hidden flex flex-col${
-            isNotebook ? ' nb-brass-corner' : ''
-          }`}
+    <>
+      <OdeePointerOverlay
+        active={Boolean(open && tab === 'guide' && currentStep?.targetSelector && !hasMovedDrag)}
+        targetSelector={currentStep?.targetSelector}
+        stepKey={`${guide.areaLabel}-${stepIdx}`}
+        palette={buddyPalette}
+        orbRef={orbRef}
+        cardRef={cardRef}
+      />
+      <div
+        data-odee-ui="true"
+        className="fixed z-[1150] pointer-events-none select-none"
+        style={{
+          left: `${renderPos.x}px`,
+          top: `${renderPos.y}px`,
+        }}
+      >
+        {/* ── Expanded Tutorial Card (Position locked explicitly as absolute so theme classes like .nb-brass-corner never shift orb) ── */}
+        {open && (
+          <div
+            ref={cardRef}
+            className={`pointer-events-auto rounded-[24px] border p-3.5 sm:p-4 shadow-2xl animate-odee-panel overflow-hidden flex flex-col${
+              isNotebook ? ' nb-brass-corner' : ''
+            }`}
           style={{
             position: 'absolute',
             width: `${cardWidth}px`,
@@ -1384,6 +1422,7 @@ export default function OdeeBuddy() {
 
       {/* ── Draggable Floating Living Orb Trigger ────────────── */}
       <div
+        ref={orbRef}
         onPointerDown={startDrag}
         style={{ touchAction: 'none' }}
         className={`pointer-events-auto relative inline-flex items-center ${
@@ -1419,7 +1458,8 @@ export default function OdeeBuddy() {
           )}
         </button>
       </div>
-    </div>,
+    </div>
+    </>,
     document.body
   );
 }

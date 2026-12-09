@@ -230,6 +230,7 @@ export default function Tasks() {
         {/* Cycle Priority Chip (1 Tap to Change: Med -> High -> Low) */}
         <button
           type="button"
+          data-odee-target="tasks-priority"
           onClick={cycleInlinePriority}
           title={`Priority: ${inlinePriority} (tap to cycle)`}
           className="h-7 sm:h-8 px-2.5 rounded-xl border text-[10px] font-bold shrink-0 flex items-center gap-1.5 active:scale-90 transition-all select-none touch-manipulation"
@@ -266,7 +267,7 @@ export default function Tasks() {
 
       {/* ── 1-Tap Status Filter Segmented Tabs (Mobile-Handy) ──── */}
       <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 max-w-full touch-pan-x flex-1">
+        <div data-odee-target="tasks-status-tabs" className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 max-w-full touch-pan-x flex-1">
           {[
             { id: 'All', label: 'All', count: tasks.length },
             { id: 'Todo', label: 'To Do', count: tasks.filter((t) => t.status === 'Todo').length },
@@ -308,6 +309,7 @@ export default function Tasks() {
 
         {/* View Switcher Toggle (List / Kanban) */}
         <div
+          data-odee-target="tasks-view-toggle"
           className="hidden md:flex rounded-xl p-0.5 gap-0.5 border shrink-0"
           style={{
             background: 'var(--bg-surface)',
@@ -402,7 +404,7 @@ export default function Tasks() {
       ) : view === 'kanban' ? (
         <>
           {/* Mobile Devices: Always clean List View */}
-          <div className={`md:hidden space-y-2${isNotebook ? ' nb-margin nb-ruled' : ''}`}>
+          <div data-odee-target="tasks-list" className={`md:hidden space-y-2${isNotebook ? ' nb-margin nb-ruled' : ''}`}>
             {filtered.map((task) => (
               <TaskCard
                 key={task.id}
@@ -416,7 +418,7 @@ export default function Tasks() {
           </div>
 
           {/* Big Screen Devices Only: Interactive 3-Column Kanban Board */}
-          <div className="hidden md:grid gap-4 md:grid-cols-3">
+          <div data-odee-target="tasks-list" className="hidden md:grid gap-4 md:grid-cols-3">
             {columns.map((col) => {
               const colTasks = tasks.filter((t) => t.status === col);
               return (
@@ -485,7 +487,7 @@ export default function Tasks() {
         </>
       ) : (
         /* Standard Clean List View */
-        <div className={`space-y-2${isNotebook ? ' nb-margin nb-ruled' : ''}`}>
+        <div data-odee-target="tasks-list" className={`space-y-2${isNotebook ? ' nb-margin nb-ruled' : ''}`}>
           {filtered.map((task) => (
             <TaskCard
               key={task.id}

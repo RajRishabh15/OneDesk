@@ -327,11 +327,11 @@ export default function Dashboard() {
       {/* ══════════════════════════════════════════════════════════════
           2. QUICK UPDATES BAR (GLANCEABLE WORKSPACE INTELLIGENCE)
       ══════════════════════════════════════════════════════════════ */}
-      <div className={`rounded-[28px] glass-panel-fluid p-5 sm:p-6${isNotebook ? ' nb-stitch' : ''}`}>
+      <div data-odee-target="dash-brief" className={`rounded-[28px] glass-panel-fluid p-5 sm:p-6${isNotebook ? ' nb-stitch' : ''}`}>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 divide-y sm:divide-y-0 sm:divide-x divide-[var(--border-subtle)]">
           
           {/* Quick Update 1: Immediate Priority Task */}
-          <div className="sm:px-4 first:pl-0 flex flex-col justify-between space-y-1">
+          <div data-odee-target="dash-focus-task" className="sm:px-4 first:pl-0 flex flex-col justify-between space-y-1">
             <div className="flex items-center justify-between">
               <span className="text-[10px] font-bold uppercase tracking-wider font-mono text-cyan-400 flex items-center gap-1.5">
                 <span className="h-1.5 w-1.5 rounded-full bg-cyan-400 animate-pulse" />
@@ -700,7 +700,7 @@ export default function Dashboard() {
           </div>
 
           {/* Card 2: Scratchpad & Quick Notes */}
-          <div className={`rounded-[28px] glass-panel-fluid p-6 space-y-4 relative overflow-hidden${isNotebook ? ' nb-brass-corner' : ''}`}>
+          <div data-odee-target="dash-scratchpad" className={`rounded-[28px] glass-panel-fluid p-6 space-y-4 relative overflow-hidden${isNotebook ? ' nb-brass-corner' : ''}`}>
             {isNotebook && <div className="nb-ribbon-bookmark" />}
             {isNotebook && (
               <div className="nb-wire-binder -mt-3 -mx-3 mb-1">

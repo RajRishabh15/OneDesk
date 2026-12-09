@@ -123,6 +123,7 @@ export default function FunZone() {
       {/* ── Playable Game Option Box (Opens Dedicated Game Page) ── */}
       <button
         type="button"
+        data-odee-target="fun-bubble-card"
         onClick={openBubblePop}
         className="w-full text-left rounded-3xl border p-5 sm:p-6 transition-all duration-200 hover:scale-[1.01] active:scale-[0.99] cursor-pointer group relative overflow-hidden"
         style={{
@@ -156,7 +157,7 @@ export default function FunZone() {
               </p>
 
               {/* Personal Records Strip */}
-              <div className="flex flex-wrap items-center gap-3 pt-2 text-[11px] font-semibold">
+              <div data-odee-target="fun-records" className="flex flex-wrap items-center gap-3 pt-2 text-[11px] font-semibold">
                 <span className="inline-flex items-center gap-1.5" style={{ color: "var(--text-primary)" }}>
                   <Timer size={12} style={{ color: "var(--accent-color)" }} />
                   Best Time:{" "}

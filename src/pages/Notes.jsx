@@ -424,6 +424,7 @@ export default function Notes() {
 
       {/* ── Quick Capture + 1-Tap Smart Templates ─────────────── */}
       <div
+        data-odee-target="notes-quick-capture"
         className={`rounded-[24px] border p-3.5 sm:p-5 transition-all duration-300 relative overflow-hidden${
           isNotebook ? ' nb-brass-corner' : ''
         }`}
@@ -447,7 +448,7 @@ export default function Notes() {
             </span>
           </div>
 
-          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar max-w-full py-0.5">
+          <div data-odee-target="notes-templates" className="flex items-center gap-1.5 overflow-x-auto no-scrollbar max-w-full py-0.5">
             <span className="text-[10px] font-bold uppercase tracking-wider shrink-0 hidden sm:inline" style={{ color: 'var(--text-muted)' }}>
               1-Tap Start:
             </span>
@@ -625,7 +626,7 @@ export default function Notes() {
       </div>
 
       {/* ── Search, Sort, View & Filter Command Strip ─────────── */}
-      <div className="space-y-2.5 min-w-0">
+      <div data-odee-target="notes-command-strip" className="space-y-2.5 min-w-0">
         <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-2.5 min-w-0">
           {/* Search Box */}
           <div className="relative flex-1 min-w-0">
@@ -791,7 +792,7 @@ export default function Notes() {
 
           {/* Quick Tag Filter Chips (1-Tap Filter) */}
           {allTags.length > 0 && (
-            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar max-w-full py-0.5">
+            <div data-odee-target="notes-templates" className="flex items-center gap-1.5 overflow-x-auto no-scrollbar max-w-full py-0.5">
               <Tag size={11} className="shrink-0 opacity-70" style={{ color: 'var(--text-muted)' }} />
               {allTags.map((tag) => {
                 const isSelected = activeTag.toLowerCase() === tag.toLowerCase();
@@ -867,7 +868,7 @@ export default function Notes() {
               </span>
             </div>
 
-            <div className={layout === 'list' ? 'space-y-2.5' : 'grid gap-4 sm:grid-cols-2 lg:grid-cols-3'}>
+            <div data-odee-target="notes-grid" className={layout === 'list' ? 'space-y-2.5' : 'grid gap-4 sm:grid-cols-2 lg:grid-cols-3'}>
               {pinnedList.map((note) => (
                 <NoteCard
                   key={note.id}
@@ -918,7 +919,7 @@ export default function Notes() {
           </div>
         </div>
       ) : (
-        <div className={layout === 'list' ? 'space-y-2.5' : 'grid gap-4 sm:grid-cols-2 lg:grid-cols-3'}>
+        <div data-odee-target="notes-grid" className={layout === 'list' ? 'space-y-2.5' : 'grid gap-4 sm:grid-cols-2 lg:grid-cols-3'}>
           {filtered.map((note) => (
             <NoteCard
               key={note.id}

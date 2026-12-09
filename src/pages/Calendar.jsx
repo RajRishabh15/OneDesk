@@ -286,6 +286,7 @@ export default function CalendarPage() {
                 </h1>
                 <button
                   type="button"
+                  data-odee-target="cal-today-btn"
                   onClick={() => {
                     if (playChime) playChime('pop');
                     setCursor(new Date());
@@ -325,6 +326,7 @@ export default function CalendarPage() {
         {/* Bottom Row on Mobile / Right Side on Desktop: Full-Width Switcher + Desktop CTA */}
         <div className="flex items-center justify-between lg:justify-end gap-2.5 min-w-0 w-full lg:w-auto">
           <div
+            data-odee-target="cal-view-modes"
             className="grid grid-cols-4 sm:inline-flex rounded-2xl p-1 gap-1 w-full sm:w-auto border min-w-0"
             style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-card)' }}
           >
@@ -376,7 +378,7 @@ export default function CalendarPage() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-start min-w-0">
         {/* ── MOBILE TOP CALENDAR (Upper side right below view switcher for Day/Agenda) ── */}
         {view !== 'month' && view !== 'week' && (
-          <div className="lg:hidden min-w-0">
+          <div data-odee-target="cal-date-jump" className="lg:hidden min-w-0">
             <DateJumpCard
               cursor={cursor}
               selectedIso={selectedIso}
@@ -402,7 +404,7 @@ export default function CalendarPage() {
 
         {/* ── DESKTOP LEFT STICKY RAIL (Calendar + Priority Spotlight on lg+) ── */}
         {view !== 'month' && view !== 'week' && (
-          <div className="hidden lg:block lg:col-span-4 space-y-4 lg:sticky lg:top-24 min-w-0">
+          <div data-odee-target="cal-date-jump" className="hidden lg:block lg:col-span-4 space-y-4 lg:sticky lg:top-24 min-w-0">
             <DateJumpCard
               cursor={cursor}
               selectedIso={selectedIso}
@@ -798,6 +800,7 @@ function DayPlannerView({ cursor, today, itemsOn, onSlotClick, onItemClick, onQu
       )}
 
       {/* Hourly Day Timeline */}
+      <div data-odee-target="cal-main-stream">
       <Card className={`p-3 sm:p-5 overflow-hidden${isNotebook ? ' nb-ruled nb-margin nb-brass-corner' : ''}`} hover={false}>
         <div className="flex flex-wrap items-center justify-between gap-2 mb-3 pb-2.5 border-b min-w-0" style={{ borderColor: 'var(--border-subtle)' }}>
           <div className="flex items-center gap-2 min-w-0">
@@ -960,6 +963,7 @@ function DayPlannerView({ cursor, today, itemsOn, onSlotClick, onItemClick, onQu
           })}
         </div>
       </Card>
+      </div>
     </div>
   );
 }

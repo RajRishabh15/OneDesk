@@ -86,6 +86,7 @@ export default function Appearance() {
 
       {/* ── Theme Selection Gallery ─────────────────────────── */}
       <div
+        data-odee-target="appearance-themes"
         className="rounded-2xl sm:rounded-3xl border p-4 sm:p-6 backdrop-blur-2xl transition-all duration-300"
         style={{
           background: 'var(--bg-card)',
@@ -413,6 +414,7 @@ export default function Appearance() {
 
           {/* Hourly Quote Top Bar */}
           <div
+            data-odee-target="settings-quotes-toggle"
             onClick={() => handleToggleSetting('topBarQuotes')}
             className="flex items-center justify-between gap-3 p-3.5 sm:p-4 rounded-xl sm:rounded-2xl border transition-all cursor-pointer hover:border-[var(--accent-color)] active:scale-[0.99]"
             style={{
@@ -450,6 +452,7 @@ export default function Appearance() {
 
           {/* Odee Tutorial Buddy */}
           <div
+            data-odee-target="settings-odee-toggle"
             onClick={() => handleToggleSetting('showOdee')}
             className="flex items-center justify-between gap-3 p-3.5 sm:p-4 rounded-xl sm:rounded-2xl border transition-all cursor-pointer hover:border-[var(--accent-color)] active:scale-[0.99]"
             style={{
