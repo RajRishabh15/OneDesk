@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
   X,
@@ -10,6 +10,10 @@ import {
   EyeOff,
   ArrowRight,
   Smile,
+  GripHorizontal,
+  Palette,
+  Pencil,
+  Check,
 } from 'lucide-react';
 import { useSettings } from '../context/SettingsContext';
 import { useTheme } from '../context/ThemeContext';
@@ -202,8 +206,97 @@ const MOOD_LABELS = {
   sleepy: 'Chill',
 };
 
+/* ── Bright Light-Color Based Palettes for Odee ────────────── */
+export const ODEE_THEMES = [
+  {
+    id: 'sky-mint',
+    label: 'Sky Mint',
+    gradient: 'linear-gradient(135deg, #bae6fd 0%, #6ee7b7 100%)',
+    dotColor: '#38bdf8',
+    glow: 'rgba(56, 189, 248, 0.48)',
+    ink: '#0f172a',
+    cheek: 'rgba(244, 114, 182, 0.36)',
+    swatch: ['#bae6fd', '#6ee7b7'],
+  },
+  {
+    id: 'peach-bloom',
+    label: 'Peach Bloom',
+    gradient: 'linear-gradient(135deg, #fed7aa 0%, #fda4af 100%)',
+    dotColor: '#fb7185',
+    glow: 'rgba(251, 113, 133, 0.45)',
+    ink: '#1e1b4b',
+    cheek: 'rgba(225, 29, 72, 0.28)',
+    swatch: ['#fed7aa', '#fda4af'],
+  },
+  {
+    id: 'cotton-candy',
+    label: 'Cotton Candy',
+    gradient: 'linear-gradient(135deg, #f5d0fe 0%, #93c5fd 100%)',
+    dotColor: '#c084fc',
+    glow: 'rgba(192, 132, 252, 0.46)',
+    ink: '#1e1b4b',
+    cheek: 'rgba(236, 72, 153, 0.32)',
+    swatch: ['#f5d0fe', '#93c5fd'],
+  },
+  {
+    id: 'sunny-citrus',
+    label: 'Sunny Citrus',
+    gradient: 'linear-gradient(135deg, #fef08a 0%, #fdba74 100%)',
+    dotColor: '#fbbf24',
+    glow: 'rgba(251, 191, 36, 0.48)',
+    ink: '#1c1917',
+    cheek: 'rgba(234, 88, 12, 0.28)',
+    swatch: ['#fef08a', '#fdba74'],
+  },
+  {
+    id: 'lavender-mist',
+    label: 'Lavender Mist',
+    gradient: 'linear-gradient(135deg, #e9d5ff 0%, #c7d2fe 100%)',
+    dotColor: '#a78bfa',
+    glow: 'rgba(167, 139, 250, 0.46)',
+    ink: '#1e1b4b',
+    cheek: 'rgba(244, 114, 182, 0.32)',
+    swatch: ['#e9d5ff', '#c7d2fe'],
+  },
+  {
+    id: 'matcha-frost',
+    label: 'Matcha Frost',
+    gradient: 'linear-gradient(135deg, #dcfce7 0%, #99f6e4 100%)',
+    dotColor: '#34d399',
+    glow: 'rgba(52, 211, 153, 0.44)',
+    ink: '#064e3b',
+    cheek: 'rgba(244, 114, 182, 0.3)',
+    swatch: ['#dcfce7', '#99f6e4'],
+  },
+  {
+    id: 'pearl-rose',
+    label: 'Pearl Rose',
+    gradient: 'linear-gradient(135deg, #ffe4e6 0%, #fbcfe8 100%)',
+    dotColor: '#f472b6',
+    glow: 'rgba(244, 114, 182, 0.45)',
+    ink: '#4c0519',
+    cheek: 'rgba(244, 63, 94, 0.28)',
+    swatch: ['#ffe4e6', '#fbcfe8'],
+  },
+  {
+    id: 'aurora-ice',
+    label: 'Aurora Ice',
+    gradient: 'linear-gradient(135deg, #cffafe 0%, #ddd6fe 100%)',
+    dotColor: '#22d3ee',
+    glow: 'rgba(34, 211, 238, 0.48)',
+    ink: '#0f172a',
+    cheek: 'rgba(168, 85, 247, 0.28)',
+    swatch: ['#cffafe', '#ddd6fe'],
+  },
+];
+
+export function getOdeeTheme(id) {
+  return ODEE_THEMES.find((t) => t.id === id) || ODEE_THEMES[0];
+}
+
 /* ── Odee Living Orb + Dynamic Faces (ChatGPT-Dots Inspired) ── */
-export function OdeeAvatar({ mood = 'happy', size = 'md', active = false }) {
+export function OdeeAvatar({ mood = 'happy', size = 'md', active = false, themeId = 'sky-mint' }) {
+  const palette = getOdeeTheme(themeId);
   const dim =
     size === 'sm' ? 'h-9 w-9' : size === 'lg' ? 'h-14 w-14' : 'h-12 w-12 sm:h-13 sm:w-13';
   const dotOrbSize = size === 'sm' ? 'inset-[-4px]' : size === 'lg' ? 'inset-[-7px]' : 'inset-[-6px]';
@@ -220,41 +313,41 @@ export function OdeeAvatar({ mood = 'happy', size = 'md', active = false }) {
         <span
           className="absolute top-0 left-1/2 -translate-x-1/2 h-2 w-2 rounded-full shadow-sm"
           style={{
-            background: 'var(--accent-color)',
-            boxShadow: '0 0 8px var(--accent-glow)',
+            background: palette.dotColor,
+            boxShadow: `0 0 8px ${palette.glow}`,
           }}
         />
         <span
-          className="absolute bottom-1 right-0 h-1.5 w-1.5 rounded-full opacity-80"
-          style={{ background: '#ffffff' }}
+          className="absolute bottom-1 right-0 h-1.5 w-1.5 rounded-full opacity-95"
+          style={{ background: '#ffffff', boxShadow: `0 0 6px ${palette.glow}` }}
         />
         <span
-          className="absolute bottom-1 left-0 h-1.5 w-1.5 rounded-full opacity-65"
-          style={{ background: 'var(--accent-color)' }}
+          className="absolute bottom-1 left-0 h-1.5 w-1.5 rounded-full opacity-85"
+          style={{ background: palette.swatch[1] }}
         />
       </div>
 
       {/* Soft Outer Ambient Halo */}
       <div
-        className="absolute inset-0 rounded-full blur-md opacity-55 pointer-events-none"
-        style={{ background: 'var(--accent-gradient)' }}
+        className="absolute inset-0 rounded-full blur-md opacity-70 pointer-events-none"
+        style={{ background: palette.gradient }}
       />
 
-      {/* Morphing Liquid Core Body */}
+      {/* Morphing Bright Light-Palette Liquid Core */}
       <div
-        className="relative w-full h-full flex items-center justify-center overflow-hidden border border-white/30 animate-odee-morph shadow-lg transition-transform duration-200"
+        className="relative w-full h-full flex items-center justify-center overflow-hidden border border-white/75 animate-odee-morph shadow-lg transition-transform duration-200"
         style={{
-          background: 'var(--accent-gradient)',
-          boxShadow: '0 8px 24px var(--accent-glow), inset 0 2px 6px rgba(255,255,255,0.45)',
+          background: palette.gradient,
+          boxShadow: `0 8px 24px ${palette.glow}, inset 0 2px 8px rgba(255,255,255,0.75)`,
         }}
       >
         {/* Top glossy highlight */}
         <div
-          className="absolute -top-1 inset-x-2 h-3 rounded-full opacity-35 pointer-events-none"
+          className="absolute -top-1 inset-x-2 h-3 rounded-full opacity-60 pointer-events-none"
           style={{ background: 'linear-gradient(180deg, #ffffff, transparent)' }}
         />
 
-        {/* Expressive Dynamic SVG Face */}
+        {/* Expressive High-Contrast Dynamic SVG Face */}
         <svg
           viewBox="0 0 48 48"
           className="w-[74%] h-[74%] relative z-10 overflow-visible"
@@ -264,36 +357,35 @@ export function OdeeAvatar({ mood = 'happy', size = 'md', active = false }) {
           {/* Left & Right Eyes by Mood */}
           {mood === 'excited' && (
             <>
-              <path d="M12 22 Q16 15 20 22" stroke="#ffffff" strokeWidth="3.2" strokeLinecap="round" />
-              <path d="M28 22 Q32 15 36 22" stroke="#ffffff" strokeWidth="3.2" strokeLinecap="round" />
+              <path d="M12 22 Q16 15 20 22" stroke={palette.ink} strokeWidth="3.2" strokeLinecap="round" />
+              <path d="M28 22 Q32 15 36 22" stroke={palette.ink} strokeWidth="3.2" strokeLinecap="round" />
             </>
           )}
 
           {mood === 'wink' && (
             <>
-              <path d="M12 18 L19 21 L12 24" stroke="#ffffff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+              <path d="M12 18 L19 21 L12 24" stroke={palette.ink} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
               <g className="animate-odee-blink">
-                <ellipse cx="32.5" cy="20.5" rx="3.2" ry="4.4" fill="#ffffff" />
-                <circle cx="33.3" cy="19.2" r="1.1" fill="rgba(15,23,42,0.55)" />
+                <ellipse cx="32.5" cy="20.5" rx="3.2" ry="4.4" fill={palette.ink} />
+                <circle cx="33.4" cy="19" r="1.2" fill="#ffffff" />
               </g>
             </>
           )}
 
           {mood === 'sleepy' && (
             <>
-              <path d="M11.5 22 Q16 24.5 20.5 22" stroke="#ffffff" strokeWidth="2.8" strokeLinecap="round" />
-              <path d="M27.5 22 Q32 24.5 36.5 22" stroke="#ffffff" strokeWidth="2.8" strokeLinecap="round" />
+              <path d="M11.5 22 Q16 24.5 20.5 22" stroke={palette.ink} strokeWidth="2.8" strokeLinecap="round" />
+              <path d="M27.5 22 Q32 24.5 36.5 22" stroke={palette.ink} strokeWidth="2.8" strokeLinecap="round" />
             </>
           )}
 
           {mood === 'thinking' && (
             <>
-              {/* Up-right glancing thoughtful eyes */}
               <g className="animate-odee-blink">
-                <ellipse cx="16.5" cy="18.5" rx="2.9" ry="3.8" fill="#ffffff" />
-                <ellipse cx="33" cy="18.5" rx="2.9" ry="3.8" fill="#ffffff" />
-                <circle cx="17.5" cy="17.2" r="1.1" fill="rgba(15,23,42,0.55)" />
-                <circle cx="34" cy="17.2" r="1.1" fill="rgba(15,23,42,0.55)" />
+                <ellipse cx="16.5" cy="18.5" rx="2.9" ry="3.8" fill={palette.ink} />
+                <ellipse cx="33" cy="18.5" rx="2.9" ry="3.8" fill={palette.ink} />
+                <circle cx="17.5" cy="17.2" r="1.1" fill="#ffffff" />
+                <circle cx="34" cy="17.2" r="1.1" fill="#ffffff" />
               </g>
             </>
           )}
@@ -301,10 +393,10 @@ export function OdeeAvatar({ mood = 'happy', size = 'md', active = false }) {
           {mood === 'curious' && (
             <>
               <g className="animate-odee-blink">
-                <ellipse cx="15.5" cy="20.5" rx="2.8" ry="3.6" fill="#ffffff" />
-                <ellipse cx="32.5" cy="19.5" rx="3.7" ry="4.8" fill="#ffffff" />
-                <circle cx="16" cy="19.5" r="1" fill="rgba(15,23,42,0.5)" />
-                <circle cx="33" cy="18.2" r="1.2" fill="rgba(15,23,42,0.5)" />
+                <ellipse cx="15.5" cy="20.5" rx="2.8" ry="3.6" fill={palette.ink} />
+                <ellipse cx="32.5" cy="19.5" rx="3.7" ry="4.8" fill={palette.ink} />
+                <circle cx="16.2" cy="19.3" r="1.1" fill="#ffffff" />
+                <circle cx="33.3" cy="18" r="1.3" fill="#ffffff" />
               </g>
             </>
           )}
@@ -312,10 +404,10 @@ export function OdeeAvatar({ mood = 'happy', size = 'md', active = false }) {
           {mood === 'happy' && (
             <>
               <g className="animate-odee-blink">
-                <ellipse cx="15.5" cy="20" rx="3" ry="4.4" fill="#ffffff" />
-                <ellipse cx="32.5" cy="20" rx="3" ry="4.4" fill="#ffffff" />
-                <circle cx="16.2" cy="18.7" r="1.1" fill="rgba(15,23,42,0.45)" />
-                <circle cx="33.2" cy="18.7" r="1.1" fill="rgba(15,23,42,0.45)" />
+                <ellipse cx="15.5" cy="20" rx="3" ry="4.4" fill={palette.ink} />
+                <ellipse cx="32.5" cy="20" rx="3" ry="4.4" fill={palette.ink} />
+                <circle cx="16.4" cy="18.5" r="1.2" fill="#ffffff" />
+                <circle cx="33.4" cy="18.5" r="1.2" fill="#ffffff" />
               </g>
             </>
           )}
@@ -323,35 +415,35 @@ export function OdeeAvatar({ mood = 'happy', size = 'md', active = false }) {
           {/* Subtle Cheek Blushes (happy / excited / wink) */}
           {(mood === 'happy' || mood === 'excited' || mood === 'wink') && (
             <>
-              <circle cx="10.5" cy="26.5" r="2.2" fill="rgba(255,255,255,0.28)" />
-              <circle cx="37.5" cy="26.5" r="2.2" fill="rgba(255,255,255,0.28)" />
+              <circle cx="10.5" cy="26.5" r="2.4" fill={palette.cheek} />
+              <circle cx="37.5" cy="26.5" r="2.4" fill={palette.cheek} />
             </>
           )}
 
           {/* Mouth Expression */}
           {mood === 'happy' && (
-            <path d="M18 29.5 Q24 35.5 30 29.5" stroke="#ffffff" strokeWidth="2.8" strokeLinecap="round" />
+            <path d="M18 29.5 Q24 35.5 30 29.5" stroke={palette.ink} strokeWidth="2.8" strokeLinecap="round" />
           )}
           {mood === 'excited' && (
             <path
               d="M17 28.5 Q24 38 31 28.5 Z"
-              fill="#ffffff"
-              stroke="#ffffff"
+              fill={palette.ink}
+              stroke={palette.ink}
               strokeWidth="1.5"
               strokeLinejoin="round"
             />
           )}
           {mood === 'wink' && (
-            <path d="M19 30 Q25.5 34.5 31 28.5" stroke="#ffffff" strokeWidth="2.8" strokeLinecap="round" />
+            <path d="M19 30 Q25.5 34.5 31 28.5" stroke={palette.ink} strokeWidth="2.8" strokeLinecap="round" />
           )}
           {mood === 'thinking' && (
-            <path d="M20 31.5 Q23 29.5 25.5 31.5 T30 30.5" stroke="#ffffff" strokeWidth="2.5" strokeLinecap="round" />
+            <path d="M20 31.5 Q23 29.5 25.5 31.5 T30 30.5" stroke={palette.ink} strokeWidth="2.5" strokeLinecap="round" />
           )}
           {mood === 'curious' && (
-            <ellipse cx="24" cy="31" rx="2.6" ry="3.2" fill="#ffffff" />
+            <ellipse cx="24" cy="31" rx="2.6" ry="3.2" fill={palette.ink} />
           )}
           {mood === 'sleepy' && (
-            <path d="M20.5 30.5 Q24 32 27.5 30.5" stroke="#ffffff" strokeWidth="2.4" strokeLinecap="round" />
+            <path d="M20.5 30.5 Q24 32 27.5 30.5" stroke={palette.ink} strokeWidth="2.4" strokeLinecap="round" />
           )}
         </svg>
       </div>
@@ -362,7 +454,7 @@ export function OdeeAvatar({ mood = 'happy', size = 'md', active = false }) {
           className="absolute -top-1.5 -right-1 text-[9px] font-black px-1 rounded-md shadow-xs"
           style={{
             background: 'var(--bg-card-solid)',
-            color: 'var(--accent-color)',
+            color: palette.dotColor,
             border: '1px solid var(--border-card)',
           }}
         >
@@ -371,6 +463,49 @@ export function OdeeAvatar({ mood = 'happy', size = 'md', active = false }) {
       )}
     </div>
   );
+}
+
+const ODEE_POS_KEY = 'onedesk_odee_pos';
+
+function getPosStorageKey(w) {
+  return w < 768 ? 'onedesk_odee_pos_mobile' : 'onedesk_odee_pos_desktop';
+}
+
+function getDefaultPos(w, h) {
+  const vw = typeof w === 'number' ? w : typeof window !== 'undefined' ? window.innerWidth : 1200;
+  const vh = typeof h === 'number' ? h : typeof window !== 'undefined' ? window.innerHeight : 800;
+  const isMobile = vw < 768;
+  return isMobile
+    ? { x: Math.max(12, vw - 66), y: Math.max(76, vh - 142) }
+    : { x: 20, y: Math.max(80, vh - 80) };
+}
+
+function clampPos(x, y, w, h) {
+  const vw = typeof w === 'number' ? w : typeof window !== 'undefined' ? window.innerWidth : 1200;
+  const vh = typeof h === 'number' ? h : typeof window !== 'undefined' ? window.innerHeight : 800;
+  const isMobile = vw < 768;
+  const orbFootprint = isMobile ? 56 : 64;
+  const maxX = Math.max(10, vw - orbFootprint - 10);
+  const minY = isMobile ? 64 : 16;
+  const maxY = Math.max(minY, vh - (isMobile ? 136 : 76));
+  return {
+    x: Math.round(Math.min(Math.max(10, x), maxX)),
+    y: Math.round(Math.min(Math.max(minY, y), maxY)),
+  };
+}
+
+function loadSavedPos(w, h) {
+  try {
+    const key = getPosStorageKey(w);
+    const saved = localStorage.getItem(key) || localStorage.getItem(ODEE_POS_KEY);
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      if (typeof parsed?.x === 'number' && typeof parsed?.y === 'number') {
+        return clampPos(parsed.x, parsed.y, w, h);
+      }
+    }
+  } catch {}
+  return getDefaultPos(w, h);
 }
 
 export default function OdeeBuddy() {
@@ -382,13 +517,116 @@ export default function OdeeBuddy() {
   const isNotebook = theme === 'notebook-light' || theme === 'notebook-dark';
 
   const [open, setOpen] = useState(false);
-  const [tab, setTab] = useState('guide'); // 'guide' | 'help'
+  const [tab, setTab] = useState('guide'); // 'guide' | 'help' | 'style'
   const [stepIdx, setStepIdx] = useState(0);
   const [activePrompt, setActivePrompt] = useState(null);
   const [manualMood, setManualMood] = useState(null);
   const [hovered, setHovered] = useState(false);
+  const [nameDraft, setNameDraft] = useState(() => settings?.odeeName || 'Odee');
+
+  const buddyName = (settings?.odeeName || '').trim() || 'Odee';
+  const buddyThemeId = settings?.odeeTheme || 'sky-mint';
+  const buddyPalette = getOdeeTheme(buddyThemeId);
+
+  useEffect(() => {
+    setNameDraft(settings?.odeeName || 'Odee');
+  }, [settings?.odeeName]);
+
+  const [viewport, setViewport] = useState(() => ({
+    w: typeof window !== 'undefined' ? window.innerWidth : 1200,
+    h: typeof window !== 'undefined' ? window.innerHeight : 800,
+  }));
+
+  const [pos, setPos] = useState(() => loadSavedPos(viewport.w, viewport.h));
+  const wasMobileRef = useRef(viewport.w < 768);
+
+  const [isDragging, setIsDragging] = useState(false);
+  const [hasMovedDrag, setHasMovedDrag] = useState(false);
+  const dragRef = useRef({ active: false, moved: false, startX: 0, startY: 0, originX: 0, originY: 0 });
+  const justDraggedRef = useRef(false);
+  const latestPosRef = useRef(pos);
+  latestPosRef.current = pos;
 
   const visible = settings?.showOdee !== false;
+
+  // Keep Odee responsive across viewport resizes & mobile/desktop breakpoint flips
+  useEffect(() => {
+    function onResize() {
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const nowMobile = vw < 768;
+      setViewport({ w: vw, h: vh });
+      if (nowMobile !== wasMobileRef.current) {
+        wasMobileRef.current = nowMobile;
+        setPos(loadSavedPos(vw, vh));
+      } else {
+        setPos((cur) => clampPos(cur.x, cur.y, vw, vh));
+      }
+    }
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+
+  // Drag move & drop lifecycle (mouse + touch)
+  useEffect(() => {
+    if (!isDragging) return;
+
+    function onPointerMove(e) {
+      if (!dragRef.current.active) return;
+      const dx = e.clientX - dragRef.current.startX;
+      const dy = e.clientY - dragRef.current.startY;
+      if (!dragRef.current.moved && Math.hypot(dx, dy) > 6) {
+        dragRef.current.moved = true;
+        setHasMovedDrag(true);
+      }
+      if (dragRef.current.moved) {
+        const next = clampPos(dragRef.current.originX + dx, dragRef.current.originY + dy, window.innerWidth, window.innerHeight);
+        latestPosRef.current = next;
+        setPos(next);
+      }
+    }
+
+    function onPointerUp() {
+      if (dragRef.current.moved) {
+        justDraggedRef.current = true;
+        setTimeout(() => {
+          justDraggedRef.current = false;
+        }, 80);
+        try {
+          const key = getPosStorageKey(window.innerWidth);
+          localStorage.setItem(key, JSON.stringify(latestPosRef.current));
+        } catch {}
+      }
+      dragRef.current.active = false;
+      dragRef.current.moved = false;
+      setIsDragging(false);
+      setHasMovedDrag(false);
+    }
+
+    window.addEventListener('pointermove', onPointerMove, { passive: true });
+    window.addEventListener('pointerup', onPointerUp);
+    window.addEventListener('pointercancel', onPointerUp);
+    return () => {
+      window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('pointerup', onPointerUp);
+      window.removeEventListener('pointercancel', onPointerUp);
+    };
+  }, [isDragging]);
+
+  const startDrag = useCallback((e) => {
+    if (e.button !== undefined && e.button !== 0) return;
+    // Do not hijack button clicks inside card controls
+    if (e.target.closest('button[data-no-drag="true"]')) return;
+    dragRef.current = {
+      active: true,
+      moved: false,
+      startX: e.clientX,
+      startY: e.clientY,
+      originX: latestPosRef.current.x,
+      originY: latestPosRef.current.y,
+    };
+    setIsDragging(true);
+  }, []);
 
   // Match active guide based on route
   const guide = useMemo(() => {
@@ -402,7 +640,7 @@ export default function OdeeBuddy() {
     setManualMood(null);
   }, [location.pathname]);
 
-  // Allow Ctrl+K Search or anywhere to summon Odee via window event
+  // Allow Ctrl+K Search or Settings to summon or reset Odee via window events
   useEffect(() => {
     function onSummon() {
       if (settings?.showOdee === false) {
@@ -412,22 +650,64 @@ export default function OdeeBuddy() {
       setManualMood('excited');
       if (playChime) playChime('pop');
     }
+    function onResetPos() {
+      try {
+        localStorage.removeItem('onedesk_odee_pos');
+        localStorage.removeItem('onedesk_odee_pos_mobile');
+        localStorage.removeItem('onedesk_odee_pos_desktop');
+      } catch {}
+      const def = getDefaultPos(window.innerWidth, window.innerHeight);
+      setPos(def);
+      setManualMood('excited');
+      if (playChime) playChime('pop');
+    }
     window.addEventListener('onedesk:open-odee', onSummon);
-    return () => window.removeEventListener('onedesk:open-odee', onSummon);
+    window.addEventListener('onedesk:reset-odee-pos', onResetPos);
+    return () => {
+      window.removeEventListener('onedesk:open-odee', onSummon);
+      window.removeEventListener('onedesk:reset-odee-pos', onResetPos);
+    };
   }, [settings?.showOdee, updateSetting, playChime]);
 
   if (!visible) return null;
 
-  const currentStep = guide.steps[stepIdx] || guide.steps[0];
+  const rawStep = guide.steps[stepIdx] || guide.steps[0];
+  const currentStep = {
+    ...rawStep,
+    title: rawStep.title.replace("Hey! I'm Odee", `Hey! I'm ${buddyName}`),
+  };
   const computedMood =
-    manualMood ||
-    (tab === 'help' && activePrompt ? activePrompt.mood : open ? currentStep.mood : hovered ? 'excited' : 'happy');
+    hasMovedDrag
+      ? 'curious'
+      : manualMood ||
+        (tab === 'help' && activePrompt ? activePrompt.mood : open ? currentStep.mood : hovered ? 'excited' : 'happy');
 
   function handleToggleOpen() {
+    if (justDraggedRef.current) {
+      justDraggedRef.current = false;
+      return;
+    }
     if (playChime) playChime('pop');
     setManualMood(null);
     setOpen((v) => !v);
   }
+
+  // Smart Responsive Popover Placement so expanded card NEVER clips on any viewport
+  const isMobileScreen = viewport.w < 768;
+  const orbFootprint = viewport.w < 640 ? 54 : 58;
+  const cardWidth = Math.min(Math.max(248, viewport.w - 24), 340);
+
+  const safeTop = isMobileScreen ? 64 : 16;
+  const safeBottom = isMobileScreen ? viewport.h - 86 : viewport.h - 14;
+  const spaceAbove = Math.max(0, pos.y - safeTop - 10);
+  const spaceBelow = Math.max(0, safeBottom - (pos.y + orbFootprint) - 10);
+  const openBelow = spaceBelow > spaceAbove;
+  const cardMaxH = Math.max(200, openBelow ? spaceBelow : spaceAbove);
+
+  const preferRightAlign = pos.x > viewport.w * 0.5;
+  const idealCardX = preferRightAlign ? pos.x + orbFootprint - cardWidth : pos.x;
+  const clampedCardX = Math.max(12, Math.min(idealCardX, viewport.w - cardWidth - 12));
+  const cardLeftRel = clampedCardX - pos.x;
 
   function cycleFaceMood() {
     if (playChime) playChime('pop');
@@ -471,14 +751,24 @@ export default function OdeeBuddy() {
   }
 
   return (
-    <div className="fixed z-[1150] right-3.5 bottom-[84px] md:right-auto md:left-5 md:bottom-5 flex flex-col items-end md:items-start gap-2.5 pointer-events-none select-none">
-      {/* ── Expanded Tutorial Card ───────────────────────────── */}
+    <div
+      className="fixed z-[1150] pointer-events-none select-none"
+      style={{
+        left: `${pos.x}px`,
+        top: `${pos.y}px`,
+      }}
+    >
+      {/* ── Expanded Tutorial Card (Smart Anchored & Responsive Height) ── */}
       {open && (
         <div
-          className={`pointer-events-auto w-[min(calc(100vw-28px),340px)] rounded-[24px] border p-4 shadow-2xl animate-odee-panel overflow-hidden${
+          className={`pointer-events-auto absolute rounded-[24px] border p-3.5 sm:p-4 shadow-2xl animate-odee-panel overflow-hidden flex flex-col${
             isNotebook ? ' nb-brass-corner' : ''
           }`}
           style={{
+            width: `${cardWidth}px`,
+            maxHeight: `${cardMaxH}px`,
+            left: `${cardLeftRel}px`,
+            ...(openBelow ? { top: 'calc(100% + 10px)' } : { bottom: 'calc(100% + 10px)' }),
             background: 'var(--bg-card-solid)',
             borderColor: 'var(--border-card)',
             backdropFilter: 'blur(36px)',
@@ -486,38 +776,55 @@ export default function OdeeBuddy() {
             boxShadow: '0 24px 60px rgba(0,0,0,0.62), inset 0 1px 0 rgba(255,255,255,0.1)',
           }}
         >
-          {/* Card Header with Living Odee Face */}
+          {/* Card Header (Also Draggable!) with Living Odee Face */}
           <div
-            className="flex items-center justify-between gap-2.5 pb-3 mb-3 border-b"
-            style={{ borderColor: 'var(--border-subtle)' }}
+            onPointerDown={startDrag}
+            className="flex items-center justify-between gap-2 pb-2.5 sm:pb-3 mb-2.5 sm:mb-3 border-b cursor-grab active:cursor-grabbing shrink-0 min-w-0"
+            style={{ borderColor: 'var(--border-subtle)', touchAction: 'none' }}
           >
             <div className="flex items-center gap-2.5 min-w-0">
               <button
                 type="button"
+                data-no-drag="true"
                 onClick={cycleFaceMood}
                 className="cursor-pointer active:scale-90 transition-transform"
-                title="Tap Odee to change expression!"
+                title={`Tap ${buddyName} to change expression!`}
               >
-                <OdeeAvatar mood={computedMood} size="sm" active />
+                <OdeeAvatar mood={computedMood} size="sm" active themeId={buddyThemeId} />
               </button>
               <div className="min-w-0">
                 <div className="flex items-center gap-1.5">
-                  <span className="text-sm font-extrabold font-display tracking-tight" style={{ color: 'var(--text-primary)' }}>
-                    Odee
+                  <span className="text-sm font-extrabold font-display tracking-tight truncate max-w-[110px]" style={{ color: 'var(--text-primary)' }}>
+                    {buddyName}
                   </span>
+                  <button
+                    type="button"
+                    data-no-drag="true"
+                    onClick={() => {
+                      if (playChime) playChime('pop');
+                      setTab('style');
+                    }}
+                    className="p-0.5 rounded-md hover:bg-white/10 transition-colors cursor-pointer shrink-0"
+                    style={{ color: 'var(--text-muted)' }}
+                    title={`Rename or restyle ${buddyName}`}
+                    aria-label="Customize buddy"
+                  >
+                    <Pencil size={10} />
+                  </button>
                   <span
-                    className="text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-md border"
+                    className="text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-md border shrink-0"
                     style={{
-                      background: 'color-mix(in srgb, var(--accent-color) 14%, var(--bg-surface))',
-                      borderColor: 'color-mix(in srgb, var(--accent-color) 32%, transparent)',
-                      color: 'var(--accent-color)',
+                      background: `color-mix(in srgb, ${buddyPalette.dotColor} 18%, var(--bg-surface))`,
+                      borderColor: `color-mix(in srgb, ${buddyPalette.dotColor} 40%, transparent)`,
+                      color: buddyPalette.dotColor,
                     }}
                   >
                     {MOOD_LABELS[computedMood] || 'Guide'}
                   </span>
                 </div>
-                <p className="text-[10px] font-mono truncate" style={{ color: 'var(--text-muted)' }}>
-                  {guide.areaLabel} Buddy · Tap face for moods
+                <p className="text-[10px] font-mono truncate flex items-center gap-1" style={{ color: 'var(--text-muted)' }}>
+                  <GripHorizontal size={10} className="shrink-0 opacity-70" />
+                  <span>{guide.areaLabel} · Drag anywhere</span>
                 </p>
               </div>
             </div>
@@ -525,6 +832,7 @@ export default function OdeeBuddy() {
             <div className="flex items-center gap-1 shrink-0">
               <button
                 type="button"
+                data-no-drag="true"
                 onClick={() => {
                   if (playChime) playChime('pop');
                   setOpen(false);
@@ -536,13 +844,14 @@ export default function OdeeBuddy() {
                   borderColor: 'var(--border-subtle)',
                   color: 'var(--text-muted)',
                 }}
-                title="Hide Odee (re-enable anytime in Appearance or Ctrl+K)"
+                title={`Hide ${buddyName} (re-enable anytime in Settings or Ctrl+K)`}
               >
                 <EyeOff size={11} />
                 <span className="hidden xs:inline">Hide</span>
               </button>
               <button
                 type="button"
+                data-no-drag="true"
                 onClick={() => setOpen(false)}
                 className="h-7 w-7 rounded-lg border flex items-center justify-center transition-all hover:brightness-125 active:scale-90 cursor-pointer"
                 style={{
@@ -550,16 +859,16 @@ export default function OdeeBuddy() {
                   borderColor: 'var(--border-subtle)',
                   color: 'var(--text-muted)',
                 }}
-                aria-label="Minimize Odee"
+                aria-label={`Minimize ${buddyName}`}
               >
                 <X size={13} />
               </button>
             </div>
           </div>
 
-          {/* Mode Tabs: Page Guide | Quick Help */}
+          {/* Mode Tabs: Page Guide | Quick Help | Style */}
           <div
-            className="grid grid-cols-2 p-1 gap-1 rounded-xl border mb-3"
+            className="grid grid-cols-3 p-1 gap-1 rounded-xl border mb-2.5 sm:mb-3 shrink-0"
             style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
           >
             <button
@@ -568,15 +877,15 @@ export default function OdeeBuddy() {
                 if (playChime) playChime('pop');
                 setTab('guide');
               }}
-              className="flex items-center justify-center gap-1.5 py-1.5 rounded-lg text-[11px] font-bold transition-all cursor-pointer"
+              className="flex items-center justify-center gap-1 py-1.5 rounded-lg text-[11px] font-bold transition-all cursor-pointer"
               style={
                 tab === 'guide'
                   ? { background: 'var(--bg-card-solid)', color: 'var(--text-primary)', boxShadow: '0 2px 6px rgba(0,0,0,0.2)' }
                   : { color: 'var(--text-muted)' }
               }
             >
-              <Compass size={12} style={tab === 'guide' ? { color: 'var(--accent-color)' } : undefined} />
-              <span>Page Guide</span>
+              <Compass size={11} style={tab === 'guide' ? { color: buddyPalette.dotColor } : undefined} />
+              <span>Guide</span>
             </button>
             <button
               type="button"
@@ -584,18 +893,36 @@ export default function OdeeBuddy() {
                 if (playChime) playChime('pop');
                 setTab('help');
               }}
-              className="flex items-center justify-center gap-1.5 py-1.5 rounded-lg text-[11px] font-bold transition-all cursor-pointer"
+              className="flex items-center justify-center gap-1 py-1.5 rounded-lg text-[11px] font-bold transition-all cursor-pointer"
               style={
                 tab === 'help'
                   ? { background: 'var(--bg-card-solid)', color: 'var(--text-primary)', boxShadow: '0 2px 6px rgba(0,0,0,0.2)' }
                   : { color: 'var(--text-muted)' }
               }
             >
-              <HelpCircle size={12} style={tab === 'help' ? { color: 'var(--accent-color)' } : undefined} />
-              <span>Quick Help</span>
+              <HelpCircle size={11} style={tab === 'help' ? { color: buddyPalette.dotColor } : undefined} />
+              <span>Help</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                if (playChime) playChime('pop');
+                setTab('style');
+              }}
+              className="flex items-center justify-center gap-1 py-1.5 rounded-lg text-[11px] font-bold transition-all cursor-pointer"
+              style={
+                tab === 'style'
+                  ? { background: 'var(--bg-card-solid)', color: 'var(--text-primary)', boxShadow: '0 2px 6px rgba(0,0,0,0.2)' }
+                  : { color: 'var(--text-muted)' }
+              }
+            >
+              <Palette size={11} style={tab === 'style' ? { color: buddyPalette.dotColor } : undefined} />
+              <span>Look</span>
             </button>
           </div>
 
+          {/* Scrollable Body (Adapts to Short / Mobile Landscape Screens) */}
+          <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar pr-0.5">
           {/* Tab 1: Guided Page Walkthrough */}
           {tab === 'guide' ? (
             <div className="space-y-3">
@@ -644,8 +971,8 @@ export default function OdeeBuddy() {
               </div>
 
               {/* Navigation Footer */}
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-1">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-1 shrink-0">
                   <button
                     type="button"
                     onClick={handlePrevStep}
@@ -767,34 +1094,129 @@ export default function OdeeBuddy() {
               )}
             </div>
           )}
+
+          {/* Tab 3: Rename & Bright Light Color Palette */}
+          {tab === 'style' && (
+            <div className="space-y-3">
+              {/* Inline Rename */}
+              <div
+                className="p-2.5 rounded-2xl border space-y-1.5"
+                style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
+              >
+                <label className="block text-[10px] font-bold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
+                  Buddy Name
+                </label>
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    const cleaned = nameDraft.trim() || 'Odee';
+                    setNameDraft(cleaned);
+                    updateSetting?.('odeeName', cleaned);
+                    setManualMood('excited');
+                    if (playChime) playChime('success');
+                  }}
+                  className="flex items-center gap-1.5"
+                >
+                  <input
+                    value={nameDraft}
+                    maxLength={18}
+                    onChange={(e) => setNameDraft(e.target.value)}
+                    placeholder="Odee"
+                    className="flex-1 min-w-0 rounded-xl px-2.5 py-1.5 text-xs font-semibold outline-none border"
+                    style={{
+                      background: 'var(--bg-card-solid)',
+                      borderColor: 'var(--border-card)',
+                      color: 'var(--text-primary)',
+                    }}
+                  />
+                  <button
+                    type="submit"
+                    className="btn-glass-primary px-2.5 py-1.5 rounded-xl text-[11px] font-bold text-white cursor-pointer shrink-0"
+                  >
+                    <Check size={12} />
+                    <span>Save</span>
+                  </button>
+                </form>
+              </div>
+
+              {/* Bright Light Palettes Grid */}
+              <div className="space-y-1.5">
+                <p className="text-[10px] font-bold uppercase tracking-wider px-0.5" style={{ color: 'var(--text-muted)' }}>
+                  Bright Light Palettes
+                </p>
+                <div className="grid grid-cols-2 gap-1.5">
+                  {ODEE_THEMES.map((pal) => {
+                    const active = buddyThemeId === pal.id;
+                    return (
+                      <button
+                        key={pal.id}
+                        type="button"
+                        onClick={() => {
+                          if (playChime) playChime('pop');
+                          updateSetting?.('odeeTheme', pal.id);
+                          setManualMood('excited');
+                        }}
+                        className="flex items-center gap-2 p-2 rounded-xl border text-left transition-all active:scale-95 cursor-pointer min-w-0"
+                        style={{
+                          background: active ? `color-mix(in srgb, ${pal.dotColor} 14%, var(--bg-surface))` : 'var(--bg-surface)',
+                          borderColor: active ? pal.dotColor : 'var(--border-subtle)',
+                        }}
+                      >
+                        <span
+                          className="h-5 w-5 rounded-lg border border-white/70 shrink-0 shadow-xs"
+                          style={{ background: pal.gradient }}
+                        />
+                        <span className="text-[11px] font-bold truncate" style={{ color: 'var(--text-primary)' }}>
+                          {pal.label}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          )}
+          </div>
         </div>
       )}
 
-      {/* ── Floating Living Orb Trigger Button ───────────────── */}
-      <button
-        type="button"
-        onClick={handleToggleOpen}
-        onMouseEnter={() => setHovered(true)}
-        onMouseLeave={() => setHovered(false)}
-        aria-label={open ? 'Close Odee tutorial buddy' : 'Open Odee tutorial buddy'}
-        title="Odee Tutorial Buddy"
-        className="pointer-events-auto group flex items-center gap-2 rounded-2xl p-1 cursor-pointer transition-transform duration-200 active:scale-90 hover:scale-105 animate-odee-float"
+      {/* ── Draggable Floating Living Orb Trigger ────────────── */}
+      <div
+        onPointerDown={startDrag}
+        style={{ touchAction: 'none' }}
+        className={`pointer-events-auto relative inline-flex items-center ${
+          hasMovedDrag ? 'scale-110' : 'animate-odee-float'
+        } transition-transform duration-150`}
       >
-        <OdeeAvatar mood={computedMood} size="md" active={open || hovered} />
-        {!open && (
-          <span
-            className="hidden xl:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl border text-[11px] font-bold shadow-lg transition-all opacity-90 group-hover:opacity-100"
-            style={{
-              background: 'var(--bg-card-solid)',
-              borderColor: 'var(--border-card)',
-              color: 'var(--text-primary)',
-            }}
-          >
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
-            <span>Ask Odee</span>
-          </span>
-        )}
-      </button>
+        <button
+          type="button"
+          onClick={handleToggleOpen}
+          onMouseEnter={() => setHovered(true)}
+          onMouseLeave={() => setHovered(false)}
+          aria-label={open ? `Close ${buddyName}` : `Open ${buddyName}`}
+          title="Tap to open · Drag to move anywhere"
+          className={`relative group flex items-center justify-center rounded-2xl p-1 ${
+            hasMovedDrag ? 'cursor-grabbing' : 'cursor-grab active:cursor-grabbing'
+          } transition-transform duration-200 active:scale-95 hover:scale-105`}
+        >
+          <OdeeAvatar mood={computedMood} size="md" active={open || hovered || hasMovedDrag} themeId={buddyThemeId} />
+          {!open && !hasMovedDrag && (
+            <span
+              className={`hidden xl:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl border text-[11px] font-bold shadow-lg transition-all opacity-90 group-hover:opacity-100 whitespace-nowrap pointer-events-none absolute top-1/2 -translate-y-1/2 ${
+                preferRightAlign ? 'right-full mr-2' : 'left-full ml-2'
+              }`}
+              style={{
+                background: 'var(--bg-card-solid)',
+                borderColor: 'var(--border-card)',
+                color: 'var(--text-primary)',
+              }}
+            >
+              <span className="h-1.5 w-1.5 rounded-full animate-pulse" style={{ background: buddyPalette.dotColor }} />
+              <span>Ask {buddyName}</span>
+            </span>
+          )}
+        </button>
+      </div>
     </div>
   );
 }

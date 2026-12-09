@@ -12,6 +12,8 @@ const DEFAULT_SETTINGS = {
   ghostFibers: true,
   topBarQuotes: true,
   showOdee: true,
+  odeeName: 'Odee',
+  odeeTheme: 'sky-mint',
 };
 
 export function SettingsProvider({ children }) {

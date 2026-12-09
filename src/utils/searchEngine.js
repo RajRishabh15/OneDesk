@@ -227,13 +227,13 @@ export const SETTINGS_ITEMS = [
   },
   {
     id: 'odee-buddy',
-    label: 'Odee Tutorial Buddy',
-    description: 'Toggle interactive floating orb companion & guided walkthroughs',
-    keywords: ['odee', 'buddy', 'tutorial', 'guide', 'tour', 'assistant', 'dots', 'orb', 'face', 'interaction'],
+    label: 'Odee Tutorial Buddy & Themes',
+    description: 'Rename buddy, pick bright light palettes, toggle orb & reset position',
+    keywords: ['odee', 'buddy', 'tutorial', 'guide', 'tour', 'assistant', 'dots', 'orb', 'face', 'rename', 'light theme', 'pastel', 'settings'],
     icon: Sparkles,
-    path: '/settings/appearance',
+    path: '/settings',
     settingKey: 'showOdee',
-    color: '#a855f7',
+    color: '#38bdf8',
   },
   {
     id: 'sensory',
