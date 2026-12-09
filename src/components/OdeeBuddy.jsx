@@ -11,12 +11,17 @@ import {
   ArrowRight,
   Smile,
   GripHorizontal,
-  Palette,
   Pencil,
-  Check,
+  Send,
+  Wand2,
 } from 'lucide-react';
 import { useSettings } from '../context/SettingsContext';
 import { useTheme } from '../context/ThemeContext';
+import { useData } from '../context/DataContext';
+import { ODEE_THEMES, getOdeeTheme } from '../utils/odeeThemes';
+import { executeOdeeCommand } from '../utils/odeeAgent';
+
+export { ODEE_THEMES, getOdeeTheme };
 
 /* ── Route-Aware Guided Tutorial Content for Odee ──────────── */
 const ROUTE_GUIDES = [
@@ -205,94 +210,6 @@ const MOOD_LABELS = {
   wink: 'Playful',
   sleepy: 'Chill',
 };
-
-/* ── Bright Light-Color Based Palettes for Odee ────────────── */
-export const ODEE_THEMES = [
-  {
-    id: 'sky-mint',
-    label: 'Sky Mint',
-    gradient: 'linear-gradient(135deg, #bae6fd 0%, #6ee7b7 100%)',
-    dotColor: '#38bdf8',
-    glow: 'rgba(56, 189, 248, 0.48)',
-    ink: '#0f172a',
-    cheek: 'rgba(244, 114, 182, 0.36)',
-    swatch: ['#bae6fd', '#6ee7b7'],
-  },
-  {
-    id: 'peach-bloom',
-    label: 'Peach Bloom',
-    gradient: 'linear-gradient(135deg, #fed7aa 0%, #fda4af 100%)',
-    dotColor: '#fb7185',
-    glow: 'rgba(251, 113, 133, 0.45)',
-    ink: '#1e1b4b',
-    cheek: 'rgba(225, 29, 72, 0.28)',
-    swatch: ['#fed7aa', '#fda4af'],
-  },
-  {
-    id: 'cotton-candy',
-    label: 'Cotton Candy',
-    gradient: 'linear-gradient(135deg, #f5d0fe 0%, #93c5fd 100%)',
-    dotColor: '#c084fc',
-    glow: 'rgba(192, 132, 252, 0.46)',
-    ink: '#1e1b4b',
-    cheek: 'rgba(236, 72, 153, 0.32)',
-    swatch: ['#f5d0fe', '#93c5fd'],
-  },
-  {
-    id: 'sunny-citrus',
-    label: 'Sunny Citrus',
-    gradient: 'linear-gradient(135deg, #fef08a 0%, #fdba74 100%)',
-    dotColor: '#fbbf24',
-    glow: 'rgba(251, 191, 36, 0.48)',
-    ink: '#1c1917',
-    cheek: 'rgba(234, 88, 12, 0.28)',
-    swatch: ['#fef08a', '#fdba74'],
-  },
-  {
-    id: 'lavender-mist',
-    label: 'Lavender Mist',
-    gradient: 'linear-gradient(135deg, #e9d5ff 0%, #c7d2fe 100%)',
-    dotColor: '#a78bfa',
-    glow: 'rgba(167, 139, 250, 0.46)',
-    ink: '#1e1b4b',
-    cheek: 'rgba(244, 114, 182, 0.32)',
-    swatch: ['#e9d5ff', '#c7d2fe'],
-  },
-  {
-    id: 'matcha-frost',
-    label: 'Matcha Frost',
-    gradient: 'linear-gradient(135deg, #dcfce7 0%, #99f6e4 100%)',
-    dotColor: '#34d399',
-    glow: 'rgba(52, 211, 153, 0.44)',
-    ink: '#064e3b',
-    cheek: 'rgba(244, 114, 182, 0.3)',
-    swatch: ['#dcfce7', '#99f6e4'],
-  },
-  {
-    id: 'pearl-rose',
-    label: 'Pearl Rose',
-    gradient: 'linear-gradient(135deg, #ffe4e6 0%, #fbcfe8 100%)',
-    dotColor: '#f472b6',
-    glow: 'rgba(244, 114, 182, 0.45)',
-    ink: '#4c0519',
-    cheek: 'rgba(244, 63, 94, 0.28)',
-    swatch: ['#ffe4e6', '#fbcfe8'],
-  },
-  {
-    id: 'aurora-ice',
-    label: 'Aurora Ice',
-    gradient: 'linear-gradient(135deg, #cffafe 0%, #ddd6fe 100%)',
-    dotColor: '#22d3ee',
-    glow: 'rgba(34, 211, 238, 0.48)',
-    ink: '#0f172a',
-    cheek: 'rgba(168, 85, 247, 0.28)',
-    swatch: ['#cffafe', '#ddd6fe'],
-  },
-];
-
-export function getOdeeTheme(id) {
-  return ODEE_THEMES.find((t) => t.id === id) || ODEE_THEMES[0];
-}
 
 /* ── Odee Living Orb + Dynamic Faces (ChatGPT-Dots Inspired) ── */
 export function OdeeAvatar({ mood = 'happy', size = 'md', active = false, themeId = 'sky-mint' }) {
@@ -592,27 +509,39 @@ function loadSavedPos(w, h) {
 
 export default function OdeeBuddy() {
   const { settings, updateSetting, toggleSetting, playChime } = useSettings();
-  const { theme } = useTheme();
+  const { theme, setTheme } = useTheme();
+  const { tasks, notes, events, addTask, addNote, addEvent, setTaskStatus } = useData();
   const location = useLocation();
   const navigate = useNavigate();
 
   const isNotebook = theme === 'notebook-light' || theme === 'notebook-dark';
 
   const [open, setOpen] = useState(false);
-  const [tab, setTab] = useState('guide'); // 'guide' | 'help' | 'style'
+  const [tab, setTab] = useState('guide'); // 'guide' | 'help' | 'ai'
   const [stepIdx, setStepIdx] = useState(0);
   const [activePrompt, setActivePrompt] = useState(null);
   const [manualMood, setManualMood] = useState(null);
   const [hovered, setHovered] = useState(false);
-  const [nameDraft, setNameDraft] = useState(() => settings?.odeeName || 'Odee');
+
+  // AI Assistant Chat State
+  const [aiInput, setAiInput] = useState('');
+  const [aiBusy, setAiBusy] = useState(false);
+  const [aiMessages, setAiMessages] = useState([]);
+  const aiEndRef = useRef(null);
+  const aiInputRef = useRef(null);
 
   const buddyName = (settings?.odeeName || '').trim() || 'Odee';
   const buddyThemeId = settings?.odeeTheme || 'sky-mint';
   const buddyPalette = getOdeeTheme(buddyThemeId);
 
   useEffect(() => {
-    setNameDraft(settings?.odeeName || 'Odee');
-  }, [settings?.odeeName]);
+    if (tab === 'ai') {
+      setTimeout(() => {
+        aiEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+        aiInputRef.current?.focus();
+      }, 60);
+    }
+  }, [tab, aiMessages.length]);
 
   const [viewport, setViewport] = useState(() => ({
     w: typeof window !== 'undefined' ? window.innerWidth : 1200,
@@ -838,6 +767,44 @@ export default function OdeeBuddy() {
     }
   }
 
+  async function handleSendAiCommand(customText) {
+    const text = (typeof customText === 'string' ? customText : aiInput).trim();
+    if (!text || aiBusy) return;
+    if (typeof customText !== 'string') setAiInput('');
+
+    setAiMessages((prev) => [...prev.slice(-8), { id: Date.now(), role: 'user', text }]);
+    setAiBusy(true);
+    setManualMood('thinking');
+
+    const res = await executeOdeeCommand(text, {
+      buddyName,
+      setTheme,
+      updateSetting,
+      addTask,
+      addNote,
+      addEvent,
+      setTaskStatus,
+      tasks,
+      notes,
+      events,
+      navigate,
+      playChime,
+    });
+
+    setManualMood(res.mood || 'happy');
+    setAiMessages((prev) => [
+      ...prev.slice(-8),
+      {
+        id: Date.now() + 1,
+        role: 'ai',
+        text: res.reply,
+        actionLabel: res.actionLabel,
+        actionPath: res.actionPath,
+      },
+    ]);
+    setAiBusy(false);
+  }
+
   return (
     <div
       className="fixed z-[1150] pointer-events-none select-none"
@@ -890,12 +857,13 @@ export default function OdeeBuddy() {
                     data-no-drag="true"
                     onClick={() => {
                       if (playChime) playChime('pop');
-                      setTab('style');
+                      setOpen(false);
+                      navigate('/settings/odee');
                     }}
                     className="p-0.5 rounded-md hover:bg-white/10 transition-colors cursor-pointer shrink-0"
                     style={{ color: 'var(--text-muted)' }}
-                    title={`Rename or restyle ${buddyName}`}
-                    aria-label="Customize buddy"
+                    title={`Open ${buddyName} settings`}
+                    aria-label="Open buddy settings"
                   >
                     <Pencil size={10} />
                   </button>
@@ -954,7 +922,7 @@ export default function OdeeBuddy() {
             </div>
           </div>
 
-          {/* Mode Tabs: Page Guide | Quick Help | Style */}
+          {/* Mode Tabs: Guide | Help | AI */}
           <div
             className="grid grid-cols-3 p-1 gap-1 rounded-xl border mb-2.5 sm:mb-3 shrink-0"
             style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
@@ -995,17 +963,17 @@ export default function OdeeBuddy() {
               type="button"
               onClick={() => {
                 if (playChime) playChime('pop');
-                setTab('style');
+                setTab('ai');
               }}
               className="flex items-center justify-center gap-1 py-1.5 rounded-lg text-[11px] font-bold transition-all cursor-pointer"
               style={
-                tab === 'style'
+                tab === 'ai'
                   ? { background: 'var(--bg-card-solid)', color: 'var(--text-primary)', boxShadow: '0 2px 6px rgba(0,0,0,0.2)' }
                   : { color: 'var(--text-muted)' }
               }
             >
-              <Palette size={11} style={tab === 'style' ? { color: buddyPalette.dotColor } : undefined} />
-              <span>Look</span>
+              <Wand2 size={11} style={tab === 'ai' ? { color: buddyPalette.dotColor } : undefined} />
+              <span>AI</span>
             </button>
           </div>
 
@@ -1183,99 +1151,121 @@ export default function OdeeBuddy() {
             </div>
           )}
 
-          {/* Tab 3: Rename & Bright Light Color Palette */}
-          {tab === 'style' && (
-            <div className="space-y-3">
-              {/* Inline Rename */}
-              <div
-                className="p-2.5 rounded-2xl border space-y-1.5"
-                style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
-              >
-                <label className="block text-[10px] font-bold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
-                  Buddy Name
-                </label>
-                <form
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    const cleaned = nameDraft.trim() || 'Odee';
-                    setNameDraft(cleaned);
-                    updateSetting?.('odeeName', cleaned);
-                    setManualMood('excited');
-                    if (playChime) playChime('success');
-                  }}
-                  className="flex items-center gap-1.5"
+          {/* Tab 3: Interactive AI Action Assistant */}
+          {tab === 'ai' && (
+            <div className="space-y-2.5 flex flex-col">
+              {/* Starter Suggestion Chips when Chat is Empty */}
+              {aiMessages.length === 0 ? (
+                <div
+                  className="p-2.5 rounded-2xl border space-y-2"
+                  style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
                 >
-                  <input
-                    value={nameDraft}
-                    maxLength={18}
-                    onChange={(e) => setNameDraft(e.target.value)}
-                    placeholder="Odee"
-                    className="flex-1 min-w-0 rounded-xl px-2.5 py-1.5 text-xs font-semibold outline-none border"
-                    style={{
-                      background: 'var(--bg-card-solid)',
-                      borderColor: 'var(--border-card)',
-                      color: 'var(--text-primary)',
-                    }}
-                  />
-                  <button
-                    type="submit"
-                    className="btn-glass-primary px-2.5 py-1.5 rounded-xl text-[11px] font-bold text-white cursor-pointer shrink-0"
-                  >
-                    <Check size={12} />
-                    <span>Save</span>
-                  </button>
-                </form>
-              </div>
-
-              {/* Bright Light Palettes Grid */}
-              <div className="space-y-1.5">
-                <p className="text-[10px] font-bold uppercase tracking-wider px-0.5" style={{ color: 'var(--text-muted)' }}>
-                  Bright Light Palettes
-                </p>
-                <div className="grid grid-cols-2 gap-1.5">
-                  {ODEE_THEMES.map((pal) => {
-                    const active = buddyThemeId === pal.id;
-                    return (
+                  <div className="flex items-center gap-1.5">
+                    <Wand2 size={12} style={{ color: buddyPalette.dotColor }} />
+                    <span className="text-[11px] font-bold" style={{ color: 'var(--text-primary)' }}>
+                      Ask {buddyName} AI to take actions:
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {[
+                      'Change theme to Aurora',
+                      'Switch to Notebook Light',
+                      'Summarize today',
+                      'Add task Review slides',
+                      'Turn off quotes',
+                    ].map((cmd) => (
                       <button
-                        key={pal.id}
+                        key={cmd}
                         type="button"
-                        onClick={() => {
-                          if (playChime) playChime('pop');
-                          updateSetting?.('odeeTheme', pal.id);
-                          setManualMood('excited');
-                        }}
-                        className="flex items-center gap-2 p-2 rounded-xl border text-left transition-all active:scale-95 cursor-pointer min-w-0"
+                        onClick={() => handleSendAiCommand(cmd)}
+                        className="px-2 py-1 rounded-xl border text-[10px] font-semibold transition-all hover:brightness-125 active:scale-95 cursor-pointer text-left"
                         style={{
-                          background: active ? `color-mix(in srgb, ${pal.dotColor} 14%, var(--bg-surface))` : 'var(--bg-surface)',
-                          borderColor: active ? pal.dotColor : 'var(--border-subtle)',
+                          background: 'var(--bg-card-solid)',
+                          borderColor: 'var(--border-subtle)',
+                          color: 'var(--text-secondary)',
                         }}
                       >
-                        <span
-                          className="h-5 w-5 rounded-lg border border-white/70 shrink-0 shadow-xs"
-                          style={{ background: pal.gradient }}
-                        />
-                        <span className="text-[11px] font-bold truncate" style={{ color: 'var(--text-primary)' }}>
-                          {pal.label}
-                        </span>
+                        &ldquo;{cmd}&rdquo;
                       </button>
-                    );
-                  })}
+                    ))}
+                  </div>
                 </div>
-              </div>
+              ) : (
+                <div className="space-y-2 max-h-[170px] overflow-y-auto custom-scrollbar pr-0.5">
+                  {aiMessages.map((msg) => (
+                    <div
+                      key={msg.id}
+                      className={`flex flex-col ${msg.role === 'user' ? 'items-end' : 'items-start'}`}
+                    >
+                      <div
+                        className={`max-w-[90%] px-3 py-2 rounded-2xl text-xs leading-relaxed ${
+                          msg.role === 'user' ? 'text-white font-semibold' : 'border'
+                        }`}
+                        style={
+                          msg.role === 'user'
+                            ? { background: 'var(--accent-gradient)' }
+                            : {
+                                background: 'var(--bg-surface)',
+                                borderColor: 'var(--border-subtle)',
+                                color: 'var(--text-primary)',
+                              }
+                        }
+                      >
+                        <p>{msg.text}</p>
+                        {msg.actionPath && msg.actionLabel && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (playChime) playChime('pop');
+                              navigate(msg.actionPath);
+                            }}
+                            className="mt-1.5 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-[10px] font-bold transition-all hover:brightness-125 cursor-pointer"
+                            style={{
+                              background: 'var(--bg-card-solid)',
+                              borderColor: 'var(--border-card)',
+                              color: buddyPalette.dotColor,
+                            }}
+                          >
+                            <span>{msg.actionLabel}</span>
+                            <ArrowRight size={10} />
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                  <div ref={aiEndRef} />
+                </div>
+              )}
 
-              <button
-                type="button"
-                onClick={() => {
-                  if (playChime) playChime('pop');
-                  setOpen(false);
-                  navigate('/settings/odee');
+              {/* Natural-Language Command Bar */}
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  handleSendAiCommand();
                 }}
-                className="w-full btn-glass px-3 py-2 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1.5 cursor-pointer"
-                style={{ color: buddyPalette.dotColor }}
+                className="flex items-center gap-1.5 pt-0.5"
               >
-                <span>Open Full {buddyName} Settings</span>
-                <ArrowRight size={12} />
-              </button>
+                <input
+                  ref={aiInputRef}
+                  value={aiInput}
+                  onChange={(e) => setAiInput(e.target.value)}
+                  placeholder="e.g. Change theme to Ocean…"
+                  className="flex-1 min-w-0 rounded-xl px-3 py-2 text-xs outline-none border transition-all"
+                  style={{
+                    background: 'var(--bg-surface)',
+                    borderColor: 'var(--border-card)',
+                    color: 'var(--text-primary)',
+                  }}
+                />
+                <button
+                  type="submit"
+                  disabled={!aiInput.trim() || aiBusy}
+                  className="btn-glass-primary h-[34px] px-3 rounded-xl text-xs font-bold text-white cursor-pointer disabled:opacity-40 shrink-0"
+                  aria-label="Run command"
+                >
+                  <Send size={12} />
+                </button>
+              </form>
             </div>
           )}
           </div>

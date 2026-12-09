@@ -1,0 +1,390 @@
+import { THEMES } from '../context/ThemeContext';
+import { ODEE_THEMES } from './odeeThemes';
+
+function localISO(d = new Date()) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+function parseTimeString(text) {
+  const m12 = text.match(/\b(\d{1,2})(?::(\d{2}))?\s*(am|pm)\b/i);
+  if (m12) {
+    let h = parseInt(m12[1], 10);
+    const min = m12[2] || '00';
+    const mer = m12[3].toLowerCase();
+    if (mer === 'pm' && h < 12) h += 12;
+    if (mer === 'am' && h === 12) h = 0;
+    return `${String(h).padStart(2, '0')}:${min}`;
+  }
+  const m24 = text.match(/\b([01]?\d|2[0-3]):([0-5]\d)\b/);
+  if (m24) {
+    return `${String(parseInt(m24[1], 10)).padStart(2, '0')}:${m24[2]}`;
+  }
+  return '';
+}
+
+function findWorkspaceTheme(q) {
+  const clean = q.toLowerCase();
+  const aliasMap = {
+    dark: 'dark',
+    midnight: 'dark',
+    night: 'dark',
+    light: 'light',
+    daylight: 'light',
+    white: 'light',
+    'notebook light': 'notebook-light',
+    notebook: 'notebook-light',
+    paper: 'notebook-light',
+    journal: 'notebook-light',
+    'notebook dark': 'notebook-dark',
+    aurora: 'aurora',
+    green: 'aurora',
+    ocean: 'ocean',
+    blue: 'ocean',
+    sea: 'ocean',
+    rose: 'rose',
+    rosé: 'rose',
+    amber: 'amber',
+    ember: 'amber',
+    gold: 'amber',
+    orange: 'amber',
+    peacock: 'peacock',
+    teal: 'peacock',
+    lavender: 'lavender',
+    purple: 'lavender',
+    violet: 'lavender',
+    'baby pink': 'babypink',
+    babypink: 'babypink',
+    pink: 'babypink',
+    sakura: 'babypink',
+  };
+
+  // Match longer phrases first (e.g. "notebook light" before "light")
+  const sortedKeys = Object.keys(aliasMap).sort((a, b) => b.length - a.length);
+  for (const key of sortedKeys) {
+    if (clean.includes(key)) {
+      const id = aliasMap[key];
+      const themeObj = THEMES.find((t) => t.id === id);
+      if (themeObj) return themeObj;
+    }
+  }
+  return THEMES.find((t) => clean.includes(t.id.toLowerCase()) || clean.includes(t.name.toLowerCase())) || null;
+}
+
+function findOdeePalette(q) {
+  const clean = q.toLowerCase();
+  for (const pal of ODEE_THEMES) {
+    if (clean.includes(pal.label.toLowerCase()) || clean.includes(pal.id.toLowerCase())) {
+      return pal;
+    }
+  }
+  return null;
+}
+
+/**
+ * Executes a natural-language command against OneDesk workspace contexts.
+ * Returns { reply, mood, actionLabel?, actionPath? }.
+ */
+export async function executeOdeeCommand(rawInput, ctx) {
+  const input = (rawInput || '').trim();
+  const q = input.toLowerCase();
+  const {
+    buddyName = 'Odee',
+    setTheme,
+    updateSetting,
+    addTask,
+    addNote,
+    addEvent,
+    setTaskStatus,
+    tasks = [],
+    notes = [],
+    events = [],
+    navigate,
+    playChime,
+  } = ctx;
+
+  if (!input) {
+    return { mood: 'curious', reply: 'Tell me what to do! Try "Change theme to Aurora" or "Add task Review slides".' };
+  }
+
+  // 1. Random workspace theme
+  if (/\b(random|surprise)\b.*\btheme\b|\bsurprise theme\b/.test(q)) {
+    const available = THEMES.filter((t) => !t.comingSoon);
+    const pick = available[Math.floor(Math.random() * available.length)];
+    if (pick && setTheme) {
+      setTheme(pick.id);
+      if (playChime) playChime('success');
+      return {
+        mood: 'excited',
+        reply: `Surprise! Switched your workspace theme to ${pick.name}.`,
+        actionLabel: 'Browse Themes',
+        actionPath: '/settings/appearance',
+      };
+    }
+  }
+
+  // 2. Change Odee's own color palette (explicit mention of odee / buddy / your / orb + color/theme/palette)
+  if (/\b(odee|buddy|your|yourself|orb)\b/.test(q) && /\b(theme|color|colour|palette|style|look)\b/.test(q)) {
+    const pal = findOdeePalette(q);
+    if (pal) {
+      updateSetting?.('odeeTheme', pal.id);
+      if (playChime) playChime('success');
+      return {
+        mood: 'excited',
+        reply: `Ooh, love it! Changed my orb palette to ${pal.label}.`,
+        actionLabel: `${buddyName} Settings`,
+        actionPath: '/settings/odee',
+      };
+    }
+    return {
+      mood: 'curious',
+      reply: `You can try my bright palettes: ${ODEE_THEMES.map((p) => p.label).join(', ')}. Say "change your color to Cotton Candy"!`,
+    };
+  }
+
+  // 3. Rename buddy ("rename yourself to Nova", "rename odee to Spark", "call you Mochi")
+  const renameMatch = input.match(/(?:rename\s+(?:yourself|odee|buddy|you)|call\s+(?:yourself|you)|change\s+(?:your|odee'?s?)\s+name)\s+(?:to|as)?\s*["']?([a-zA-Z0-9 _-]{1,18})["']?/i);
+  if (renameMatch && renameMatch[1]) {
+    const nextName = renameMatch[1].trim();
+    if (nextName) {
+      updateSetting?.('odeeName', nextName);
+      if (playChime) playChime('success');
+      return {
+        mood: 'excited',
+        reply: `Yay! You can call me ${nextName} from now on!`,
+      };
+    }
+  }
+
+  // 4. Change Workspace Theme ("change theme to ocean", "switch to notebook light", "dark mode", "set theme amber")
+  if (
+    /\b(theme|mode|appearance|palette|background)\b/.test(q) ||
+    /^(switch|change|set|make|use|apply)\s+(it\s+)?(to\s+)?(dark|light|midnight|daylight|aurora|ocean|rose|rosé|amber|ember|peacock|lavender|babypink|baby pink|notebook(\s+light)?)/i.test(q)
+  ) {
+    // Also check if user meant a bright Odee palette directly (e.g. "change theme to sky mint")
+    const palDirect = findOdeePalette(q);
+    if (palDirect && !findWorkspaceTheme(q)) {
+      updateSetting?.('odeeTheme', palDirect.id);
+      if (playChime) playChime('success');
+      return {
+        mood: 'excited',
+        reply: `Updated my orb palette to bright ${palDirect.label}!`,
+      };
+    }
+
+    const targetTheme = findWorkspaceTheme(q);
+    if (targetTheme) {
+      if (targetTheme.comingSoon) {
+        return {
+          mood: 'thinking',
+          reply: `${targetTheme.name} is still marked Coming Soon! Try Notebook Light, Aurora, Midnight, or Ocean instead.`,
+          actionLabel: 'Open Themes',
+          actionPath: '/settings/appearance',
+        };
+      }
+      setTheme?.(targetTheme.id);
+      if (playChime) playChime('success');
+      return {
+        mood: 'excited',
+        reply: `Done! Switched your workspace theme to ${targetTheme.name}.`,
+        actionLabel: 'All Themes',
+        actionPath: '/settings/appearance',
+      };
+    }
+    return {
+      mood: 'curious',
+      reply: `Which theme should I apply? Available: ${THEMES.filter((t) => !t.comingSoon).map((t) => t.name).join(', ')}.`,
+      actionLabel: 'View Themes',
+      actionPath: '/settings/appearance',
+    };
+  }
+
+  // 5. Complete / finish an existing task
+  const completeMatch = input.match(/(?:complete|finish|mark\s+done|check\s+off|done)\s+(?:task\s+)?["']?(.+?)["']?$/i);
+  if (completeMatch && completeMatch[1] && tasks.length > 0 && !/\b(new|add|create)\b/.test(q)) {
+    const search = completeMatch[1].replace(/\s+as\s+done$/i, '').trim().toLowerCase();
+    const pending = tasks.filter((t) => t.status !== 'Completed');
+    const hit = pending.find((t) => t.title.toLowerCase().includes(search));
+    if (hit && setTaskStatus) {
+      await setTaskStatus(hit.id, 'Completed');
+      if (playChime) playChime('success');
+      return {
+        mood: 'excited',
+        reply: `Nice! Marked "${hit.title}" as completed.`,
+        actionLabel: 'View Tasks',
+        actionPath: '/tasks',
+      };
+    }
+  }
+
+  // 6. Add Task ("add task buy milk", "create high priority task review PR")
+  const taskMatch = input.match(/(?:add|create|new|make|remind\s+me\s+to)\s+(?:(?:high|medium|low)\s+priority\s+)?(?:a\s+)?(?:task|todo|to-do)\s*(?::|-)?\s*(.+)/i)
+    || input.match(/^remind\s+me\s+to\s+(.+)/i);
+  if (taskMatch && taskMatch[1]) {
+    let rawTitle = taskMatch[1].trim();
+    let priority = 'Medium';
+    if (/\bhigh(?:\s+priority)?\b/i.test(input)) priority = 'High';
+    else if (/\blow(?:\s+priority)?\b/i.test(input)) priority = 'Low';
+    rawTitle = rawTitle.replace(/\b(high|medium|low)\s+priority\b/gi, '').trim();
+    const dueDate = /\btomorrow\b/i.test(q) ? localISO(new Date(Date.now() + 86400000)) : localISO();
+    if (rawTitle && addTask) {
+      await addTask({
+        title: rawTitle,
+        priority,
+        dueDate,
+        category: 'General',
+        status: 'Todo',
+        description: '',
+      });
+      if (playChime) playChime('success');
+      return {
+        mood: 'excited',
+        reply: `Added ${priority}-priority task: "${rawTitle}" (Due ${/\btomorrow\b/i.test(q) ? 'Tomorrow' : 'Today'}).`,
+        actionLabel: 'Open Tasks',
+        actionPath: '/tasks',
+      };
+    }
+  }
+
+  // 7. Add Note ("add note ...", "create note ...", "take note ...")
+  const noteMatch = input.match(/(?:add|create|take|write|new)\s+(?:a\s+)?note\s*(?::|-)?\s*(.+)/i);
+  if (noteMatch && noteMatch[1]) {
+    const body = noteMatch[1].trim();
+    const parts = body.split(/:\s*(.+)/);
+    const title = parts.length > 1 ? parts[0].trim() : body.slice(0, 42);
+    const description = parts.length > 1 ? parts[1].trim() : body;
+    if (addNote) {
+      await addNote({
+        title,
+        description,
+        category: 'Personal',
+        tags: [],
+        color: 'violet',
+      });
+      if (playChime) playChime('success');
+      return {
+        mood: 'happy',
+        reply: `Saved quick note: "${title}".`,
+        actionLabel: 'Open Notes',
+        actionPath: '/notes',
+      };
+    }
+  }
+
+  // 8. Schedule Calendar Event ("schedule call tomorrow at 3pm", "add event standup at 09:00")
+  const eventMatch = input.match(/(?:schedule|book|add\s+(?:a\s+)?(?:calendar\s+)?event|create\s+event)\s*(?::|-)?\s*(.+)/i);
+  if (eventMatch && eventMatch[1]) {
+    let rawEv = eventMatch[1].trim();
+    const parsedTime = parseTimeString(rawEv) || '10:00';
+    const isTomorrow = /\btomorrow\b/i.test(rawEv);
+    const date = isTomorrow ? localISO(new Date(Date.now() + 86400000)) : localISO();
+    const cleanTitle = rawEv
+      .replace(/\b(today|tomorrow)\b/gi, '')
+      .replace(/\bat\s+\d{1,2}(?::\d{2})?\s*(?:am|pm)?\b/gi, '')
+      .replace(/\s+/g, ' ')
+      .trim() || 'Scheduled Event';
+    if (addEvent) {
+      await addEvent({
+        title: cleanTitle,
+        date,
+        time: parsedTime,
+        category: 'work',
+        description: '',
+        reminder: false,
+      });
+      if (playChime) playChime('success');
+      return {
+        mood: 'excited',
+        reply: `Scheduled "${cleanTitle}" for ${isTomorrow ? 'Tomorrow' : 'Today'} at ${parsedTime}.`,
+        actionLabel: 'Open Calendar',
+        actionPath: '/calendar',
+      };
+    }
+  }
+
+  // 9. Settings & UI Toggles
+  if (/\b(quote|quotes|split\s*nav|top\s*bar)\b/.test(q)) {
+    const turnOff = /\b(off|disable|hide|split|divide|remove)\b/.test(q);
+    const turnOn = /\b(on|enable|show|join|restore)\b/.test(q);
+    if (turnOff || turnOn) {
+      const nextVal = turnOn ? true : false;
+      updateSetting?.('topBarQuotes', nextVal);
+      if (playChime) playChime('pop');
+      return {
+        mood: 'wink',
+        reply: nextVal
+          ? 'Joined the top navbar back together with Hourly Quotes ON!'
+          : 'Turned Hourly Quotes OFF — your top navbar smoothly split into corner bubble bars!',
+      };
+    }
+  }
+
+  if (/\b(sound|sounds|audio|chime|chimes|mute|unmute)\b/.test(q)) {
+    const mute = /\b(off|mute|disable|quiet|silent)\b/.test(q);
+    updateSetting?.('soundEffects', !mute);
+    return {
+      mood: mute ? 'sleepy' : 'happy',
+      reply: mute ? 'Muted sound effects.' : 'Turned interactive sound chimes ON!',
+    };
+  }
+
+  if (/\b(wave|waves|fiber|fibers)\b/.test(q)) {
+    const off = /\b(off|disable|hide|stop)\b/.test(q);
+    updateSetting?.('ghostFibers', !off);
+    if (playChime) playChime('pop');
+    return {
+      mood: 'happy',
+      reply: off ? 'Hid ambient background wave fibers.' : 'Enabled ambient background wave fibers!',
+    };
+  }
+
+  if (/\breset\b.*\b(position|pos)\b/.test(q)) {
+    window.dispatchEvent(new CustomEvent('onedesk:reset-odee-pos'));
+    return { mood: 'happy', reply: 'Snapped back to my default corner!' };
+  }
+
+  // 10. Live Workspace Summary / Today Overview
+  if (/\b(summary|summarize|overview|status|what'?s\s+today|my\s+day|how\s+many|count)\b/.test(q)) {
+    const todayIso = localISO();
+    const pending = tasks.filter((t) => t.status !== 'Completed');
+    const dueToday = pending.filter((t) => t.dueDate === todayIso);
+    const evToday = events.filter((e) => e.date === todayIso);
+    if (playChime) playChime('pop');
+    return {
+      mood: 'thinking',
+      reply: `You have ${pending.length} pending ${pending.length === 1 ? 'task' : 'tasks'} (${dueToday.length} due today), ${evToday.length} ${evToday.length === 1 ? 'event' : 'events'} today, and ${notes.length} saved notes.`,
+      actionLabel: 'View Dashboard',
+      actionPath: '/',
+    };
+  }
+
+  // 11. Page Navigation ("open calendar", "go to notes", "play bubble pop")
+  const navTargets = [
+    { keys: ['bubble pop', 'zen bubble', 'grid clear', 'play game'], path: '/fun-zone/bubble-pop', label: 'Zen Bubble Pop' },
+    { keys: ['fun zone', 'funzone', 'arcade', 'games'], path: '/fun-zone', label: 'Fun Zone' },
+    { keys: ['calendar', 'schedule', 'agenda', 'planner'], path: '/calendar', label: 'Schedule' },
+    { keys: ['tasks', 'todo', 'kanban'], path: '/tasks', label: 'Tasks' },
+    { keys: ['notes', 'scratchpad', 'journal'], path: '/notes', label: 'Notes' },
+    { keys: ['appearance', 'themes'], path: '/settings/appearance', label: 'Appearance & Themes' },
+    { keys: ['odee settings', 'buddy settings'], path: '/settings/odee', label: `${buddyName} Settings` },
+    { keys: ['settings', 'preferences'], path: '/settings', label: 'Settings' },
+    { keys: ['home', 'dashboard'], path: '/', label: 'Dashboard' },
+  ];
+  if (/\b(open|go\s+to|show|visit|take\s+me|navigate|play|launch)\b/.test(q)) {
+    for (const target of navTargets) {
+      if (target.keys.some((k) => q.includes(k))) {
+        navigate?.(target.path);
+        if (playChime) playChime('pop');
+        return {
+          mood: 'excited',
+          reply: `Taking you straight to ${target.label}!`,
+        };
+      }
+    }
+  }
+
+  // 12. Friendly Fallback with Examples
+  return {
+    mood: 'thinking',
+    reply: `I can run actions right here! Try: "Change theme to Aurora", "Add task Review slides", "Schedule call at 4pm", "Take note Project idea", or "Summarize today".`,
+  };
+}
