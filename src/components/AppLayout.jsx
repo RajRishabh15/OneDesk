@@ -5,6 +5,7 @@ import GhostFibers from './GhostFibers';
 import LoadingScreen from './LoadingScreen';
 import FunZoneAnnouncement from './FunZoneAnnouncement';
 import NotebookAnnouncement from './NotebookAnnouncement';
+import OdeeBuddy from './OdeeBuddy';
 import { useTheme } from '../context/ThemeContext';
 import { useSettings } from '../context/SettingsContext';
 import { useData } from '../context/DataContext';
@@ -116,6 +117,9 @@ export default function AppLayout() {
       <main className="relative z-10 pt-[72px] sm:pt-24 md:pt-28 pb-28 md:pb-28 px-4 sm:px-6 md:px-8 max-w-7xl mx-auto">
         <Outlet />
       </main>
+
+      {/* Odee Expressive Tutorial Buddy */}
+      <OdeeBuddy />
 
       {/* Announcements — Notebook Theme & Fun Zone (Responsive Flex Stack) */}
       <div className="fixed z-[1200] pointer-events-none inset-x-3.5 bottom-[86px] flex flex-col items-center gap-3 md:inset-x-auto md:right-5 md:bottom-[88px] xl:bottom-5 md:items-end">

@@ -11,6 +11,7 @@ const DEFAULT_SETTINGS = {
   soundEffects: true,
   ghostFibers: true,
   topBarQuotes: true,
+  showOdee: true,
 };
 
 export function SettingsProvider({ children }) {

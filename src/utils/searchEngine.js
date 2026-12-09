@@ -162,6 +162,16 @@ export const ACTION_ITEMS = [
     color: '#818cf8',
   },
   {
+    id: 'action-open-odee',
+    label: 'Ask Odee (Tutorial Buddy)',
+    description: 'Summon Odee floating orb companion for interactive tips & app tours',
+    keywords: ['odee', 'buddy', 'tutorial', 'guide', 'help', 'assistant', 'walkthrough', 'orb', 'dots', 'tour'],
+    icon: Sparkles,
+    action: 'openOdee',
+    badge: 'GUIDE',
+    color: '#a855f7',
+  },
+  {
     id: 'action-feedback',
     label: 'Share User Feedback',
     description: 'Direct Google Form link to suggest features & report issues',
@@ -214,6 +224,16 @@ export const SETTINGS_ITEMS = [
     path: '/settings/appearance',
     settingKey: 'topBarQuotes',
     color: '#818cf8',
+  },
+  {
+    id: 'odee-buddy',
+    label: 'Odee Tutorial Buddy',
+    description: 'Toggle interactive floating orb companion & guided walkthroughs',
+    keywords: ['odee', 'buddy', 'tutorial', 'guide', 'tour', 'assistant', 'dots', 'orb', 'face', 'interaction'],
+    icon: Sparkles,
+    path: '/settings/appearance',
+    settingKey: 'showOdee',
+    color: '#a855f7',
   },
   {
     id: 'sensory',

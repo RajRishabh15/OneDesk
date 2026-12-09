@@ -503,6 +503,49 @@ html.theme-blooming::view-transition-new(root) {
   animation: notifSlideUp 0.28s cubic-bezier(0.4, 0, 0.2, 1) forwards;
 }
 
+/* ─── Odee Tutorial Buddy Animations ────────────────────── */
+@keyframes odeeFloat {
+  0%, 100% { transform: translateY(0px); }
+  50%      { transform: translateY(-4px); }
+}
+@keyframes odeeMorph {
+  0%, 100% { border-radius: 46% 54% 52% 48% / 50% 45% 55% 50%; }
+  33%      { border-radius: 54% 46% 45% 55% / 47% 55% 45% 53%; }
+  66%      { border-radius: 49% 51% 55% 45% / 54% 48% 52% 46%; }
+}
+@keyframes odeeOrbit {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}
+@keyframes odeeBlink {
+  0%, 91%, 100% { transform: scaleY(1); }
+  95%           { transform: scaleY(0.12); }
+}
+@keyframes odeePanelIn {
+  0%   { opacity: 0; transform: translateY(20px) scale(0.94); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+.animate-odee-float {
+  animation: odeeFloat 3.6s ease-in-out infinite;
+}
+.animate-odee-morph {
+  animation: odeeMorph 6.5s ease-in-out infinite;
+}
+.animate-odee-orbit {
+  animation: odeeOrbit 8s linear infinite;
+}
+.animate-odee-orbit-fast {
+  animation: odeeOrbit 3.4s linear infinite;
+}
+.animate-odee-blink {
+  transform-origin: center;
+  animation: odeeBlink 4.2s ease-in-out infinite;
+}
+.animate-odee-panel {
+  transform-origin: bottom center;
+  animation: odeePanelIn 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 /* ─── Mobile tab bar slide-up ────────────────────────────── */
 @keyframes tabBarIn {
   from { opacity: 0; transform: translateY(16px); }

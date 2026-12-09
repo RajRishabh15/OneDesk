@@ -356,6 +356,11 @@ export default function TopNavPill() {
       return;
     }
 
+    if (item?.action === 'openOdee') {
+      window.dispatchEvent(new CustomEvent('onedesk:open-odee'));
+      return;
+    }
+
     if (item?.action === 'quickCreateTask') {
       navigate('/tasks', { state: { createTask: true, prefillTitle: item.prefill } });
       return;
