@@ -296,14 +296,91 @@ export function getOdeeTheme(id) {
 
 /* ── Odee Living Orb + Dynamic Faces (ChatGPT-Dots Inspired) ── */
 export function OdeeAvatar({ mood = 'happy', size = 'md', active = false, themeId = 'sky-mint' }) {
+  const orbWrapRef = useRef(null);
   const palette = getOdeeTheme(themeId);
   const dim =
-    size === 'sm' ? 'h-9 w-9' : size === 'lg' ? 'h-14 w-14' : 'h-12 w-12 sm:h-13 sm:w-13';
-  const dotOrbSize = size === 'sm' ? 'inset-[-4px]' : size === 'lg' ? 'inset-[-7px]' : 'inset-[-6px]';
+    size === 'sm'
+      ? 'h-10 w-10'
+      : size === 'lg'
+      ? 'h-[68px] w-[68px] sm:h-20 sm:w-20'
+      : 'h-14 w-14 sm:h-16 sm:w-16';
+  const dotOrbSize = size === 'sm' ? 'inset-[-5px]' : size === 'lg' ? 'inset-[-8px]' : 'inset-[-7px]';
   const isBusy = mood === 'thinking' || mood === 'excited' || active;
 
+  // Smooth real-time cursor eye & face tracking (zero React re-renders)
+  useEffect(() => {
+    const el = orbWrapRef.current;
+    if (!el) return;
+    let rafId = 0;
+    let lastX = 0;
+    let lastY = 0;
+
+    function updateGaze(clientX, clientY) {
+      const rect = el.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) return;
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      const dx = clientX - cx;
+      const dy = clientY - cy;
+      const dist = Math.hypot(dx, dy);
+      const maxShift = 2.9;
+      const strength = Math.min(1, dist / 120);
+      const angle = Math.atan2(dy, dx);
+      const gx = dist > 1 ? Math.cos(angle) * maxShift * strength : 0;
+      const gy = dist > 1 ? Math.sin(angle) * maxShift * strength : 0;
+      el.style.setProperty('--odee-gx', `${gx.toFixed(2)}px`);
+      el.style.setProperty('--odee-gy', `${gy.toFixed(2)}px`);
+      el.style.setProperty('--odee-px', `${(gx * 0.45).toFixed(2)}px`);
+      el.style.setProperty('--odee-py', `${(gy * 0.45).toFixed(2)}px`);
+      el.style.setProperty('--odee-mx', `${(gx * 0.42).toFixed(2)}px`);
+      el.style.setProperty('--odee-my', `${(gy * 0.42).toFixed(2)}px`);
+    }
+
+    function resetGaze() {
+      el.style.setProperty('--odee-gx', '0px');
+      el.style.setProperty('--odee-gy', '0px');
+      el.style.setProperty('--odee-px', '0px');
+      el.style.setProperty('--odee-py', '0px');
+      el.style.setProperty('--odee-mx', '0px');
+      el.style.setProperty('--odee-my', '0px');
+    }
+
+    function onMove(e) {
+      lastX = e.clientX;
+      lastY = e.clientY;
+      if (rafId) return;
+      rafId = requestAnimationFrame(() => {
+        rafId = 0;
+        updateGaze(lastX, lastY);
+      });
+    }
+
+    window.addEventListener('pointermove', onMove, { passive: true });
+    window.addEventListener('blur', resetGaze);
+    document.addEventListener('mouseleave', resetGaze);
+    return () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('blur', resetGaze);
+      document.removeEventListener('mouseleave', resetGaze);
+      if (rafId) cancelAnimationFrame(rafId);
+    };
+  }, []);
+
+  const eyeShiftStyle = {
+    transform: 'translate(var(--odee-gx, 0px), var(--odee-gy, 0px))',
+    transition: 'transform 85ms ease-out',
+  };
+  const glintShiftStyle = {
+    transform: 'translate(var(--odee-px, 0px), var(--odee-py, 0px))',
+    transition: 'transform 70ms ease-out',
+  };
+  const lowerFaceShiftStyle = {
+    transform: 'translate(var(--odee-mx, 0px), var(--odee-my, 0px))',
+    transition: 'transform 110ms ease-out',
+  };
+
   return (
-    <div className={`relative inline-flex items-center justify-center shrink-0 select-none ${dim}`}>
+    <div ref={orbWrapRef} className={`relative inline-flex items-center justify-center shrink-0 select-none ${dim}`}>
       {/* ChatGPT-inspired orbiting energy dots ring */}
       <div
         className={`absolute ${dotOrbSize} pointer-events-none ${
@@ -354,97 +431,102 @@ export function OdeeAvatar({ mood = 'happy', size = 'md', active = false, themeI
           fill="none"
           xmlns="http://www.w3.org/2000/svg"
         >
-          {/* Left & Right Eyes by Mood */}
-          {mood === 'excited' && (
-            <>
-              <path d="M12 22 Q16 15 20 22" stroke={palette.ink} strokeWidth="3.2" strokeLinecap="round" />
-              <path d="M28 22 Q32 15 36 22" stroke={palette.ink} strokeWidth="3.2" strokeLinecap="round" />
-            </>
-          )}
+          {/* Left & Right Eyes by Mood (Tracks Cursor Smoothly) */}
+          <g style={eyeShiftStyle}>
+            {mood === 'excited' && (
+              <>
+                <path d="M12 22 Q16 15 20 22" stroke={palette.ink} strokeWidth="3.2" strokeLinecap="round" />
+                <path d="M28 22 Q32 15 36 22" stroke={palette.ink} strokeWidth="3.2" strokeLinecap="round" />
+              </>
+            )}
 
-          {mood === 'wink' && (
-            <>
-              <path d="M12 18 L19 21 L12 24" stroke={palette.ink} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+            {mood === 'wink' && (
+              <>
+                <path d="M12 18 L19 21 L12 24" stroke={palette.ink} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+                <g className="animate-odee-blink">
+                  <ellipse cx="32.5" cy="20.5" rx="3.2" ry="4.4" fill={palette.ink} />
+                  <g style={glintShiftStyle}>
+                    <circle cx="33.2" cy="19.2" r="1.2" fill="#ffffff" />
+                  </g>
+                </g>
+              </>
+            )}
+
+            {mood === 'sleepy' && (
+              <>
+                <path d="M11.5 22 Q16 24.5 20.5 22" stroke={palette.ink} strokeWidth="2.8" strokeLinecap="round" />
+                <path d="M27.5 22 Q32 24.5 36.5 22" stroke={palette.ink} strokeWidth="2.8" strokeLinecap="round" />
+              </>
+            )}
+
+            {mood === 'thinking' && (
               <g className="animate-odee-blink">
-                <ellipse cx="32.5" cy="20.5" rx="3.2" ry="4.4" fill={palette.ink} />
-                <circle cx="33.4" cy="19" r="1.2" fill="#ffffff" />
+                <ellipse cx="16.2" cy="18.5" rx="2.9" ry="3.8" fill={palette.ink} />
+                <ellipse cx="32.8" cy="18.5" rx="2.9" ry="3.8" fill={palette.ink} />
+                <g style={glintShiftStyle}>
+                  <circle cx="17.1" cy="17.3" r="1.1" fill="#ffffff" />
+                  <circle cx="33.7" cy="17.3" r="1.1" fill="#ffffff" />
+                </g>
               </g>
-            </>
-          )}
+            )}
 
-          {mood === 'sleepy' && (
-            <>
-              <path d="M11.5 22 Q16 24.5 20.5 22" stroke={palette.ink} strokeWidth="2.8" strokeLinecap="round" />
-              <path d="M27.5 22 Q32 24.5 36.5 22" stroke={palette.ink} strokeWidth="2.8" strokeLinecap="round" />
-            </>
-          )}
-
-          {mood === 'thinking' && (
-            <>
-              <g className="animate-odee-blink">
-                <ellipse cx="16.5" cy="18.5" rx="2.9" ry="3.8" fill={palette.ink} />
-                <ellipse cx="33" cy="18.5" rx="2.9" ry="3.8" fill={palette.ink} />
-                <circle cx="17.5" cy="17.2" r="1.1" fill="#ffffff" />
-                <circle cx="34" cy="17.2" r="1.1" fill="#ffffff" />
-              </g>
-            </>
-          )}
-
-          {mood === 'curious' && (
-            <>
+            {mood === 'curious' && (
               <g className="animate-odee-blink">
                 <ellipse cx="15.5" cy="20.5" rx="2.8" ry="3.6" fill={palette.ink} />
                 <ellipse cx="32.5" cy="19.5" rx="3.7" ry="4.8" fill={palette.ink} />
-                <circle cx="16.2" cy="19.3" r="1.1" fill="#ffffff" />
-                <circle cx="33.3" cy="18" r="1.3" fill="#ffffff" />
+                <g style={glintShiftStyle}>
+                  <circle cx="16.1" cy="19.4" r="1.1" fill="#ffffff" />
+                  <circle cx="33.2" cy="18.2" r="1.3" fill="#ffffff" />
+                </g>
               </g>
-            </>
-          )}
+            )}
 
-          {mood === 'happy' && (
-            <>
+            {mood === 'happy' && (
               <g className="animate-odee-blink">
                 <ellipse cx="15.5" cy="20" rx="3" ry="4.4" fill={palette.ink} />
                 <ellipse cx="32.5" cy="20" rx="3" ry="4.4" fill={palette.ink} />
-                <circle cx="16.4" cy="18.5" r="1.2" fill="#ffffff" />
-                <circle cx="33.4" cy="18.5" r="1.2" fill="#ffffff" />
+                <g style={glintShiftStyle}>
+                  <circle cx="16.2" cy="18.6" r="1.2" fill="#ffffff" />
+                  <circle cx="33.2" cy="18.6" r="1.2" fill="#ffffff" />
+                </g>
               </g>
-            </>
-          )}
+            )}
+          </g>
 
-          {/* Subtle Cheek Blushes (happy / excited / wink) */}
-          {(mood === 'happy' || mood === 'excited' || mood === 'wink') && (
-            <>
-              <circle cx="10.5" cy="26.5" r="2.4" fill={palette.cheek} />
-              <circle cx="37.5" cy="26.5" r="2.4" fill={palette.cheek} />
-            </>
-          )}
+          {/* Subtle Spherical Parallax on Cheeks & Mouth */}
+          <g style={lowerFaceShiftStyle}>
+            {(mood === 'happy' || mood === 'excited' || mood === 'wink') && (
+              <>
+                <circle cx="10.5" cy="26.5" r="2.4" fill={palette.cheek} />
+                <circle cx="37.5" cy="26.5" r="2.4" fill={palette.cheek} />
+              </>
+            )}
 
-          {/* Mouth Expression */}
-          {mood === 'happy' && (
-            <path d="M18 29.5 Q24 35.5 30 29.5" stroke={palette.ink} strokeWidth="2.8" strokeLinecap="round" />
-          )}
-          {mood === 'excited' && (
-            <path
-              d="M17 28.5 Q24 38 31 28.5 Z"
-              fill={palette.ink}
-              stroke={palette.ink}
-              strokeWidth="1.5"
-              strokeLinejoin="round"
-            />
-          )}
-          {mood === 'wink' && (
-            <path d="M19 30 Q25.5 34.5 31 28.5" stroke={palette.ink} strokeWidth="2.8" strokeLinecap="round" />
-          )}
-          {mood === 'thinking' && (
-            <path d="M20 31.5 Q23 29.5 25.5 31.5 T30 30.5" stroke={palette.ink} strokeWidth="2.5" strokeLinecap="round" />
-          )}
-          {mood === 'curious' && (
-            <ellipse cx="24" cy="31" rx="2.6" ry="3.2" fill={palette.ink} />
-          )}
-          {mood === 'sleepy' && (
-            <path d="M20.5 30.5 Q24 32 27.5 30.5" stroke={palette.ink} strokeWidth="2.4" strokeLinecap="round" />
-          )}
+            {mood === 'happy' && (
+              <path d="M18 29.5 Q24 35.5 30 29.5" stroke={palette.ink} strokeWidth="2.8" strokeLinecap="round" />
+            )}
+            {mood === 'excited' && (
+              <path
+                d="M17 28.5 Q24 38 31 28.5 Z"
+                fill={palette.ink}
+                stroke={palette.ink}
+                strokeWidth="1.5"
+                strokeLinejoin="round"
+              />
+            )}
+            {mood === 'wink' && (
+              <path d="M19 30 Q25.5 34.5 31 28.5" stroke={palette.ink} strokeWidth="2.8" strokeLinecap="round" />
+            )}
+            {mood === 'thinking' && (
+              <path d="M20 31.5 Q23 29.5 25.5 31.5 T30 30.5" stroke={palette.ink} strokeWidth="2.5" strokeLinecap="round" />
+            )}
+            {mood === 'curious' && (
+              <ellipse cx="24" cy="31" rx="2.6" ry="3.2" fill={palette.ink} />
+            )}
+            {mood === 'sleepy' && (
+              <path d="M20.5 30.5 Q24 32 27.5 30.5" stroke={palette.ink} strokeWidth="2.4" strokeLinecap="round" />
+            )}
+          </g>
         </svg>
       </div>
 
@@ -476,18 +558,18 @@ function getDefaultPos(w, h) {
   const vh = typeof h === 'number' ? h : typeof window !== 'undefined' ? window.innerHeight : 800;
   const isMobile = vw < 768;
   return isMobile
-    ? { x: Math.max(12, vw - 66), y: Math.max(76, vh - 142) }
-    : { x: 20, y: Math.max(80, vh - 80) };
+    ? { x: Math.max(12, vw - 76), y: Math.max(76, vh - 152) }
+    : { x: 20, y: Math.max(80, vh - 92) };
 }
 
 function clampPos(x, y, w, h) {
   const vw = typeof w === 'number' ? w : typeof window !== 'undefined' ? window.innerWidth : 1200;
   const vh = typeof h === 'number' ? h : typeof window !== 'undefined' ? window.innerHeight : 800;
   const isMobile = vw < 768;
-  const orbFootprint = isMobile ? 56 : 64;
+  const orbFootprint = isMobile ? 64 : 72;
   const maxX = Math.max(10, vw - orbFootprint - 10);
   const minY = isMobile ? 64 : 16;
-  const maxY = Math.max(minY, vh - (isMobile ? 136 : 76));
+  const maxY = Math.max(minY, vh - (isMobile ? 148 : 88));
   return {
     x: Math.round(Math.min(Math.max(10, x), maxX)),
     y: Math.round(Math.min(Math.max(minY, y), maxY)),
@@ -700,7 +782,7 @@ export default function OdeeBuddy() {
 
   // Smart Responsive Popover Placement so expanded card NEVER clips on any viewport
   const isMobileScreen = viewport.w < 768;
-  const orbFootprint = viewport.w < 640 ? 54 : 58;
+  const orbFootprint = viewport.w < 640 ? 64 : 72;
   const cardWidth = Math.min(Math.max(248, viewport.w - 24), 340);
 
   const safeTop = isMobileScreen ? 64 : 16;

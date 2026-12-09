@@ -568,7 +568,56 @@ export default function Settings() {
         </div>
       </SettingCard>
 
-      {/* ── 3. Desktop Notifications & System Alerts ───────── */}
+      {/* ── 3. Odee Tutorial Buddy (Dedicated Page Link like Themes) ── */}
+      <SettingCard>
+        <div
+          onClick={() => {
+            if (playChime) playChime('pop');
+            navigate('/settings/odee');
+          }}
+          className="flex items-center justify-between gap-3 cursor-pointer select-none group active:scale-[0.99] transition-all p-0.5"
+        >
+          <div className="flex items-center gap-3 sm:gap-3.5 min-w-0">
+            <div className="shrink-0 transition-transform group-hover:scale-105">
+              <OdeeAvatar
+                mood={settings?.odeeRestingMood || 'happy'}
+                size="sm"
+                themeId={settings?.odeeTheme || 'sky-mint'}
+              />
+            </div>
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <h2 className="text-sm sm:text-base font-bold font-display tracking-tight" style={{ color: 'var(--text-primary)' }}>
+                  {currentBuddyName} Tutorial Buddy
+                </h2>
+                <span
+                  className="text-[10px] font-bold px-2 py-0.5 rounded-lg border"
+                  style={{
+                    background: 'var(--bg-surface)',
+                    borderColor: 'var(--border-subtle)',
+                    color: currentBuddyTheme.dotColor,
+                  }}
+                >
+                  {settings?.showOdee === false ? 'Hidden' : currentBuddyTheme.label}
+                </span>
+              </div>
+              <p className="text-[11px] sm:text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>
+                Rename companion, bright light palettes, idle expression &amp; orb controls
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            <span
+              className="w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-md border border-white/60 shadow-xs"
+              style={{ background: currentBuddyTheme.gradient }}
+            />
+            <ChevronRight size={17} className="transition-transform group-hover:translate-x-0.5" style={{ color: 'var(--text-muted)' }} />
+          </div>
+        </div>
+      </SettingCard>
+
+      {/* ── 4. Desktop Notifications & System Alerts ───────── */}
       <SettingCard>
         <SectionHeader
           icon={Bell}
@@ -627,55 +676,6 @@ export default function Settings() {
               />
             </div>
           </SettingRow>
-        </div>
-      </SettingCard>
-
-      {/* ── 4. Odee Tutorial Buddy (Dedicated Page Link like Themes) ── */}
-      <SettingCard>
-        <div
-          onClick={() => {
-            if (playChime) playChime('pop');
-            navigate('/settings/odee');
-          }}
-          className="flex items-center justify-between gap-3 cursor-pointer select-none group active:scale-[0.99] transition-all p-0.5"
-        >
-          <div className="flex items-center gap-3 sm:gap-3.5 min-w-0">
-            <div className="shrink-0 transition-transform group-hover:scale-105">
-              <OdeeAvatar
-                mood={settings?.odeeRestingMood || 'happy'}
-                size="sm"
-                themeId={settings?.odeeTheme || 'sky-mint'}
-              />
-            </div>
-            <div className="min-w-0">
-              <div className="flex items-center gap-2 flex-wrap">
-                <h2 className="text-sm sm:text-base font-bold font-display tracking-tight" style={{ color: 'var(--text-primary)' }}>
-                  {currentBuddyName} Tutorial Buddy
-                </h2>
-                <span
-                  className="text-[10px] font-bold px-2 py-0.5 rounded-lg border"
-                  style={{
-                    background: 'var(--bg-surface)',
-                    borderColor: 'var(--border-subtle)',
-                    color: currentBuddyTheme.dotColor,
-                  }}
-                >
-                  {settings?.showOdee === false ? 'Hidden' : currentBuddyTheme.label}
-                </span>
-              </div>
-              <p className="text-[11px] sm:text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>
-                Rename companion, bright light palettes, idle expression &amp; orb controls
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-            <span
-              className="w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-md border border-white/60 shadow-xs"
-              style={{ background: currentBuddyTheme.gradient }}
-            />
-            <ChevronRight size={17} className="transition-transform group-hover:translate-x-0.5" style={{ color: 'var(--text-muted)' }} />
-          </div>
         </div>
       </SettingCard>
 
