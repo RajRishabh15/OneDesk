@@ -15,6 +15,7 @@ import CalendarPage from './pages/Calendar';
 // import Analytics from './pages/Analytics';
 import Settings from './pages/Settings';
 import Appearance from './pages/Appearance';
+import OdeeSettings from './pages/OdeeSettings';
 import FunZone from './pages/FunZone';
 import BubblePopGame from './pages/BubblePopGame';
 import Landing from './pages/Landing';
@@ -48,6 +49,8 @@ export default function App() {
               <Route path="/settings" element={<Settings />} />
               <Route path="/settings/appearance" element={<Appearance />} />
               <Route path="/appearance" element={<Appearance />} />
+              <Route path="/settings/odee" element={<OdeeSettings />} />
+              <Route path="/odee" element={<OdeeSettings />} />
               <Route path="/fun-zone" element={<FunZone />} />
               <Route path="/fun-zone/bubble-pop" element={<BubblePopGame />} />
             </Route>

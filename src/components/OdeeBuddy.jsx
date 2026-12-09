@@ -680,7 +680,13 @@ export default function OdeeBuddy() {
     hasMovedDrag
       ? 'curious'
       : manualMood ||
-        (tab === 'help' && activePrompt ? activePrompt.mood : open ? currentStep.mood : hovered ? 'excited' : 'happy');
+        (tab === 'help' && activePrompt
+          ? activePrompt.mood
+          : open
+          ? currentStep.mood
+          : hovered
+          ? 'excited'
+          : settings?.odeeRestingMood || 'happy');
 
   function handleToggleOpen() {
     if (justDraggedRef.current) {
@@ -1174,6 +1180,20 @@ export default function OdeeBuddy() {
                   })}
                 </div>
               </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  if (playChime) playChime('pop');
+                  setOpen(false);
+                  navigate('/settings/odee');
+                }}
+                className="w-full btn-glass px-3 py-2 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+                style={{ color: buddyPalette.dotColor }}
+              >
+                <span>Open Full {buddyName} Settings</span>
+                <ArrowRight size={12} />
+              </button>
             </div>
           )}
           </div>
@@ -1200,7 +1220,7 @@ export default function OdeeBuddy() {
           } transition-transform duration-200 active:scale-95 hover:scale-105`}
         >
           <OdeeAvatar mood={computedMood} size="md" active={open || hovered || hasMovedDrag} themeId={buddyThemeId} />
-          {!open && !hasMovedDrag && (
+          {!open && !hasMovedDrag && settings?.odeeShowLabel !== false && (
             <span
               className={`hidden xl:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl border text-[11px] font-bold shadow-lg transition-all opacity-90 group-hover:opacity-100 whitespace-nowrap pointer-events-none absolute top-1/2 -translate-y-1/2 ${
                 preferRightAlign ? 'right-full mr-2' : 'left-full ml-2'

@@ -23,13 +23,12 @@ import {
   MessageSquare,
   MessageSquareHeart,
   ExternalLink,
-  RotateCcw,
 } from 'lucide-react';
 import { useTheme, THEMES } from '../context/ThemeContext';
 import { useAuth } from '../context/AuthContext';
 import { useData } from '../context/DataContext';
 import { useSettings } from '../context/SettingsContext';
-import { OdeeAvatar, ODEE_THEMES, getOdeeTheme } from '../components/OdeeBuddy';
+import { OdeeAvatar, getOdeeTheme } from '../components/OdeeBuddy';
 import Toggle from '../components/Toggle';
 import Modal from '../components/Modal';
 
@@ -201,16 +200,8 @@ export default function Settings() {
   // Latest Updates Modal State
   const [changelogModalOpen, setChangelogModalOpen] = useState(false);
 
-  // Odee Tutorial Buddy Settings States
-  const [odeeNameInput, setOdeeNameInput] = useState(() => settings?.odeeName || 'Odee');
-  const [odeeNameSaved, setOdeeNameSaved] = useState(false);
-  const [odeePreviewMood, setOdeePreviewMood] = useState('happy');
   const currentBuddyName = (settings?.odeeName || '').trim() || 'Odee';
   const currentBuddyTheme = getOdeeTheme(settings?.odeeTheme || 'sky-mint');
-
-  useEffect(() => {
-    setOdeeNameInput(settings?.odeeName || 'Odee');
-  }, [settings?.odeeName]);
 
   const location = useLocation();
 
@@ -639,197 +630,51 @@ export default function Settings() {
         </div>
       </SettingCard>
 
-      {/* ── 4. Odee Tutorial Buddy (Dedicated Customization Card) ── */}
+      {/* ── 4. Odee Tutorial Buddy (Dedicated Page Link like Themes) ── */}
       <SettingCard>
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 mb-4 border-b" style={{ borderColor: 'var(--border-subtle)' }}>
-          <div className="flex items-center gap-3.5 min-w-0">
-            <button
-              type="button"
-              onClick={() => {
-                if (playChime) playChime('pop');
-                const moods = ['happy', 'excited', 'thinking', 'curious', 'wink', 'sleepy'];
-                setOdeePreviewMood((m) => moods[(moods.indexOf(m) + 1) % moods.length]);
-              }}
-              className="cursor-pointer active:scale-90 transition-transform shrink-0"
-              title="Tap preview to cycle expressions"
-            >
+        <div
+          onClick={() => {
+            if (playChime) playChime('pop');
+            navigate('/settings/odee');
+          }}
+          className="flex items-center justify-between gap-3 cursor-pointer select-none group active:scale-[0.99] transition-all p-0.5"
+        >
+          <div className="flex items-center gap-3 sm:gap-3.5 min-w-0">
+            <div className="shrink-0 transition-transform group-hover:scale-105">
               <OdeeAvatar
-                mood={odeePreviewMood}
-                size="lg"
+                mood={settings?.odeeRestingMood || 'happy'}
+                size="sm"
                 themeId={settings?.odeeTheme || 'sky-mint'}
-                active
               />
-            </button>
+            </div>
             <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-sm sm:text-base md:text-lg font-bold font-display tracking-tight truncate" style={{ color: 'var(--text-primary)' }}>
+              <div className="flex items-center gap-2 flex-wrap">
+                <h2 className="text-sm sm:text-base font-bold font-display tracking-tight" style={{ color: 'var(--text-primary)' }}>
                   {currentBuddyName} Tutorial Buddy
                 </h2>
                 <span
-                  className="text-[10px] font-bold px-2 py-0.5 rounded-lg border shrink-0"
+                  className="text-[10px] font-bold px-2 py-0.5 rounded-lg border"
                   style={{
-                    background: `color-mix(in srgb, ${currentBuddyTheme.dotColor} 16%, var(--bg-surface))`,
-                    borderColor: `color-mix(in srgb, ${currentBuddyTheme.dotColor} 40%, transparent)`,
+                    background: 'var(--bg-surface)',
+                    borderColor: 'var(--border-subtle)',
                     color: currentBuddyTheme.dotColor,
                   }}
                 >
-                  {currentBuddyTheme.label}
+                  {settings?.showOdee === false ? 'Hidden' : currentBuddyTheme.label}
                 </span>
               </div>
-              <p className="text-[11px] sm:text-xs mt-0.5 leading-relaxed" style={{ color: 'var(--text-muted)' }}>
-                Movable floating guide with expressive moods. Tap the preview orb to cycle faces!
+              <p className="text-[11px] sm:text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>
+                Rename companion, bright light palettes, idle expression &amp; orb controls
               </p>
             </div>
           </div>
 
-          <div className="flex items-center justify-between sm:justify-end gap-2.5 shrink-0">
-            <span className="text-xs font-semibold sm:hidden" style={{ color: 'var(--text-muted)' }}>
-              Show Floating Buddy
-            </span>
-            <Toggle
-              on={settings?.showOdee !== false}
-              onToggle={() => {
-                if (playChime) playChime('pop');
-                updateSetting('showOdee', settings?.showOdee === false);
-              }}
-              label={`Toggle ${currentBuddyName} tutorial buddy`}
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            <span
+              className="w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-md border border-white/60 shadow-xs"
+              style={{ background: currentBuddyTheme.gradient }}
             />
-          </div>
-        </div>
-
-        <div className="space-y-4">
-          {/* Rename Buddy */}
-          <div
-            className="p-3.5 sm:p-4 rounded-xl sm:rounded-2xl border space-y-2"
-            style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
-          >
-            <div className="flex items-center justify-between gap-2">
-              <label className="text-xs sm:text-sm font-semibold flex items-center gap-2" style={{ color: 'var(--text-primary)' }}>
-                <Pencil size={13} style={{ color: 'var(--accent-color)' }} />
-                <span>Rename Tutorial Buddy</span>
-              </label>
-              {odeeNameSaved && (
-                <span className="text-[11px] font-bold text-emerald-400">✓ Name updated!</span>
-              )}
-            </div>
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                const cleaned = odeeNameInput.trim() || 'Odee';
-                setOdeeNameInput(cleaned);
-                updateSetting('odeeName', cleaned);
-                setOdeePreviewMood('excited');
-                setOdeeNameSaved(true);
-                if (playChime) playChime('success');
-                setTimeout(() => setOdeeNameSaved(false), 2000);
-              }}
-              className="flex flex-wrap sm:flex-nowrap items-center gap-2"
-            >
-              <input
-                type="text"
-                maxLength={18}
-                value={odeeNameInput}
-                onChange={(e) => setOdeeNameInput(e.target.value)}
-                placeholder="Enter a name (e.g., Odee, Nova, Spark)…"
-                className="flex-1 min-w-[160px] rounded-xl px-3.5 py-2 text-xs sm:text-sm font-semibold outline-none border transition-all"
-                style={{
-                  background: 'var(--bg-card-solid)',
-                  borderColor: 'var(--border-card)',
-                  color: 'var(--text-primary)',
-                }}
-              />
-              <div className="flex items-center gap-2 shrink-0">
-                <button
-                  type="submit"
-                  className="btn-glass-primary px-3.5 py-2 rounded-xl text-xs font-bold text-white cursor-pointer whitespace-nowrap"
-                >
-                  <Check size={13} />
-                  <span>Save Name</span>
-                </button>
-                {currentBuddyName !== 'Odee' && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setOdeeNameInput('Odee');
-                      updateSetting('odeeName', 'Odee');
-                      if (playChime) playChime('pop');
-                    }}
-                    className="btn-glass px-3 py-2 rounded-xl text-xs font-semibold cursor-pointer whitespace-nowrap"
-                  >
-                    Default
-                  </button>
-                )}
-              </div>
-            </form>
-          </div>
-
-          {/* Bright Light Color Palettes */}
-          <div className="space-y-2">
-            <div className="flex items-center justify-between gap-2 px-0.5">
-              <span className="text-xs sm:text-sm font-semibold flex items-center gap-2" style={{ color: 'var(--text-primary)' }}>
-                <Sparkles size={13} style={{ color: 'var(--accent-color)' }} />
-                <span>Bright Light Color Themes</span>
-              </span>
-              <span className="text-[10px] font-mono" style={{ color: 'var(--text-muted)' }}>
-                {ODEE_THEMES.length} palettes
-              </span>
-            </div>
-
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-              {ODEE_THEMES.map((pal) => {
-                const active = (settings?.odeeTheme || 'sky-mint') === pal.id;
-                return (
-                  <button
-                    key={pal.id}
-                    type="button"
-                    onClick={() => {
-                      if (playChime) playChime('pop');
-                      updateSetting('odeeTheme', pal.id);
-                      setOdeePreviewMood('excited');
-                    }}
-                    className="flex items-center gap-2.5 p-2.5 rounded-xl border text-left transition-all hover:brightness-110 active:scale-95 cursor-pointer min-w-0"
-                    style={{
-                      background: active ? `color-mix(in srgb, ${pal.dotColor} 15%, var(--bg-surface))` : 'var(--bg-surface)',
-                      borderColor: active ? pal.dotColor : 'var(--border-subtle)',
-                      boxShadow: active ? `0 4px 14px ${pal.glow}` : undefined,
-                    }}
-                  >
-                    <span
-                      className="h-6 w-6 rounded-lg border border-white/80 shrink-0 shadow-xs"
-                      style={{ background: pal.gradient }}
-                    />
-                    <span className="text-xs font-bold truncate" style={{ color: 'var(--text-primary)' }}>
-                      {pal.label}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Quick Buddy Controls */}
-          <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-            <button
-              type="button"
-              onClick={() => {
-                window.dispatchEvent(new CustomEvent('onedesk:reset-odee-pos'));
-              }}
-              className="btn-glass px-3.5 py-2 rounded-xl text-xs font-semibold cursor-pointer whitespace-nowrap"
-            >
-              <RotateCcw size={13} />
-              <span>Reset Position</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                window.dispatchEvent(new CustomEvent('onedesk:open-odee'));
-              }}
-              className="btn-glass-primary px-4 py-2 rounded-xl text-xs font-bold text-white cursor-pointer whitespace-nowrap"
-            >
-              <Sparkles size={13} />
-              <span>Summon {currentBuddyName}</span>
-            </button>
+            <ChevronRight size={17} className="transition-transform group-hover:translate-x-0.5" style={{ color: 'var(--text-muted)' }} />
           </div>
         </div>
       </SettingCard>

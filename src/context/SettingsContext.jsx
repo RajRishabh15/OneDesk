@@ -14,6 +14,8 @@ const DEFAULT_SETTINGS = {
   showOdee: true,
   odeeName: 'Odee',
   odeeTheme: 'sky-mint',
+  odeeShowLabel: true,
+  odeeRestingMood: 'happy',
 };
 
 export function SettingsProvider({ children }) {
