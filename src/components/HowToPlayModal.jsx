@@ -181,7 +181,7 @@ export default function HowToPlayModal({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-30 flex items-center justify-center p-4 bg-black/25 backdrop-blur-md animate-fade-in"
+      className="fixed inset-0 z-30 flex items-center justify-center p-4 overlay-backdrop animate-fade-in"
       onClick={onClose}
     >
       <div

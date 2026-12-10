@@ -71,12 +71,7 @@ export default function Modal({ open, onClose, title, children, wide = false }) 
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-2 sm:p-4 overscroll-contain">
       {/* Fullscreen Backdrop — mounted directly to document.body so it covers 100% of the entire viewport */}
       <div
-        className="fixed inset-0 transition-opacity"
-        style={{
-          background: 'var(--bg-overlay)',
-          backdropFilter: 'blur(24px)',
-          WebkitBackdropFilter: 'blur(24px)',
-        }}
+        className="fixed inset-0 transition-opacity overlay-backdrop"
         onClick={() => onCloseRef.current?.()}
       />
 
@@ -102,9 +97,9 @@ export default function Modal({ open, onClose, title, children, wide = false }) 
             : {
                 background: 'var(--bg-card-solid)',
                 border: '1px solid var(--border-card)',
-                boxShadow: '0 24px 64px rgba(0,0,0,0.38)',
-                backdropFilter: 'blur(40px)',
-                WebkitBackdropFilter: 'blur(40px)',
+                boxShadow: '0 24px 64px rgba(0,0,0,0.34)',
+                backdropFilter: 'blur(16px)',
+                WebkitBackdropFilter: 'blur(16px)',
               }
         }
       >

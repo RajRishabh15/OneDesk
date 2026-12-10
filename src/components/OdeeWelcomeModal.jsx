@@ -301,12 +301,7 @@ export default function OdeeWelcomeModal({
       role="dialog"
       aria-modal="true"
       aria-label={`Meet ${buddyName}`}
-      className="fixed inset-0 z-[1220] flex items-center justify-center p-2.5 sm:p-5 animate-fade-in"
-      style={{
-        background: 'rgba(6, 8, 18, 0.72)',
-        backdropFilter: 'blur(12px)',
-        WebkitBackdropFilter: 'blur(12px)',
-      }}
+      className="fixed inset-0 z-[1220] flex items-center justify-center p-2.5 sm:p-5 overlay-backdrop animate-fade-in"
       onClick={onSkip}
     >
       <div

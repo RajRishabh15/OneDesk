@@ -866,9 +866,23 @@ export default function OdeeBuddy() {
   });
   const orbRef = useRef(null);
   const cardRef = useRef(null);
+  const sheetBackdropRef = useRef(null);
+  const sheetBodyRef = useRef(null);
+  const sheetHandlePillRef = useRef(null);
+  const sheetGestureRef = useRef({
+    down: false,
+    dragging: false,
+    fromBody: false,
+    pointerId: null,
+    startX: 0,
+    startY: 0,
+    lastY: 0,
+    dy: 0,
+    startTime: 0,
+  });
+  const sheetCloseTimerRef = useRef(null);
   const tourNavTargetRef = useRef(null);
   const modeTabsRef = useRef(null);
-  const sheetTouchStartY = useRef(null);
   const [hovered, setHovered] = useState(false);
 
   // AI Assistant Chat State
@@ -908,11 +922,12 @@ export default function OdeeBuddy() {
     };
   }, []);
 
-  // Cleanup greeting timers on unmount only
+  // Cleanup greeting & sheet close timers on unmount only
   useEffect(() => {
     return () => {
       greetingTimersRef.current.forEach((id) => clearTimeout(id));
       greetingTimersRef.current = [];
+      if (sheetCloseTimerRef.current) clearTimeout(sheetCloseTimerRef.current);
     };
   }, []);
 
@@ -1210,6 +1225,165 @@ export default function OdeeBuddy() {
     };
   }, [settings?.showOdee, updateSetting, playChime, dismissGreetingCloud, recordMobileOpenedOnce]);
 
+  const isTutorialCloud = Boolean(open && tab === 'guide' && tutorialActive);
+
+  function closeOdee() {
+    if (sheetCloseTimerRef.current) {
+      clearTimeout(sheetCloseTimerRef.current);
+      sheetCloseTimerRef.current = null;
+    }
+    setOpen(false);
+    setTutorialActive(false);
+  }
+
+  const closeOdeeAnimated = useCallback(
+    (withChime = true) => {
+      if (withChime && playChime) playChime('pop');
+      const cardEl = cardRef.current;
+      const backdropEl = sheetBackdropRef.current;
+      if (!isMobileScreen || isTutorialCloud || !cardEl) {
+        closeOdee();
+        return;
+      }
+      if (sheetCloseTimerRef.current) clearTimeout(sheetCloseTimerRef.current);
+      cardEl.style.animation = 'none';
+      cardEl.style.transition = 'transform 220ms cubic-bezier(0.32, 0.72, 0, 1), opacity 180ms ease';
+      cardEl.style.transform = 'translate3d(0, 106%, 0) scale(0.97)';
+      cardEl.style.opacity = '0';
+      if (backdropEl) {
+        backdropEl.style.transition = 'opacity 200ms ease';
+        backdropEl.style.opacity = '0';
+      }
+      sheetCloseTimerRef.current = setTimeout(() => {
+        sheetCloseTimerRef.current = null;
+        closeOdee();
+      }, 210);
+    },
+    [isMobileScreen, isTutorialCloud, playChime]
+  );
+
+  // Interactive Mobile Sheet Swipe-Down-to-Close Gesture
+  useEffect(() => {
+    if (!open || !isMobileScreen || isTutorialCloud) return;
+    const cardEl = cardRef.current;
+    if (!cardEl) return;
+
+    const resetVisualHandle = () => {
+      const pill = sheetHandlePillRef.current;
+      if (pill) {
+        pill.style.transform = '';
+        pill.style.opacity = '';
+        pill.style.background = 'var(--text-muted)';
+      }
+    };
+
+    const onPointerDown = (e) => {
+      if (e.button !== undefined && e.button !== 0) return;
+      if (e.target.closest?.('input, textarea, select, [contenteditable="true"], [data-slide-scrub="true"], button[data-no-drag="true"]')) {
+        return;
+      }
+      const fromBody = Boolean(sheetBodyRef.current?.contains(e.target));
+      if (fromBody && (sheetBodyRef.current?.scrollTop || 0) > 2) {
+        return;
+      }
+      sheetGestureRef.current = {
+        down: true,
+        dragging: false,
+        fromBody,
+        pointerId: e.pointerId,
+        startX: e.clientX,
+        startY: e.clientY,
+        lastY: e.clientY,
+        dy: 0,
+        startTime: performance.now(),
+      };
+    };
+
+    const onPointerMove = (e) => {
+      const g = sheetGestureRef.current;
+      if (!g.down || e.pointerId !== g.pointerId) return;
+
+      const dx = e.clientX - g.startX;
+      const dy = e.clientY - g.startY;
+      g.lastY = e.clientY;
+      g.dy = dy;
+
+      if (!g.dragging) {
+        if (g.fromBody && (dy < -6 || (sheetBodyRef.current?.scrollTop || 0) > 2)) {
+          g.down = false;
+          return;
+        }
+        if (Math.abs(dx) > 8 && Math.abs(dx) >= Math.abs(dy)) {
+          g.down = false;
+          return;
+        }
+        if (dy < 8 || dy < Math.abs(dx) * 1.15) return;
+        g.dragging = true;
+      }
+
+      cardEl.style.animation = 'none';
+      cardEl.style.transition = 'none';
+      const ty = dy >= 0 ? dy : dy * 0.16;
+      const scale = dy > 0 ? Math.max(0.955, 1 - dy / 3600) : 1;
+      cardEl.style.transform = `translate3d(0, ${ty.toFixed(1)}px, 0) scale(${scale.toFixed(4)})`;
+
+      const backdropEl = sheetBackdropRef.current;
+      if (backdropEl) {
+        backdropEl.style.transition = 'none';
+        backdropEl.style.opacity = String(Math.max(0.1, 1 - Math.max(0, dy) / 360).toFixed(3));
+      }
+
+      const pill = sheetHandlePillRef.current;
+      if (pill) {
+        const pastThreshold = dy >= 64;
+        pill.style.transform = pastThreshold ? 'scaleX(1.3)' : 'scaleX(1.08)';
+        pill.style.opacity = pastThreshold ? '0.9' : '0.55';
+        pill.style.background = pastThreshold ? 'var(--accent-color)' : 'var(--text-muted)';
+      }
+    };
+
+    const finishGesture = () => {
+      const g = sheetGestureRef.current;
+      if (!g.down) return;
+      const wasDragging = g.dragging;
+      const dy = g.dy;
+      const elapsed = Math.max(1, performance.now() - g.startTime);
+      g.down = false;
+      g.dragging = false;
+      g.pointerId = null;
+      resetVisualHandle();
+
+      if (!wasDragging) return;
+
+      const velocity = dy / elapsed;
+      if (dy >= 64 || (dy >= 28 && velocity >= 0.42)) {
+        closeOdeeAnimated(true);
+      } else {
+        cardEl.style.transition = 'transform 320ms cubic-bezier(0.22, 1.16, 0.36, 1)';
+        cardEl.style.transform = 'translate3d(0, 0, 0) scale(1)';
+        const backdropEl = sheetBackdropRef.current;
+        if (backdropEl) {
+          backdropEl.style.transition = 'opacity 220ms ease';
+          backdropEl.style.opacity = '1';
+        }
+      }
+    };
+
+    cardEl.addEventListener('pointerdown', onPointerDown, { passive: true });
+    window.addEventListener('pointermove', onPointerMove, { passive: true });
+    window.addEventListener('pointerup', finishGesture);
+    window.addEventListener('pointercancel', finishGesture);
+
+    return () => {
+      sheetGestureRef.current.down = false;
+      sheetGestureRef.current.dragging = false;
+      cardEl.removeEventListener('pointerdown', onPointerDown);
+      window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('pointerup', finishGesture);
+      window.removeEventListener('pointercancel', finishGesture);
+    };
+  }, [open, isMobileScreen, isTutorialCloud, closeOdeeAnimated]);
+
   if (!visible) return null;
 
   const rawStep = guide.steps[safeStepIdx] || guide.steps[0];
@@ -1244,11 +1418,6 @@ export default function OdeeBuddy() {
           : hovered
           ? 'excited'
           : settings?.odeeRestingMood || 'happy');
-
-  function closeOdee() {
-    setOpen(false);
-    setTutorialActive(false);
-  }
 
   function handleToggleOpen() {
     if (justDraggedRef.current) {
@@ -1290,7 +1459,6 @@ export default function OdeeBuddy() {
   const cardLeftRel = clampedCardX - renderPos.x;
 
   const isLightTheme = isLightThemeMode(theme);
-  const isTutorialCloud = Boolean(open && tab === 'guide' && tutorialActive);
   const effectiveMobileDock = isTutorialCloud ? mobileDock : null;
 
   // On mobile & small screens during active tutorial pointing, dock Odee's face + thought cloud neatly at the
@@ -1583,8 +1751,9 @@ export default function OdeeBuddy() {
         {/* ── Expanded Main Odee Window (Mobile Ergonomic Bottom Sheet / Desktop Floating Popover) ── */}
         {open && !isTutorialCloud && isMobileScreen && (
           <div
-            className="fixed inset-0 z-10 bg-black/40 backdrop-blur-[2px] pointer-events-auto animate-fade-in"
-            onClick={closeOdee}
+            ref={sheetBackdropRef}
+            className="fixed inset-0 z-10 overlay-backdrop pointer-events-auto animate-fade-in"
+            onClick={() => closeOdeeAnimated(true)}
             aria-hidden="true"
           />
         )}
@@ -1634,50 +1803,23 @@ export default function OdeeBuddy() {
             {isMobileScreen && (
               <div
                 className="flex justify-center pb-2 -mt-0.5 shrink-0"
-                onTouchStart={(e) => {
-                  sheetTouchStartY.current = e.touches[0].clientY;
-                }}
-                onTouchEnd={(e) => {
-                  if (sheetTouchStartY.current === null) return;
-                  const diff = e.changedTouches[0].clientY - sheetTouchStartY.current;
-                  sheetTouchStartY.current = null;
-                  if (diff > 55) {
-                    if (playChime) playChime('pop');
-                    closeOdee();
-                  }
-                }}
+                style={{ touchAction: 'none' }}
               >
-                <div className="w-10 h-1 rounded-full opacity-35" style={{ background: 'var(--text-muted)' }} />
+                <div
+                  ref={sheetHandlePillRef}
+                  className="w-10 h-1 rounded-full opacity-35 transition-all duration-150"
+                  style={{ background: 'var(--text-muted)' }}
+                />
               </div>
             )}
 
             {/* Card Header (Draggable on Desktop, Swipe-Down Friendly on Mobile) with Living Odee Face */}
             <div
               onPointerDown={!isMobileScreen ? startDrag : undefined}
-              onTouchStart={
-                isMobileScreen
-                  ? (e) => {
-                      sheetTouchStartY.current = e.touches[0].clientY;
-                    }
-                  : undefined
-              }
-              onTouchEnd={
-                isMobileScreen
-                  ? (e) => {
-                      if (sheetTouchStartY.current === null) return;
-                      const diff = e.changedTouches[0].clientY - sheetTouchStartY.current;
-                      sheetTouchStartY.current = null;
-                      if (diff > 55) {
-                        if (playChime) playChime('pop');
-                        closeOdee();
-                      }
-                    }
-                  : undefined
-              }
               className={`flex items-start justify-between gap-2 pb-2.5 mb-2.5 border-b shrink-0 min-w-0 ${
                 isMobileScreen ? '' : 'cursor-grab active:cursor-grabbing'
               }`}
-              style={{ borderColor: 'var(--border-subtle)', touchAction: isMobileScreen ? 'pan-x' : 'none' }}
+              style={{ borderColor: 'var(--border-subtle)', touchAction: 'none' }}
             >
               <div className="flex items-start gap-2.5 min-w-0 flex-1">
                 <button
@@ -1776,7 +1918,7 @@ export default function OdeeBuddy() {
                 <button
                   type="button"
                   data-no-drag="true"
-                  onClick={closeOdee}
+                  onClick={() => closeOdeeAnimated(true)}
                   className="h-8 w-8 rounded-xl border flex items-center justify-center transition-all hover:brightness-110 active:scale-90 cursor-pointer"
                   style={{
                     background: 'var(--bg-surface)',
@@ -1839,7 +1981,11 @@ export default function OdeeBuddy() {
             </div>
 
             {/* Scrollable Body (Adapts Comfortably to Mobile & Desktop Screens) */}
-            <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar pr-0.5 space-y-3">
+            <div
+              ref={sheetBodyRef}
+              className="flex-1 min-h-0 overflow-y-auto custom-scrollbar pr-0.5 space-y-3"
+              style={isMobileScreen ? { overscrollBehaviorY: 'contain' } : undefined}
+            >
               {/* Tab 1: Guided Page Walkthrough */}
               {tab === 'guide' && (
                 <div className="space-y-3">

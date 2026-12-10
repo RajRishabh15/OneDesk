@@ -1079,8 +1079,7 @@ export function ForgotPasswordModal({
     <div className="fixed inset-0 z-[1170] flex items-center justify-center p-4 overflow-y-auto" role="dialog" aria-modal="true" aria-label="Reset Password">
       {/* Blurred Backdrop */}
       <div
-        className="fixed inset-0 bg-black/60 transition-opacity animate-fade-in"
-        style={{ backdropFilter: 'blur(16px)', WebkitBackdropFilter: 'blur(16px)' }}
+        className="fixed inset-0 overlay-backdrop transition-opacity animate-fade-in"
         onClick={() => { if (!isLoading) onClose(); }}
       />
 

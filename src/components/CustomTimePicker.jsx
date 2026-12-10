@@ -431,7 +431,7 @@ export default function CustomTimePicker({
         createPortal(
           coords.isMobile ? (
             <div
-              className="fixed inset-0 z-[90] flex items-center justify-center p-4 bg-black/55 backdrop-blur-xs"
+              className="fixed inset-0 z-[90] flex items-center justify-center p-4 overlay-backdrop"
               onClick={(e) => {
                 e.stopPropagation();
                 setOpen(false);

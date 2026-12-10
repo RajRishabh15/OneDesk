@@ -1740,7 +1740,7 @@ export default function TopNavPill() {
       >
         {/* Subtle Backdrop with buttery fade */}
         <div
-          className="fixed inset-0 bg-black/60 sheet-backdrop-smooth"
+          className="fixed inset-0 overlay-backdrop sheet-backdrop-smooth"
           onMouseDown={(e) => {
             e.preventDefault();
             e.stopPropagation();
