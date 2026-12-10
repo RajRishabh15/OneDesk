@@ -32,21 +32,38 @@ function findWorkspaceTheme(q) {
     daylight: 'light',
     white: 'light',
     'sky mint': 'sky-mint',
+    'sky mint dark': 'sky-mint-dark',
+    'dark sky mint': 'sky-mint-dark',
     skymint: 'sky-mint',
     'peach bloom': 'peach-bloom',
+    'peach bloom dark': 'peach-bloom-dark',
+    'dark peach bloom': 'peach-bloom-dark',
+    'peach dark': 'peach-bloom-dark',
     peach: 'peach-bloom',
     'cotton candy': 'cotton-candy',
+    'cotton candy dark': 'cotton-candy-dark',
+    'dark cotton candy': 'cotton-candy-dark',
     candy: 'cotton-candy',
     'sunny citrus': 'sunny-citrus',
+    'sunny citrus dark': 'sunny-citrus-dark',
+    'dark sunny citrus': 'sunny-citrus-dark',
+    'citrus dark': 'sunny-citrus-dark',
     citrus: 'sunny-citrus',
     yellow: 'sunny-citrus',
     lemon: 'sunny-citrus',
     'matcha frost': 'matcha-frost',
+    'matcha frost dark': 'matcha-frost-dark',
+    'dark matcha frost': 'matcha-frost-dark',
+    'matcha dark': 'matcha-frost-dark',
     matcha: 'matcha-frost',
     mint: 'matcha-frost',
     'pearl rose': 'pearl-rose',
+    'pearl rose dark': 'pearl-rose-dark',
+    'dark pearl rose': 'pearl-rose-dark',
     pearl: 'pearl-rose',
     'aurora ice': 'aurora-ice',
+    'aurora ice dark': 'aurora-ice-dark',
+    'dark aurora ice': 'aurora-ice-dark',
     ice: 'aurora-ice',
     'notebook light': 'notebook-light',
     notebook: 'notebook-light',
@@ -174,7 +191,7 @@ export async function executeOdeeCommand(rawInput, ctx) {
   // 4. Change Workspace Theme ("change theme to ocean", "switch to notebook light", "dark mode", "set theme amber")
   if (
     /\b(theme|mode|appearance|palette|background)\b/.test(q) ||
-    /^(switch|change|set|make|use|apply)\s+(it\s+)?(to\s+)?(dark|light|midnight|daylight|sky\s*mint|peach\s*bloom|cotton\s*candy|sunny\s*citrus|matcha\s*frost|pearl\s*rose|aurora\s*ice|aurora|ocean|rose|rosé|amber|ember|peacock|lavender|babypink|baby pink|notebook(\s+light)?)/i.test(q)
+    /^(switch|change|set|make|use|apply)\s+(it\s+)?(to\s+)?(dark|light|midnight|daylight|(sky\s*mint|peach\s*bloom|cotton\s*candy|sunny\s*citrus|matcha\s*frost|pearl\s*rose|aurora\s*ice)(\s+dark)?|aurora|ocean|rose|rosé|amber|ember|peacock|lavender|babypink|baby pink|notebook(\s+light)?)/i.test(q)
   ) {
     const targetTheme = findWorkspaceTheme(q);
     if (targetTheme) {

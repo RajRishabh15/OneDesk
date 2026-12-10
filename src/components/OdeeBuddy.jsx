@@ -394,7 +394,7 @@ function getWorkspaceQuickPrompts(isMobile) {
       id: 'themes',
       label: 'Colors & Notebook look',
       mood: 'excited',
-      reply: 'Try Notebook Light or Dark for lined paper style, or pick from all 18 color themes!',
+      reply: 'Try Notebook Light or Dark for lined paper style, or pick from all 25 color themes!',
       actionLabel: 'Browse Themes',
       actionPath: '/settings/appearance',
     },

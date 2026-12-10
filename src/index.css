@@ -219,6 +219,147 @@
   --fiber-opacity:   0.38;
 }
 
+/* ── Matching Dark Counterparts for Bright Themes ────────── */
+.theme-sky-mint-dark {
+  color-scheme:      dark;
+  --bg-page:         #04111c;
+  --bg-overlay:      rgba(4,17,28,0.78);
+  --bg-card:         rgba(8, 28, 44, 0.94);
+  --bg-card-solid:   #061826;
+  --bg-card-hover:   rgba(11, 36, 56, 0.98);
+  --bg-surface:      rgba(56,189,248,0.07);
+  --border-card:     rgba(56,189,248,0.22);
+  --border-subtle:   rgba(56,189,248,0.09);
+  --text-primary:    #e0f2fe;
+  --text-muted:      rgba(224,242,254,0.52);
+  --glow-line:       #07253a;
+  --glow-color:      #0ea5e9;
+  --accent-gradient: linear-gradient(135deg, #0ea5e9, #10b981);
+  --accent-color:    #38bdf8;
+  --accent-glow:     rgba(56,189,248,0.38);
+  --fiber-opacity:   1;
+}
+
+.theme-peach-bloom-dark {
+  color-scheme:      dark;
+  --bg-page:         #180b0b;
+  --bg-overlay:      rgba(24,11,11,0.78);
+  --bg-card:         rgba(38, 16, 18, 0.94);
+  --bg-card-solid:   #220e10;
+  --bg-card-hover:   rgba(48, 20, 22, 0.98);
+  --bg-surface:      rgba(251,146,60,0.07);
+  --border-card:     rgba(251,113,133,0.22);
+  --border-subtle:   rgba(251,113,133,0.09);
+  --text-primary:    #ffedd5;
+  --text-muted:      rgba(255,237,213,0.52);
+  --glow-line:       #381612;
+  --glow-color:      #f97316;
+  --accent-gradient: linear-gradient(135deg, #fb923c, #fb7185);
+  --accent-color:    #fb923c;
+  --accent-glow:     rgba(251,146,60,0.38);
+  --fiber-opacity:   1;
+}
+
+.theme-cotton-candy-dark {
+  color-scheme:      dark;
+  --bg-page:         #12091c;
+  --bg-overlay:      rgba(18,9,28,0.78);
+  --bg-card:         rgba(30, 14, 46, 0.94);
+  --bg-card-solid:   #190b28;
+  --bg-card-hover:   rgba(39, 18, 59, 0.98);
+  --bg-surface:      rgba(232,121,249,0.07);
+  --border-card:     rgba(232,121,249,0.22);
+  --border-subtle:   rgba(232,121,249,0.09);
+  --text-primary:    #fae8ff;
+  --text-muted:      rgba(250,232,255,0.52);
+  --glow-line:       #2c1045;
+  --glow-color:      #c026d3;
+  --accent-gradient: linear-gradient(135deg, #e879f9, #60a5fa);
+  --accent-color:    #e879f9;
+  --accent-glow:     rgba(232,121,249,0.38);
+  --fiber-opacity:   1;
+}
+
+.theme-sunny-citrus-dark {
+  color-scheme:      dark;
+  --bg-page:         #140f02;
+  --bg-overlay:      rgba(20,15,2,0.78);
+  --bg-card:         rgba(34, 24, 5, 0.94);
+  --bg-card-solid:   #1c1403;
+  --bg-card-hover:   rgba(44, 31, 7, 0.98);
+  --bg-surface:      rgba(250,204,21,0.07);
+  --border-card:     rgba(250,204,21,0.22);
+  --border-subtle:   rgba(250,204,21,0.09);
+  --text-primary:    #fef9c3;
+  --text-muted:      rgba(254,249,195,0.52);
+  --glow-line:       #362605;
+  --glow-color:      #eab308;
+  --accent-gradient: linear-gradient(135deg, #facc15, #fb923c);
+  --accent-color:    #facc15;
+  --accent-glow:     rgba(250,204,21,0.36);
+  --fiber-opacity:   1;
+}
+
+.theme-matcha-frost-dark {
+  color-scheme:      dark;
+  --bg-page:         #03140e;
+  --bg-overlay:      rgba(3,20,14,0.78);
+  --bg-card:         rgba(6, 33, 24, 0.94);
+  --bg-card-solid:   #041a13;
+  --bg-card-hover:   rgba(9, 43, 32, 0.98);
+  --bg-surface:      rgba(110,231,183,0.07);
+  --border-card:     rgba(52,211,153,0.22);
+  --border-subtle:   rgba(52,211,153,0.09);
+  --text-primary:    #dcfce7;
+  --text-muted:      rgba(220,252,231,0.52);
+  --glow-line:       #063022;
+  --glow-color:      #10b981;
+  --accent-gradient: linear-gradient(135deg, #34d399, #2dd4bf);
+  --accent-color:    #6ee7b7;
+  --accent-glow:     rgba(52,211,153,0.38);
+  --fiber-opacity:   1;
+}
+
+.theme-pearl-rose-dark {
+  color-scheme:      dark;
+  --bg-page:         #170610;
+  --bg-overlay:      rgba(23,6,16,0.78);
+  --bg-card:         rgba(38, 10, 26, 0.94);
+  --bg-card-solid:   #200816;
+  --bg-card-hover:   rgba(49, 13, 34, 0.98);
+  --bg-surface:      rgba(249,168,212,0.07);
+  --border-card:     rgba(244,114,182,0.22);
+  --border-subtle:   rgba(244,114,182,0.09);
+  --text-primary:    #ffe4e6;
+  --text-muted:      rgba(255,228,230,0.52);
+  --glow-line:       #3d0c28;
+  --glow-color:      #ec4899;
+  --accent-gradient: linear-gradient(135deg, #f472b6, #f43f5e);
+  --accent-color:    #f9a8d4;
+  --accent-glow:     rgba(244,114,182,0.38);
+  --fiber-opacity:   1;
+}
+
+.theme-aurora-ice-dark {
+  color-scheme:      dark;
+  --bg-page:         #04101a;
+  --bg-overlay:      rgba(4,16,26,0.78);
+  --bg-card:         rgba(9, 26, 42, 0.94);
+  --bg-card-solid:   #061522;
+  --bg-card-hover:   rgba(12, 35, 56, 0.98);
+  --bg-surface:      rgba(103,232,249,0.07);
+  --border-card:     rgba(34,211,238,0.22);
+  --border-subtle:   rgba(34,211,238,0.09);
+  --text-primary:    #cffafe;
+  --text-muted:      rgba(207,250,254,0.52);
+  --glow-line:       #08243c;
+  --glow-color:      #06b6d4;
+  --accent-gradient: linear-gradient(135deg, #22d3ee, #818cf8);
+  --accent-color:    #67e8f9;
+  --accent-glow:     rgba(34,211,238,0.38);
+  --fiber-opacity:   1;
+}
+
 /* ── Aurora (emerald green) ────────────────────────────── */
 .theme-aurora {
   color-scheme:      dark;
