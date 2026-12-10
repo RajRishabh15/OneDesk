@@ -74,6 +74,7 @@ export default function OdeePointerOverlay({
   palette,
   orbRef,
   cardRef,
+  onMobileDockChange,
 }) {
   const rawUid = useId().replace(/:/g, '');
   const gradId = `odee-ptr-grad-${rawUid}`;
@@ -87,7 +88,10 @@ export default function OdeePointerOverlay({
   const startDotRef = useRef(null);
   const travelDotRef = useRef(null);
   const ringRef = useRef(null);
-  const badgeRef = useRef(null);
+  const outerHaloRef = useRef(null);
+  const shimmerBoxRef = useRef(null);
+  const bracketsRef = useRef(null);
+  const impactRingRef = useRef(null);
 
   const stateRef = useRef({
     active: false,
@@ -110,25 +114,42 @@ export default function OdeePointerOverlay({
     bh: 0,
     br: 16,
     opacity: 0,
+    lastDock: null,
   });
 
   stateRef.current.active = Boolean(active);
   stateRef.current.targetSelector = targetSelector || '';
   stateRef.current.stepKey = stepKey || '';
+  const dockCbRef = useRef(onMobileDockChange);
+  dockCbRef.current = onMobileDockChange;
 
-  // Gently scroll off-screen target elements into view when changing guide steps
+  function emitDock(nextDock) {
+    if (stateRef.current.lastDock !== nextDock) {
+      stateRef.current.lastDock = nextDock;
+      dockCbRef.current?.(nextDock);
+    }
+  }
+
+  // Gently scroll off-screen target elements into view using mobile header/dock safe bands
   useEffect(() => {
-    if (!active || !targetSelector) return;
+    if (!active || !targetSelector) {
+      emitDock(null);
+      return;
+    }
     const timer = setTimeout(() => {
       const el = findVisibleTarget(targetSelector);
       if (!el) return;
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const isTablet = vw < 768;
       const r = el.getBoundingClientRect();
-      const safeTop = 72;
-      const safeBottom = window.innerHeight - 92;
+      const safeTop = isTablet ? 72 : 24;
+      const safeBottom = isTablet ? vh - 96 : vh - 24;
       if (r.top < safeTop || r.bottom > safeBottom) {
-        el.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'nearest' });
+        const blockMode = r.height > vh * 0.52 ? 'start' : 'center';
+        el.scrollIntoView({ behavior: 'smooth', block: blockMode, inline: 'nearest' });
       }
-    }, 60);
+    }, 70);
     return () => clearTimeout(timer);
   }, [active, targetSelector, stepKey]);
 
@@ -148,16 +169,65 @@ export default function OdeePointerOverlay({
       const hasGeometry = Boolean(el && (orbEl || cardEl));
 
       if (hasGeometry) {
+        const vw = window.innerWidth;
+        const vh = window.innerHeight;
+        const isSmall = vw < 640;
+        const isTablet = vw < 768;
+
         const tRect = el.getBoundingClientRect();
         const oRect = orbEl ? orbEl.getBoundingClientRect() : null;
         const cRect = cardEl ? cardEl.getBoundingClientRect() : null;
 
-        const tx = tRect.left + tRect.width / 2;
-        const ty = tRect.top + tRect.height / 2;
+        // Check if target is currently scrolled completely off-screen
+        const targetOffscreen =
+          tRect.bottom < 12 || tRect.top > vh - 12 || tRect.right < 8 || tRect.left > vw - 8;
 
-        // Pick whichever source perimeter (Odee card edge vs Odee orb edge) is cleanest & closest
+        // On mobile/small screens, tell Odee card whether to dock opposite the target ('top' vs 'bottom')
+        if (isTablet && !targetOffscreen) {
+          const safeTopBand = 64;
+          const safeBotBand = vh - 88;
+          const spaceAboveT = Math.max(0, tRect.top - safeTopBand);
+          const spaceBelowT = Math.max(0, safeBotBand - tRect.bottom);
+          // Slight hysteresis so card doesn't jitter while scrolling
+          const curDock = stateRef.current.lastDock;
+          if (curDock === 'top' && spaceBelowT > spaceAboveT + 42) {
+            emitDock('bottom');
+          } else if (curDock === 'bottom' && spaceAboveT > spaceBelowT + 42) {
+            emitDock('top');
+          } else if (!curDock) {
+            emitDock(spaceBelowT >= spaceAboveT ? 'bottom' : 'top');
+          }
+        } else {
+          emitDock(null);
+        }
+
+        // Clamp highlight box inside visible screen bounds so full-width mobile elements never clip
+        const boxPad = isSmall ? 4 : 6;
+        const hMargin = isSmall ? 6 : 8;
+        const vTopMargin = isTablet ? 58 : 6;
+        const vBotMargin = vh - 6;
+
+        const rawBx = tRect.left - boxPad;
+        const rawBy = tRect.top - boxPad;
+        const rawBx2 = tRect.right + boxPad;
+        const rawBy2 = tRect.bottom + boxPad;
+
+        const bx = Math.max(hMargin, Math.min(rawBx, vw - hMargin - 20));
+        const by = Math.max(vTopMargin, Math.min(rawBy, vBotMargin - 20));
+        const bx2 = Math.max(bx + 20, Math.min(rawBx2, vw - hMargin));
+        const by2 = Math.max(by + 20, Math.min(rawBy2, vBotMargin));
+        const bw = bx2 - bx;
+        const bh = by2 - by;
+
+        const visBoxRect = { left: bx, top: by, right: bx2, bottom: by2, width: bw, height: bh };
+        const tx = bx + bw / 2;
+        const ty = by + bh / 2;
+
+        // On mobile tutorial mode, always shoot arrow straight out from Odee card edge toward visible box
         let srcPt = null;
-        if (oRect && cRect) {
+        if (isTablet && cRect) {
+          srcPt = pointOnRectBoundary(cRect, tx, ty, 3);
+        } else if (oRect && cRect) {
           const oEdge = pointOnRectBoundary(oRect, tx, ty, 5);
           const cEdge = pointOnRectBoundary(cRect, tx, ty, 4);
           const oDist = Math.hypot(tx - oEdge.x, ty - oEdge.y);
@@ -169,7 +239,7 @@ export default function OdeePointerOverlay({
           srcPt = pointOnRectBoundary(cRect, tx, ty, 4);
         }
 
-        const dstPt = pointOnRectBoundary(tRect, srcPt.x, srcPt.y, 10);
+        const dstPt = pointOnRectBoundary(visBoxRect, srcPt.x, srcPt.y, isSmall ? 3 : 4);
         const sx = srcPt.x;
         const sy = srcPt.y;
         const ex = dstPt.x;
@@ -179,7 +249,7 @@ export default function OdeePointerOverlay({
         const dy = ey - sy;
         const dist = Math.max(1, Math.hypot(dx, dy));
 
-        // Compute organic curve bowing cleanly away from Odee card center
+        // Compute viewport-contained organic Bezier curve bowing safely inside narrow screens
         const mx = (sx + ex) / 2;
         const my = (sy + ey) / 2;
         const refRect = cRect || oRect;
@@ -187,22 +257,33 @@ export default function OdeePointerOverlay({
         const refCy = refRect.top + refRect.height / 2;
         const px = -dy / dist;
         const py = dx / dist;
-        const dot = px * (mx - refCx) + py * (my - refCy);
-        const sign = dot >= 0 ? 1 : -1;
-        const bend = Math.min(86, Math.max(20, dist * 0.22));
-        const cx = mx + sign * px * bend;
-        const cy = my + sign * py * bend;
+        const maxBend = isSmall ? 32 : isTablet ? 44 : 76;
+        const bend = Math.min(maxBend, Math.max(10, dist * (isSmall ? 0.14 : 0.21)));
+
+        const c1x = mx + px * bend;
+        const c1y = my + py * bend;
+        const c2x = mx - px * bend;
+        const c2y = my - py * bend;
+        const c1InBounds =
+          Math.min(c1x - 14, vw - 14 - c1x, c1y - 14, vh - 14 - c1y);
+        const c2InBounds =
+          Math.min(c2x - 14, vw - 14 - c2x, c2y - 14, vh - 14 - c2y);
+
+        let sign;
+        if (Math.min(c1InBounds, c2InBounds) < 0 && Math.abs(c1InBounds - c2InBounds) > 8) {
+          sign = c1InBounds >= c2InBounds ? 1 : -1;
+        } else {
+          const dot = px * (mx - refCx) + py * (my - refCy);
+          sign = dot >= 0 ? 1 : -1;
+        }
+
+        const cx = Math.max(14, Math.min(vw - 14, mx + sign * px * bend));
+        const cy = Math.max(14, Math.min(vh - 14, my + sign * py * bend));
 
         // Read border radius subtly to match target shape
         const compStyle = window.getComputedStyle(el);
         const parsedRad = parseFloat(compStyle.borderRadius || '16');
-        const targetR = Number.isFinite(parsedRad) ? Math.min(28, Math.max(10, parsedRad + 4)) : 16;
-
-        const boxPad = 5;
-        const bx = tRect.left - boxPad;
-        const by = tRect.top - boxPad;
-        const bw = tRect.width + boxPad * 2;
-        const bh = tRect.height + boxPad * 2;
+        const targetR = Number.isFinite(parsedRad) ? Math.min(isSmall ? 22 : 28, Math.max(8, parsedRad + 4)) : 16;
 
         // Restart draw extension whenever newly shown or switching step
         if (!st.wasVisible) {
@@ -239,10 +320,11 @@ export default function OdeePointerOverlay({
           st.br += (targetR - st.br) * lerpAlpha;
         }
 
-        // Fade out gently if anchor is practically overlapping target
-        const desiredOpacity = dist > 26 ? 1 : 0;
+        // Fade out gently if anchor is overlapping target or target scrolled off-screen
+        const desiredOpacity = !targetOffscreen && dist > 18 ? 1 : 0;
         st.opacity += (desiredOpacity - st.opacity) * (1 - Math.exp(-14 * dt));
       } else {
+        emitDock(null);
         st.opacity += (0 - st.opacity) * (1 - Math.exp(-16 * dt));
         if (st.opacity < 0.015) {
           st.opacity = 0;
@@ -311,19 +393,73 @@ export default function OdeePointerOverlay({
           }
         }
 
-        // Target highlight ring + floating corner pointer dot
+        // Target highlight box layers (thin outline + soft halo + shimmer trace + rounded corner brackets)
+        const bx = st.bx;
+        const by = st.by;
+        const bw = Math.max(8, st.bw);
+        const bh = Math.max(8, st.bh);
+        const br = Math.min(st.br, bw / 2, bh / 2);
+
         if (ringRef.current) {
-          ringRef.current.setAttribute('x', st.bx.toFixed(1));
-          ringRef.current.setAttribute('y', st.by.toFixed(1));
-          ringRef.current.setAttribute('width', Math.max(8, st.bw).toFixed(1));
-          ringRef.current.setAttribute('height', Math.max(8, st.bh).toFixed(1));
-          ringRef.current.setAttribute('rx', st.br.toFixed(1));
-          ringRef.current.setAttribute('ry', st.br.toFixed(1));
+          ringRef.current.setAttribute('x', bx.toFixed(1));
+          ringRef.current.setAttribute('y', by.toFixed(1));
+          ringRef.current.setAttribute('width', bw.toFixed(1));
+          ringRef.current.setAttribute('height', bh.toFixed(1));
+          ringRef.current.setAttribute('rx', br.toFixed(1));
+          ringRef.current.setAttribute('ry', br.toFixed(1));
         }
 
-        if (badgeRef.current) {
-          badgeRef.current.setAttribute('cx', (st.bx + st.bw).toFixed(1));
-          badgeRef.current.setAttribute('cy', st.by.toFixed(1));
+        if (outerHaloRef.current) {
+          const haloExpand = 2.5;
+          outerHaloRef.current.setAttribute('x', (bx - haloExpand).toFixed(1));
+          outerHaloRef.current.setAttribute('y', (by - haloExpand).toFixed(1));
+          outerHaloRef.current.setAttribute('width', (bw + haloExpand * 2).toFixed(1));
+          outerHaloRef.current.setAttribute('height', (bh + haloExpand * 2).toFixed(1));
+          outerHaloRef.current.setAttribute('rx', (br + haloExpand).toFixed(1));
+          outerHaloRef.current.setAttribute('ry', (br + haloExpand).toFixed(1));
+        }
+
+        if (shimmerBoxRef.current) {
+          const perim = Math.max(40, 2 * (bw + bh) - 8 * br + 2 * Math.PI * br);
+          const seg = Math.min(48, Math.max(20, perim * 0.14));
+          shimmerBoxRef.current.setAttribute('x', bx.toFixed(1));
+          shimmerBoxRef.current.setAttribute('y', by.toFixed(1));
+          shimmerBoxRef.current.setAttribute('width', bw.toFixed(1));
+          shimmerBoxRef.current.setAttribute('height', bh.toFixed(1));
+          shimmerBoxRef.current.setAttribute('rx', br.toFixed(1));
+          shimmerBoxRef.current.setAttribute('ry', br.toFixed(1));
+          shimmerBoxRef.current.style.strokeDasharray = `${seg.toFixed(1)} ${Math.max(10, perim - seg).toFixed(1)}`;
+          shimmerBoxRef.current.style.strokeDashoffset = `${(-(now * 0.085) % perim).toFixed(1)}`;
+        }
+
+        if (bracketsRef.current) {
+          const isSmallScreen = window.innerWidth < 640;
+          const cr = Math.min(br, bw / 4, bh / 4);
+          const leg = Math.min(isSmallScreen ? 8 : 11, Math.max(4, Math.min(bw, bh) * 0.14));
+          const x1 = bx;
+          const y1 = by;
+          const x2 = bx + bw;
+          const y2 = by + bh;
+          const bracketsPath = [
+            `M ${x1.toFixed(1)} ${(y1 + cr + leg).toFixed(1)} L ${x1.toFixed(1)} ${(y1 + cr).toFixed(1)} Q ${x1.toFixed(1)} ${y1.toFixed(1)} ${(x1 + cr).toFixed(1)} ${y1.toFixed(1)} L ${(x1 + cr + leg).toFixed(1)} ${y1.toFixed(1)}`,
+            `M ${(x2 - cr - leg).toFixed(1)} ${y1.toFixed(1)} L ${(x2 - cr).toFixed(1)} ${y1.toFixed(1)} Q ${x2.toFixed(1)} ${y1.toFixed(1)} ${x2.toFixed(1)} ${(y1 + cr).toFixed(1)} L ${x2.toFixed(1)} ${(y1 + cr + leg).toFixed(1)}`,
+            `M ${x2.toFixed(1)} ${(y2 - cr - leg).toFixed(1)} L ${x2.toFixed(1)} ${(y2 - cr).toFixed(1)} Q ${x2.toFixed(1)} ${y2.toFixed(1)} ${(x2 - cr).toFixed(1)} ${y2.toFixed(1)} L ${(x2 - cr - leg).toFixed(1)} ${y2.toFixed(1)}`,
+            `M ${(x1 + cr + leg).toFixed(1)} ${y2.toFixed(1)} L ${(x1 + cr).toFixed(1)} ${y2.toFixed(1)} Q ${x1.toFixed(1)} ${y2.toFixed(1)} ${x1.toFixed(1)} ${(y2 - cr).toFixed(1)} L ${x1.toFixed(1)} ${(y2 - cr - leg).toFixed(1)}`,
+          ].join(' ');
+          bracketsRef.current.setAttribute('d', bracketsPath);
+        }
+
+        // Gentle contact ripple right where arrowhead meets the highlight box
+        if (impactRingRef.current) {
+          if (drawT > 0.92) {
+            const pT = ((now - st.drawStartTs) % 1500) / 1500;
+            impactRingRef.current.setAttribute('cx', st.ex.toFixed(1));
+            impactRingRef.current.setAttribute('cy', st.ey.toFixed(1));
+            impactRingRef.current.setAttribute('r', (2.5 + pT * 7.5).toFixed(1));
+            impactRingRef.current.style.opacity = ((1 - pT) * 0.52).toFixed(2);
+          } else {
+            impactRingRef.current.style.opacity = '0';
+          }
         }
       }
 
@@ -351,7 +487,7 @@ export default function OdeePointerOverlay({
           <stop offset="100%" stopColor={mainColor} />
         </linearGradient>
         <filter id={glowId} x="-35%" y="-35%" width="170%" height="170%">
-          <feGaussianBlur stdDeviation="3.5" result="blur" />
+          <feGaussianBlur stdDeviation="2" result="blur" />
           <feMerge>
             <feMergeNode in="blur" />
             <feMergeNode in="SourceGraphic" />
@@ -359,90 +495,121 @@ export default function OdeePointerOverlay({
         </filter>
       </defs>
 
-      {/* Breathing Spotlight Highlight Ring Around Target Element */}
+      {/* Soft Outer Halo Framing Target Box */}
+      <rect
+        ref={outerHaloRef}
+        fill="none"
+        stroke={mainColor}
+        strokeWidth="4"
+        strokeOpacity="0.12"
+      />
+
+      {/* Thin Crisp Spotlight Highlight Box Around Target Element */}
       <rect
         ref={ringRef}
         fill={mainColor}
-        fillOpacity="0.06"
+        fillOpacity="0.045"
         stroke={mainColor}
-        strokeWidth="2.2"
-        strokeOpacity="0.88"
-        filter={`url(#${glowId})`}
+        strokeWidth="1.25"
+        strokeOpacity="0.78"
         className="animate-odee-ring"
       />
 
-      {/* Ambient Soft Halo Behind Curved Arrow */}
+      {/* Sleek Orbiting Light Shimmer Trace Along Highlight Perimeter */}
+      <rect
+        ref={shimmerBoxRef}
+        fill="none"
+        stroke="#ffffff"
+        strokeWidth="1.5"
+        strokeOpacity="0.58"
+        strokeLinecap="round"
+        filter={`url(#${glowId})`}
+      />
+
+      {/* Sharp Rounded Corner Focus Brackets */}
+      <path
+        ref={bracketsRef}
+        fill="none"
+        stroke={mainColor}
+        strokeWidth="2.1"
+        strokeOpacity="0.95"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        filter={`url(#${glowId})`}
+      />
+
+      {/* Ambient Soft Halo Behind Slim Curved Arrow */}
       <path
         ref={glowPathRef}
         fill="none"
         stroke={mainColor}
-        strokeWidth="10"
-        strokeOpacity="0.22"
+        strokeWidth="4.5"
+        strokeOpacity="0.14"
         strokeLinecap="round"
       />
 
-      {/* Main Crisp Odee-Colored Curved Shaft */}
+      {/* Main Thin Odee-Colored Curved Shaft */}
       <path
         ref={pathRef}
         fill="none"
         stroke={`url(#${gradId})`}
-        strokeWidth="3.2"
+        strokeWidth="1.75"
         strokeLinecap="round"
         filter={`url(#${glowId})`}
       />
 
-      {/* Flowing Dashed Light Stream Moving Toward Target */}
+      {/* Fine Flowing Light Dash Moving Toward Target */}
       <path
         ref={flowPathRef}
         fill="none"
         stroke="#ffffff"
-        strokeOpacity="0.65"
-        strokeWidth="2"
+        strokeOpacity="0.6"
+        strokeWidth="1.15"
         strokeLinecap="round"
-        strokeDasharray="6 22"
+        strokeDasharray="4 18"
       />
 
       {/* Origin Anchor Dot at Odee */}
       <circle
         ref={startDotRef}
-        r="4.5"
+        r="2.6"
         fill={startColor}
         stroke={mainColor}
-        strokeWidth="1.5"
+        strokeWidth="1.2"
       />
 
-      {/* Luminous Droplet Gliding From Odee to Target */}
+      {/* Slender Luminous Droplet Gliding From Odee to Target */}
       <circle
         ref={travelDotRef}
-        r="4.2"
+        r="2.4"
         fill="#ffffff"
         stroke={mainColor}
-        strokeWidth="2"
+        strokeWidth="1.4"
         filter={`url(#${glowId})`}
         style={{ opacity: 0 }}
       />
 
-      {/* Crisp Rounded Arrowhead Aligned Dynamically to Curve Tangent */}
+      {/* Gentle Contact Ripple at Target Touch Point */}
+      <circle
+        ref={impactRingRef}
+        r="3"
+        fill="none"
+        stroke={mainColor}
+        strokeWidth="1.2"
+        style={{ opacity: 0 }}
+      />
+
+      {/* Slender Tapered Arrowhead Aligned Dynamically to Curve Tangent */}
       <g ref={headRef} filter={`url(#${glowId})`}>
         <path
-          d="M -11 -6.5 L 1.5 0 L -11 6.5 L -8.2 0 Z"
+          d="M -8.5 -3.6 L 1 0 L -8.5 3.6 L -6 0 Z"
           fill={mainColor}
           stroke="#ffffff"
-          strokeOpacity="0.7"
-          strokeWidth="1.1"
+          strokeOpacity="0.72"
+          strokeWidth="0.75"
           strokeLinejoin="round"
         />
       </g>
-
-      {/* Subtle Corner Pulse Dot on Highlighted Target */}
-      <circle
-        ref={badgeRef}
-        r="3.5"
-        fill={mainColor}
-        stroke="#ffffff"
-        strokeWidth="1.4"
-        style={{ opacity: 0.9 }}
-      />
     </svg>,
     document.body
   );

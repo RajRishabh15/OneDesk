@@ -1407,6 +1407,7 @@ export default function TopNavPill() {
                 {/* Mobile Search Trigger Button */}
                 <button
                   type="button"
+                  data-odee-target="nav-search-mobile"
                   onClick={() => {
                     if (playChime) playChime('pop');
                     setSearchOpen(true);
@@ -1721,7 +1722,6 @@ export default function TopNavPill() {
           {/* 3. More (Quick Sheet Trigger — Resting Pill) */}
           <button
             type="button"
-            data-odee-target="nav-search-mobile"
             onClick={() => {
               if (playChime) playChime('pop');
               setMobileQuickSheetOpen(prev => !prev);

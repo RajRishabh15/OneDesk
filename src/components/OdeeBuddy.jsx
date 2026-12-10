@@ -15,6 +15,7 @@ import {
   Pencil,
   Send,
   Wand2,
+  MousePointerClick,
 } from 'lucide-react';
 import { useSettings } from '../context/SettingsContext';
 import { useTheme } from '../context/ThemeContext';
@@ -634,6 +635,8 @@ export default function OdeeBuddy() {
   const isNotebook = theme === 'notebook-light' || theme === 'notebook-dark';
 
   const [open, setOpen] = useState(false);
+  const [tutorialActive, setTutorialActive] = useState(false);
+  const [mobileDock, setMobileDock] = useState(null); // 'top' | 'bottom' | null (smart mobile avoidance)
   const [tab, setTab] = useState('guide'); // 'guide' | 'help' | 'ai'
   const [stepIdx, setStepIdx] = useState(0);
   const [activePrompt, setActivePrompt] = useState(null);
@@ -761,12 +764,23 @@ export default function OdeeBuddy() {
     return ROUTE_GUIDES.find((g) => g.match(location.pathname)) || ROUTE_GUIDES[0];
   }, [location.pathname]);
 
-  // Reset step to 0 smoothly on page navigation
+  // Reset step to 0 and turn off active spotlight pointer cleanly on page navigation
   useEffect(() => {
     setStepIdx(0);
     setActivePrompt(null);
     setManualMood(null);
+    setTutorialActive(false);
   }, [location.pathname]);
+
+  // Turn off visual pointer when Odee window closes so reopening stays calm until "Get Tutorial" is clicked
+  useEffect(() => {
+    if (!open || !tutorialActive || tab !== 'guide') {
+      setMobileDock(null);
+    }
+    if (!open) {
+      setTutorialActive(false);
+    }
+  }, [open, tutorialActive, tab]);
 
   // Allow Ctrl+K Search or Settings to summon or reset Odee via window events
   useEffect(() => {
@@ -845,6 +859,13 @@ export default function OdeeBuddy() {
   const idealCardX = preferRightAlign ? renderPos.x + orbFootprint - cardWidth : renderPos.x;
   const clampedCardX = Math.max(12, Math.min(idealCardX, viewport.w - cardWidth - 12));
   const cardLeftRel = clampedCardX - renderPos.x;
+
+  // On mobile & small screens during active tutorial pointing, dock Odee's window neatly at the
+  // opposite screen edge so the highlighted UI element is never hidden behind Odee's window
+  const useSmartMobileDock = Boolean(isMobileScreen && tutorialActive && tab === 'guide' && mobileDock && !hasMovedDrag);
+  const dockedCardWidth = Math.min(Math.max(260, viewport.w - 20), 360);
+  const dockedCardLeft = Math.round((viewport.w - dockedCardWidth) / 2);
+  const dockedCardMaxH = Math.min(265, Math.max(185, Math.round(viewport.h * 0.37)));
 
   function cycleFaceMood() {
     if (playChime) playChime('pop');
@@ -933,12 +954,13 @@ export default function OdeeBuddy() {
   return createPortal(
     <>
       <OdeePointerOverlay
-        active={Boolean(open && tab === 'guide' && currentStep?.targetSelector && !hasMovedDrag)}
+        active={Boolean(open && tab === 'guide' && tutorialActive && currentStep?.targetSelector && !hasMovedDrag)}
         targetSelector={currentStep?.targetSelector}
         stepKey={`${guide.areaLabel}-${stepIdx}`}
         palette={buddyPalette}
         orbRef={orbRef}
         cardRef={cardRef}
+        onMobileDockChange={setMobileDock}
       />
       <div
         data-odee-ui="true"
@@ -952,15 +974,25 @@ export default function OdeeBuddy() {
         {open && (
           <div
             ref={cardRef}
-            className={`pointer-events-auto rounded-[24px] border p-3.5 sm:p-4 shadow-2xl animate-odee-panel overflow-hidden flex flex-col${
+            className={`pointer-events-auto z-20 rounded-[24px] border p-3.5 sm:p-4 shadow-2xl animate-odee-panel overflow-hidden flex flex-col${
               isNotebook ? ' nb-brass-corner' : ''
             }`}
           style={{
-            position: 'absolute',
-            width: `${cardWidth}px`,
-            maxHeight: `${cardMaxH}px`,
-            left: `${cardLeftRel}px`,
-            ...(openBelow ? { top: 'calc(100% + 10px)' } : { bottom: 'calc(100% + 10px)' }),
+            ...(useSmartMobileDock
+              ? {
+                  position: 'fixed',
+                  width: `${dockedCardWidth}px`,
+                  maxHeight: `${dockedCardMaxH}px`,
+                  left: `${dockedCardLeft}px`,
+                  ...(mobileDock === 'top' ? { top: '62px' } : { bottom: '86px' }),
+                }
+              : {
+                  position: 'absolute',
+                  width: `${cardWidth}px`,
+                  maxHeight: `${cardMaxH}px`,
+                  left: `${cardLeftRel}px`,
+                  ...(openBelow ? { top: 'calc(100% + 10px)' } : { bottom: 'calc(100% + 10px)' }),
+                }),
             background: 'var(--bg-card-solid)',
             borderColor: 'var(--border-card)',
             backdropFilter: 'blur(36px)',
@@ -1164,6 +1196,52 @@ export default function OdeeBuddy() {
                   ))}
                 </div>
               </div>
+
+              {/* On-Demand Visual Pointer Toggle ("Get Tutorial") */}
+              <button
+                type="button"
+                onClick={() => {
+                  if (playChime) playChime('pop');
+                  setTutorialActive((prev) => {
+                    const next = !prev;
+                    setManualMood(next ? 'excited' : null);
+                    return next;
+                  });
+                }}
+                className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl border text-xs font-bold transition-all hover:brightness-110 active:scale-[0.98] cursor-pointer"
+                style={
+                  tutorialActive
+                    ? {
+                        background: `color-mix(in srgb, ${buddyPalette.dotColor} 18%, var(--bg-surface))`,
+                        borderColor: buddyPalette.dotColor,
+                        color: buddyPalette.dotColor,
+                        boxShadow: `0 0 14px ${buddyPalette.glow}`,
+                      }
+                    : {
+                        background: 'var(--bg-surface)',
+                        borderColor: 'var(--border-card)',
+                        color: 'var(--text-primary)',
+                      }
+                }
+              >
+                <span className="flex items-center gap-2 min-w-0">
+                  <MousePointerClick size={14} style={{ color: buddyPalette.dotColor }} className="shrink-0" />
+                  <span className="truncate">
+                    {tutorialActive ? 'Pointing at Element' : 'Get Tutorial'}
+                  </span>
+                </span>
+                <span
+                  className="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-lg shrink-0"
+                  style={{
+                    background: tutorialActive
+                      ? buddyPalette.dotColor
+                      : `color-mix(in srgb, ${buddyPalette.dotColor} 16%, transparent)`,
+                    color: tutorialActive ? '#ffffff' : buddyPalette.dotColor,
+                  }}
+                >
+                  {tutorialActive ? 'Stop' : 'Start'}
+                </span>
+              </button>
 
               {/* Navigation Footer */}
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1425,9 +1503,11 @@ export default function OdeeBuddy() {
         ref={orbRef}
         onPointerDown={startDrag}
         style={{ touchAction: 'none' }}
-        className={`pointer-events-auto relative inline-flex items-center ${
-          hasMovedDrag ? 'scale-110' : 'animate-odee-float'
-        } transition-transform duration-150`}
+        className={`relative z-10 inline-flex items-center transition-all duration-200 ${
+          useSmartMobileDock
+            ? 'opacity-20 scale-75 pointer-events-none'
+            : `pointer-events-auto ${hasMovedDrag ? 'scale-110' : 'animate-odee-float'}`
+        }`}
       >
         <button
           type="button"
