@@ -3,32 +3,31 @@ import { createPortal } from "react-dom";
 import { X, HelpCircle, Play } from "lucide-react";
 
 function OneStrokeDemo() {
-  // 4-step looping animation tracing a diamond + diagonal
+  // 4-step looping animation tracing a simple triangle + tail (not a game level)
   const [step, setStep] = useState(0);
 
   useEffect(() => {
     const id = setInterval(() => {
-      setStep((s) => (s + 1) % 6);
+      setStep((s) => (s + 1) % 5);
     }, 650);
     return () => clearInterval(id);
   }, []);
 
   const nodes = [
-    { x: 90, y: 20 },
-    { x: 155, y: 80 },
-    { x: 90, y: 140 },
-    { x: 25, y: 80 },
+    { x: 40, y: 120 },  // 0: tail start
+    { x: 90, y: 120 },  // 1: bottom-left of triangle
+    { x: 145, y: 120 }, // 2: bottom-right of triangle
+    { x: 117, y: 40 },  // 3: top of triangle
   ];
-  // Path: 0 -> 1 -> 2 -> 3 -> 0 -> 2
-  const order = [0, 1, 2, 3, 0, 2];
-  const activeCount = step; // 0..5 edges lit
+  // Path: 0 -> 1 -> 2 -> 3 -> 1
+  const order = [0, 1, 2, 3, 1];
+  const activeCount = step; // 0..4 edges lit
 
   const edges = [
     [0, 1],
     [1, 2],
     [2, 3],
-    [3, 0],
-    [0, 2],
+    [3, 1],
   ];
 
   const currentNode = nodes[order[Math.min(step, order.length - 1)]];
@@ -182,7 +181,7 @@ export default function HowToPlayModal({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/25 backdrop-blur-md animate-fade-in"
+      className="fixed inset-0 z-30 flex items-center justify-center p-4 bg-black/25 backdrop-blur-md animate-fade-in"
       onClick={onClose}
     >
       <div

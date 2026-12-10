@@ -21,6 +21,7 @@ import {
 import { useSettings } from '../context/SettingsContext';
 import { useTheme, isLightThemeMode } from '../context/ThemeContext';
 import { useOptionalData } from '../context/DataContext';
+import { useAuth } from '../context/AuthContext';
 import { ODEE_THEMES, getOdeeTheme } from '../utils/odeeThemes';
 import SlidingIndicator from './SlidingHighlight';
 import { executeOdeeCommand } from '../utils/odeeAgent';
@@ -402,6 +403,67 @@ function getWorkspaceQuickPrompts(isMobile) {
 }
 
 const MOOD_LIST = ['happy', 'excited', 'thinking', 'curious', 'wink', 'sleepy'];
+
+let odeeAudioCtx = null;
+function playOdeeMoodSound(mood, soundEnabled = true) {
+  if (!soundEnabled) return;
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    if (!odeeAudioCtx) odeeAudioCtx = new AudioCtx();
+    const ctx = odeeAudioCtx;
+    if (ctx.state === 'suspended') {
+      ctx.resume().catch(() => {});
+    }
+    if (ctx.state !== 'running') return;
+
+    const now = ctx.currentTime;
+    const playNote = (freq, startOffset, duration, type = 'sine', peak = 0.1) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now + startOffset);
+      gain.gain.setValueAtTime(0.001, now + startOffset);
+      gain.gain.exponentialRampToValueAtTime(peak, now + startOffset + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + startOffset + duration);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now + startOffset);
+      osc.stop(now + startOffset + duration + 0.02);
+    };
+
+    switch (mood) {
+      case 'excited':
+        playNote(523.25, 0, 0.11, 'triangle', 0.11);
+        playNote(659.25, 0.08, 0.11, 'triangle', 0.11);
+        playNote(783.99, 0.16, 0.18, 'triangle', 0.12);
+        break;
+      case 'wink':
+        playNote(880, 0, 0.08, 'sine', 0.1);
+        playNote(1174.66, 0.07, 0.14, 'sine', 0.11);
+        break;
+      case 'curious':
+        playNote(392.0, 0, 0.12, 'sine', 0.09);
+        playNote(587.33, 0.1, 0.18, 'sine', 0.1);
+        break;
+      case 'thinking':
+        playNote(329.63, 0, 0.14, 'sine', 0.07);
+        playNote(349.23, 0.12, 0.16, 'sine', 0.07);
+        break;
+      case 'sleepy':
+        playNote(329.63, 0, 0.22, 'sine', 0.06);
+        playNote(261.63, 0.18, 0.28, 'sine', 0.05);
+        break;
+      case 'happy':
+      default:
+        playNote(523.25, 0, 0.11, 'sine', 0.1);
+        playNote(659.25, 0.09, 0.16, 'sine', 0.11);
+        break;
+    }
+  } catch {
+    // ignore audio errors
+  }
+}
 const MOOD_LABELS = {
   happy: 'Cheerful',
   excited: 'Excited',
@@ -728,6 +790,7 @@ function loadSavedPos(w, h, isAuth = false) {
 export default function OdeeBuddy() {
   const { settings, updateSetting, toggleSetting, playChime } = useSettings();
   const { theme, setTheme } = useTheme();
+  const { user } = useAuth();
   const data = useOptionalData();
   const isAuthenticated = Boolean(data);
   const {
@@ -753,6 +816,8 @@ export default function OdeeBuddy() {
   const [stepIdx, setStepIdx] = useState(0);
   const [activePrompt, setActivePrompt] = useState(null);
   const [manualMood, setManualMood] = useState(null);
+  const [greetingBubble, setGreetingBubble] = useState(null); // { text, mood, active }
+  const greetedSessionRef = useRef(false);
   const orbRef = useRef(null);
   const cardRef = useRef(null);
   const tourNavTargetRef = useRef(null);
@@ -770,6 +835,60 @@ export default function OdeeBuddy() {
   const buddyName = (settings?.odeeName || '').trim() || 'Odee';
   const buddyThemeId = settings?.odeeTheme || 'sky-mint';
   const buddyPalette = getOdeeTheme(buddyThemeId);
+
+  // Greeting sequence for new vs existing users
+  useEffect(() => {
+    if (!isAuthenticated || !user?.uid || greetedSessionRef.current) return;
+    greetedSessionRef.current = true;
+
+    const greetedKey = `onedesk_odee_greeted_${user.uid}`;
+    let hasGreetedBefore = false;
+    try {
+      hasGreetedBefore = localStorage.getItem(greetedKey) === '1';
+    } catch {}
+
+    const createdMs = user.metadata?.creationTime ? Date.parse(user.metadata.creationTime) : 0;
+    const lastSignInMs = user.metadata?.lastSignInTime ? Date.parse(user.metadata.lastSignInTime) : 0;
+    const isFreshAccount =
+      createdMs > 0 && lastSignInMs > 0 && Math.abs(lastSignInMs - createdMs) < 120000;
+    const isNewUser = !hasGreetedBefore && isFreshAccount;
+
+    try {
+      localStorage.setItem(greetedKey, '1');
+    } catch {}
+
+    const rawName = (user.displayName || user.email?.split('@')[0] || 'friend').trim();
+    const firstName = rawName.split(/\s+/)[0] || 'friend';
+
+    const steps = isNewUser
+      ? [
+          { text: `Hello ${firstName}!`, mood: 'excited', delay: 400 },
+          { text: 'Welcome to OneDesk!', mood: 'happy', delay: 2800 },
+          { text: `I'm ${buddyName}`, mood: 'wink', delay: 5400 },
+          { text: 'Ask me anything', mood: 'happy', delay: 7800 },
+        ]
+      : [
+          { text: 'Welcome back!', mood: 'happy', delay: 400 },
+          { text: `I'm ${buddyName}`, mood: 'wink', delay: 2700 },
+          { text: 'Ask me anything', mood: 'happy', delay: 5100 },
+        ];
+
+    const timers = steps.map((step, idx) =>
+      setTimeout(() => {
+        const isFinal = idx === steps.length - 1;
+        setGreetingBubble({
+          text: step.text,
+          mood: step.mood,
+          active: !isFinal,
+        });
+        playOdeeMoodSound(step.mood, settings?.soundEffects !== false);
+      }, step.delay)
+    );
+
+    return () => {
+      timers.forEach((id) => clearTimeout(id));
+    };
+  }, [isAuthenticated, user, buddyName, settings?.soundEffects]);
 
   useEffect(() => {
     if (tab === 'assistant' && open) {
@@ -1004,7 +1123,9 @@ export default function OdeeBuddy() {
     hasMovedDrag
       ? 'curious'
       : manualMood ||
-        (tab === 'assistant' && activePrompt
+        (greetingBubble?.active && !open
+          ? greetingBubble.mood
+          : tab === 'assistant' && activePrompt
           ? activePrompt.mood
           : open
           ? activeVisualStep.mood
@@ -1198,9 +1319,9 @@ export default function OdeeBuddy() {
   }
 
   function cycleFaceMood() {
-    if (playChime) playChime('pop');
     const cur = manualMood || computedMood;
     const next = MOOD_LIST[(MOOD_LIST.indexOf(cur) + 1) % MOOD_LIST.length];
+    playOdeeMoodSound(next, settings?.soundEffects !== false);
     setManualMood(next);
   }
 
@@ -2011,7 +2132,10 @@ export default function OdeeBuddy() {
           <OdeeAvatar mood={computedMood} size="md" active={open || hovered || hasMovedDrag} themeId={buddyThemeId} />
           {!open && !hasMovedDrag && settings?.odeeShowLabel !== false && (
             <span
-              className={`hidden xl:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl border text-[11px] font-bold shadow-lg transition-all opacity-90 group-hover:opacity-100 whitespace-nowrap pointer-events-none absolute top-1/2 -translate-y-1/2 ${
+              key={greetingBubble?.text || 'default'}
+              className={`${
+                greetingBubble?.active ? 'inline-flex' : 'hidden xl:inline-flex'
+              } items-center gap-1.5 px-2.5 py-1 rounded-xl border text-[11px] font-bold shadow-lg transition-all duration-300 opacity-95 group-hover:opacity-100 whitespace-nowrap pointer-events-none absolute top-1/2 -translate-y-1/2 animate-fade-in ${
                 preferRightAlign ? 'right-full mr-2' : 'left-full ml-2'
               }`}
               style={{
@@ -2021,7 +2145,7 @@ export default function OdeeBuddy() {
               }}
             >
               <span className="h-1.5 w-1.5 rounded-full animate-pulse" style={{ background: buddyPalette.dotColor }} />
-              <span>Ask {buddyName}</span>
+              <span>{greetingBubble?.text || `Ask ${buddyName}`}</span>
             </span>
           )}
         </button>
