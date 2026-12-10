@@ -906,11 +906,11 @@ export default function OdeeBuddy() {
   const cloudLeftRel = Math.max(10 - renderPos.x, Math.min(renderPos.x + orbFootprint * 0.5 - cloudWidth * 0.5, viewport.w - cloudWidth - 10) - renderPos.x);
 
   const cloudSurfaceStyle = {
-    background: isLightTheme ? 'rgba(255, 255, 255, 0.66)' : 'rgba(11, 15, 30, 0.58)',
-    borderColor: `color-mix(in srgb, ${buddyPalette.dotColor} 42%, rgba(255,255,255,0.2))`,
-    backdropFilter: 'blur(14px) saturate(1.25)',
-    WebkitBackdropFilter: 'blur(14px) saturate(1.25)',
-    boxShadow: `0 16px 40px rgba(0, 0, 0, 0.28), 0 0 22px color-mix(in srgb, ${buddyPalette.dotColor} 18%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.26)`,
+    background: 'color-mix(in srgb, var(--bg-card-solid) 75%, transparent)',
+    borderColor: `color-mix(in srgb, ${buddyPalette.dotColor} 45%, var(--border-card))`,
+    backdropFilter: 'blur(32px) saturate(1.25)',
+    WebkitBackdropFilter: 'blur(32px) saturate(1.25)',
+    boxShadow: `0 18px 44px rgba(0, 0, 0, 0.42), 0 0 22px color-mix(in srgb, ${buddyPalette.dotColor} 18%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.22)`,
   };
   const cloudPuffOffset = Math.max(22, Math.min(cloudWidth - 26, Math.round(orbFootprint * 0.5 - cloudLeftRel)));
 
