@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { X, HelpCircle, Play } from "lucide-react";
 
 function OneStrokeDemo() {
@@ -179,7 +180,7 @@ export default function HowToPlayModal({
 }) {
   if (!open) return null;
 
-  return (
+  return createPortal(
     <div
       className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/25 backdrop-blur-md animate-fade-in"
       onClick={onClose}
@@ -244,6 +245,7 @@ export default function HowToPlayModal({
           Got It, Let&apos;s Play
         </button>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
