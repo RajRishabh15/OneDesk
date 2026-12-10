@@ -993,6 +993,36 @@ select option {
   animation: fadeIn 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
+@keyframes pageSwipeInRight {
+  from {
+    opacity: 0.45;
+    transform: translate3d(38px, 0, 0) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes pageSwipeInLeft {
+  from {
+    opacity: 0.45;
+    transform: translate3d(-38px, 0, 0) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.animate-page-swipe-right {
+  animation: pageSwipeInRight 0.3s cubic-bezier(0.22, 1.08, 0.36, 1) both;
+}
+
+.animate-page-swipe-left {
+  animation: pageSwipeInLeft 0.3s cubic-bezier(0.22, 1.08, 0.36, 1) both;
+}
+
 /* ─── Bouncy physics toggle & bubble styling ─────────────── */
 .reduce-bounciness .btn-glass,
 .reduce-bounciness .btn-glass-primary,

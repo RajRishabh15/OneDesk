@@ -1519,6 +1519,7 @@ export default function TopNavPill() {
           <SlidingIndicator
             containerRef={mobileDockRef}
             activeKey={activeDockKey}
+            persistKey="mobile-dock"
             className="rounded-[16px]"
             style={{
               background: isLight
