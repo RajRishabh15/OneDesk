@@ -1196,6 +1196,25 @@ export default function OdeeBuddy() {
                 onClick={() => {
                   if (playChime) playChime('pop');
                   setOpen(false);
+                  setWelcomeOpen(true);
+                }}
+                className="h-7 w-7 rounded-lg border flex items-center justify-center transition-all hover:brightness-125 active:scale-90 cursor-pointer"
+                style={{
+                  background: 'var(--bg-surface)',
+                  borderColor: 'var(--border-subtle)',
+                  color: buddyPalette.dotColor,
+                }}
+                title={`Watch ${buddyName} intro reel`}
+                aria-label={`Watch ${buddyName} intro reel`}
+              >
+                <Film size={12} />
+              </button>
+              <button
+                type="button"
+                data-no-drag="true"
+                onClick={() => {
+                  if (playChime) playChime('pop');
+                  setOpen(false);
                   updateSetting?.('showOdee', false);
                 }}
                 className="h-7 px-2 rounded-lg border flex items-center gap-1 text-[10px] font-semibold transition-all hover:text-rose-400 cursor-pointer"
