@@ -42,7 +42,7 @@ import {
 import { useAuth } from '../context/AuthContext';
 import { useData } from '../context/DataContext';
 import { useSettings } from '../context/SettingsContext';
-import { useTheme, THEMES } from '../context/ThemeContext';
+import { useTheme, THEMES, isLightThemeMode } from '../context/ThemeContext';
 import {
   runDynamicSearch,
   getRecentSearches,
@@ -127,7 +127,7 @@ export default function TopNavPill() {
   const { theme, setTheme } = useTheme();
   const navigate = useNavigate();
   const isNotebook = theme === 'notebook-light' || theme === 'notebook-dark';
-  const isLight = theme === 'light' || theme === 'notebook-light';
+  const isLight = isLightThemeMode(theme);
 
   const [query, setQuery]                       = useState('');
   const [searchOpen, setSearchOpen]             = useState(false);
@@ -2735,7 +2735,7 @@ function ThemeSearchGroup({ items, query, activeItemKey, currentTheme, onSelect 
           const isActive = currentTheme === t.id;
           const isKeyActive = activeItemKey === `theme-${t.id}`;
           const [bg, surface, accent] = t.preview || ['#000', '#222', '#6366f1'];
-          const isWhite = t.id === 'light' || t.id === 'notebook-light';
+          const isWhite = isLightThemeMode(t.id);
 
           return (
             <li

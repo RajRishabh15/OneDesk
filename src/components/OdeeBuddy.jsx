@@ -20,7 +20,7 @@ import {
   Check,
 } from 'lucide-react';
 import { useSettings } from '../context/SettingsContext';
-import { useTheme } from '../context/ThemeContext';
+import { useTheme, isLightThemeMode } from '../context/ThemeContext';
 import { useOptionalData } from '../context/DataContext';
 import { ODEE_THEMES, getOdeeTheme } from '../utils/odeeThemes';
 import { executeOdeeCommand } from '../utils/odeeAgent';
@@ -394,7 +394,7 @@ function getWorkspaceQuickPrompts(isMobile) {
       id: 'themes',
       label: 'Colors & Notebook look',
       mood: 'excited',
-      reply: 'Try Notebook Light or Dark for lined paper style, or pick from all 11 color themes!',
+      reply: 'Try Notebook Light or Dark for lined paper style, or pick from all 18 color themes!',
       actionLabel: 'Browse Themes',
       actionPath: '/settings/appearance',
     },
@@ -1037,7 +1037,7 @@ export default function OdeeBuddy() {
   const clampedCardX = Math.max(12, Math.min(idealCardX, viewport.w - cardWidth - 12));
   const cardLeftRel = clampedCardX - renderPos.x;
 
-  const isLightTheme = theme === 'light' || theme === 'notebook-light';
+  const isLightTheme = isLightThemeMode(theme);
   const isTutorialCloud = Boolean(open && tab === 'guide' && tutorialActive);
 
   // On mobile & small screens during active tutorial pointing, dock Odee's face + thought cloud neatly at the

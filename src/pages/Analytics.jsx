@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { BarChart, Bar, PieChart, Pie, Cell, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts';
 import Card from '../components/Card';
 import { useData } from '../context/DataContext';
-import { useTheme } from '../context/ThemeContext';
+import { useTheme, isLightThemeMode } from '../context/ThemeContext';
 
 const priorityColors = { High: '#dc2626', Medium: '#d97706', Low: '#16a34a' };
 
@@ -18,7 +18,7 @@ export default function Analytics() {
   const { tasks, notes } = useData();
   const { theme } = useTheme();
 
-  const isDark = theme !== 'light' && theme !== 'notebook-light';
+  const isDark = !isLightThemeMode(theme);
   const barColor = isDark ? '#e7e5e4' : '#1c1917';
   const gridColor = isDark ? 'rgba(255, 255, 255, 0.05)' : 'rgba(28, 25, 23, 0.06)';
   const tickColor = isDark ? '#78716c' : '#a8a29e';

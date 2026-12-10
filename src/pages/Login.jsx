@@ -21,7 +21,7 @@ import {
   Send,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import { useTheme, THEMES } from '../context/ThemeContext';
+import { useTheme, THEMES, isLightThemeMode } from '../context/ThemeContext';
 import { useSettings } from '../context/SettingsContext';
 import GhostFibers from '../components/GhostFibers';
 import OneDeskLogo from '../components/OneDeskLogo';
@@ -30,6 +30,13 @@ import OdeeBuddy from '../components/OdeeBuddy';
 export const THEME_FIBER_COLORS = {
   dark: { glowLine: '#140E35', glowColor: '#3437A0' },
   light: { glowLine: '#c7d2fe', glowColor: '#818cf8' },
+  'sky-mint': { glowLine: '#bae6fd', glowColor: '#38bdf8' },
+  'peach-bloom': { glowLine: '#fed7aa', glowColor: '#fb7185' },
+  'cotton-candy': { glowLine: '#f5d0fe', glowColor: '#c084fc' },
+  'sunny-citrus': { glowLine: '#fef08a', glowColor: '#fbbf24' },
+  'matcha-frost': { glowLine: '#dcfce7', glowColor: '#34d399' },
+  'pearl-rose': { glowLine: '#ffe4e6', glowColor: '#f472b6' },
+  'aurora-ice': { glowLine: '#cffafe', glowColor: '#22d3ee' },
   'notebook-light': { glowLine: '#fde68a', glowColor: '#d97706' },
   'notebook-dark': { glowLine: '#451a03', glowColor: '#f59e0b' },
   aurora: { glowLine: '#042a18', glowColor: '#059669' },
@@ -169,7 +176,7 @@ export function AuthShell({ children, activeTab = 'login' }) {
   const { settings, toggleSetting, playChime } = useSettings();
   const [toast, setToast] = useState(null);
   const toastTimeoutRef = useRef(null);
-  const isLight = theme === 'light' || theme === 'notebook-light';
+  const isLight = isLightThemeMode(theme);
   const [infoOpen, setInfoOpen] = useState(false);
   const infoContainerRef = useRef(null);
 
@@ -225,9 +232,11 @@ export function AuthShell({ children, activeTab = 'login' }) {
     // Pop up notification strictly on mobile devices (<640px)
     if (typeof window !== 'undefined' && window.innerWidth < 640) {
       const themeName = selectedTheme?.name || newThemeId;
-      const isWhite = newThemeId === 'light' || newThemeId === 'notebook-light';
-      const circleColor = isWhite
-        ? (newThemeId === 'notebook-light' ? '#f5f0e6' : '#ffffff')
+      const isWhite = isLightThemeMode(newThemeId);
+      const circleColor = newThemeId === 'notebook-light'
+        ? '#f5f0e6'
+        : newThemeId === 'light'
+        ? '#ffffff'
         : (selectedTheme?.color || selectedTheme?.preview?.[2] || '#818cf8');
 
       setToast({
@@ -304,7 +313,7 @@ export function AuthShell({ children, activeTab = 'login' }) {
               vignette={0.8}
               grain={0.05}
               dpr={1}
-              lightMode={theme === 'light' || theme === 'notebook-light'}
+              lightMode={isLightThemeMode(theme)}
               fps={60}
               paused={false}
             />
@@ -624,10 +633,12 @@ export function AuthShell({ children, activeTab = 'login' }) {
           <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 px-0.5 max-w-full touch-pan-x">
             {THEMES.map((t) => {
               const active = theme === t.id;
-              const isWhite = t.id === 'light' || t.id === 'notebook-light';
-              const isDarkPage = theme !== 'light' && theme !== 'notebook-light';
-              const circleColor = isWhite
-                ? (t.id === 'notebook-light' ? '#f5f0e6' : '#ffffff')
+              const isWhite = isLightThemeMode(t.id);
+              const isDarkPage = !isLightThemeMode(theme);
+              const circleColor = t.id === 'notebook-light'
+                ? '#f5f0e6'
+                : t.id === 'light'
+                ? '#ffffff'
                 : (t.color || t.preview[2] || t.preview[0]);
               const isLocked = Boolean(t.comingSoon);
 

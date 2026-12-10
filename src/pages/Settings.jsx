@@ -1475,7 +1475,7 @@ export default function Settings() {
               },
               {
                 title: '🌸 New Circular Bloom Theme Animations',
-                desc: 'Switching themes now blooms outward in a silky GPU-composited ripple with a luminous accent wavefront across all 11 themes.',
+                desc: 'Switching themes now blooms outward in a silky GPU-composited ripple with a luminous accent wavefront across all themes.',
               },
               {
                 title: '🛡️ Improved Password Security',

@@ -12,7 +12,7 @@ import {
   Layers,
   Quote,
 } from 'lucide-react';
-import { useTheme, THEMES } from '../context/ThemeContext';
+import { useTheme, THEMES, isLightThemeMode } from '../context/ThemeContext';
 import { useSettings } from '../context/SettingsContext';
 
 export default function Appearance() {
@@ -118,7 +118,7 @@ export default function Appearance() {
           {THEMES.map((t) => {
             const [bg, surface, accent] = t.preview;
             const active = theme === t.id;
-            const isWhite = t.id === 'light' || t.id === 'notebook-light';
+            const isWhite = isLightThemeMode(t.id);
             const isLocked = Boolean(t.comingSoon);
 
             return (

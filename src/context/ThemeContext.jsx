@@ -23,6 +23,62 @@ export const THEMES = [
     mode: 'light',
   },
   {
+    id: 'sky-mint',
+    name: 'Sky Mint',
+    description: 'Bright airy sky & mint light mode',
+    preview: ['#e0f2fe', '#ffffff', '#0ea5e9'],
+    color: '#7dd3fc',
+    mode: 'light',
+  },
+  {
+    id: 'peach-bloom',
+    name: 'Peach Bloom',
+    description: 'Bright warm peach & coral light mode',
+    preview: ['#ffedd5', '#ffffff', '#fb7185'],
+    color: '#fda4af',
+    mode: 'light',
+  },
+  {
+    id: 'cotton-candy',
+    name: 'Cotton Candy',
+    description: 'Bright pastel lilac & sky light mode',
+    preview: ['#fae8ff', '#ffffff', '#c084fc'],
+    color: '#e879f9',
+    mode: 'light',
+  },
+  {
+    id: 'sunny-citrus',
+    name: 'Sunny Citrus',
+    description: 'Bright lemon & tangerine light mode',
+    preview: ['#fef9c3', '#ffffff', '#f59e0b'],
+    color: '#fde047',
+    mode: 'light',
+  },
+  {
+    id: 'matcha-frost',
+    name: 'Matcha Frost',
+    description: 'Bright pastel mint & green light mode',
+    preview: ['#dcfce7', '#ffffff', '#10b981'],
+    color: '#6ee7b7',
+    mode: 'light',
+  },
+  {
+    id: 'pearl-rose',
+    name: 'Pearl Rose',
+    description: 'Bright rosewater & pearl light mode',
+    preview: ['#ffe4e6', '#ffffff', '#f472b6'],
+    color: '#f9a8d4',
+    mode: 'light',
+  },
+  {
+    id: 'aurora-ice',
+    name: 'Aurora Ice',
+    description: 'Bright icy cyan & violet light mode',
+    preview: ['#cffafe', '#ffffff', '#06b6d4'],
+    color: '#67e8f9',
+    mode: 'light',
+  },
+  {
     id: 'notebook-light',
     name: 'Notebook Light',
     description: 'Warm parchment & fountain pen ink',
@@ -97,14 +153,21 @@ export const THEMES = [
   },
 ];
 
+export function isLightThemeMode(themeId) {
+  const found = THEMES.find((t) => t.id === themeId);
+  return found ? found.mode === 'light' : themeId === 'light' || themeId === 'notebook-light';
+}
+
 function applyTheme(themeId) {
   const root = document.documentElement;
   // Remove all theme classes
   THEMES.forEach((t) => root.classList.remove(`theme-${t.id}`));
   root.classList.add(`theme-${themeId}`);
-  // Also toggle dark class for Tailwind dark: variants
-  const isDark = themeId !== 'light' && themeId !== 'notebook-light';
+  // Also toggle dark / light-theme classes for Tailwind & CSS rules
+  const isLight = isLightThemeMode(themeId);
+  const isDark = !isLight;
   root.classList.toggle('dark', isDark);
+  root.classList.toggle('light-theme', isLight);
   document.body.classList.toggle('dark', isDark);
 }
 
@@ -282,7 +345,7 @@ export function ThemeProvider({ children }) {
 
   // Legacy toggle kept for any components still using it
   function toggleTheme() {
-    setTheme(theme === 'light' || theme === 'notebook-light' ? 'dark' : 'light');
+    setTheme(isLightThemeMode(theme) ? 'dark' : 'light');
   }
 
   return (

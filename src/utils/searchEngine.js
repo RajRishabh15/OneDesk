@@ -83,7 +83,7 @@ export const PAGE_ITEMS = [
   {
     id: 'page-appearance',
     label: 'Themes, Interaction & Appearance',
-    description: '11 bloom themes, hourly quote bar toggle, ambient waves & sensory physics',
+    description: '18 bloom themes, hourly quote bar toggle, ambient waves & sensory physics',
     keywords: ['appearance', 'themes', 'styles', 'colors', 'palettes', 'notebook style', 'dark mode', 'light mode', 'design', 'bloom', 'ripple', 'interaction', 'quotes', 'top bar'],
     icon: Palette,
     path: '/settings/appearance',
@@ -209,7 +209,7 @@ export const SETTINGS_ITEMS = [
   {
     id: 'appearance',
     label: 'Appearance & Bloom Themes',
-    description: '11 themes with circular bloom animations, notebook styles & dark/light mode',
+    description: '18 themes with circular bloom animations, notebook styles & bright light palettes',
     keywords: ['theme', 'dark', 'light', 'appearance', 'color', 'notebook', 'style', 'palette', 'mode', 'bloom', 'ripple', 'transition'],
     icon: Palette,
     path: '/settings/appearance',
@@ -289,6 +289,13 @@ export const SETTINGS_ITEMS = [
 export const THEME_SEARCH_KEYWORDS = {
   dark: ['dark', 'midnight', 'indigo', 'night', 'deep', 'black', 'dark mode', 'standard dark'],
   light: ['light', 'daylight', 'day', 'stone', 'white', 'bright', 'light mode', 'standard light'],
+  'sky-mint': ['sky mint', 'sky', 'mint', 'bright light', 'pastel blue', 'light'],
+  'peach-bloom': ['peach bloom', 'peach', 'coral', 'warm pastel', 'bright light', 'light'],
+  'cotton-candy': ['cotton candy', 'pastel', 'lilac', 'pink', 'bright light', 'light'],
+  'sunny-citrus': ['sunny citrus', 'citrus', 'yellow', 'lemon', 'tangerine', 'bright light', 'light'],
+  'matcha-frost': ['matcha frost', 'matcha', 'mint green', 'pastel green', 'bright light', 'light'],
+  'pearl-rose': ['pearl rose', 'pearl', 'rosewater', 'soft pink', 'bright light', 'light'],
+  'aurora-ice': ['aurora ice', 'ice', 'icy cyan', 'periwinkle', 'bright light', 'light'],
   'notebook-light': ['notebook', 'notebook light', 'journal', 'parchment', 'paper', 'writer', 'book', 'sepia', 'ruled paper', 'study', 'ivory'],
   'notebook-dark': ['notebook', 'notebook dark', 'journal', 'obsidian', 'brass', 'leather', 'dark notebook', 'dark journal', 'spine', 'vintage'],
   aurora: ['aurora', 'green', 'emerald', 'mint', 'northern lights', 'forest', 'nature'],

@@ -31,6 +31,23 @@ function findWorkspaceTheme(q) {
     light: 'light',
     daylight: 'light',
     white: 'light',
+    'sky mint': 'sky-mint',
+    skymint: 'sky-mint',
+    'peach bloom': 'peach-bloom',
+    peach: 'peach-bloom',
+    'cotton candy': 'cotton-candy',
+    candy: 'cotton-candy',
+    'sunny citrus': 'sunny-citrus',
+    citrus: 'sunny-citrus',
+    yellow: 'sunny-citrus',
+    lemon: 'sunny-citrus',
+    'matcha frost': 'matcha-frost',
+    matcha: 'matcha-frost',
+    mint: 'matcha-frost',
+    'pearl rose': 'pearl-rose',
+    pearl: 'pearl-rose',
+    'aurora ice': 'aurora-ice',
+    ice: 'aurora-ice',
     'notebook light': 'notebook-light',
     notebook: 'notebook-light',
     paper: 'notebook-light',
@@ -157,25 +174,14 @@ export async function executeOdeeCommand(rawInput, ctx) {
   // 4. Change Workspace Theme ("change theme to ocean", "switch to notebook light", "dark mode", "set theme amber")
   if (
     /\b(theme|mode|appearance|palette|background)\b/.test(q) ||
-    /^(switch|change|set|make|use|apply)\s+(it\s+)?(to\s+)?(dark|light|midnight|daylight|aurora|ocean|rose|rosé|amber|ember|peacock|lavender|babypink|baby pink|notebook(\s+light)?)/i.test(q)
+    /^(switch|change|set|make|use|apply)\s+(it\s+)?(to\s+)?(dark|light|midnight|daylight|sky\s*mint|peach\s*bloom|cotton\s*candy|sunny\s*citrus|matcha\s*frost|pearl\s*rose|aurora\s*ice|aurora|ocean|rose|rosé|amber|ember|peacock|lavender|babypink|baby pink|notebook(\s+light)?)/i.test(q)
   ) {
-    // Also check if user meant a bright Odee palette directly (e.g. "change theme to sky mint")
-    const palDirect = findOdeePalette(q);
-    if (palDirect && !findWorkspaceTheme(q)) {
-      updateSetting?.('odeeTheme', palDirect.id);
-      if (playChime) playChime('success');
-      return {
-        mood: 'excited',
-        reply: `Updated my orb palette to bright ${palDirect.label}!`,
-      };
-    }
-
     const targetTheme = findWorkspaceTheme(q);
     if (targetTheme) {
       if (targetTheme.comingSoon) {
         return {
           mood: 'thinking',
-          reply: `${targetTheme.name} is still marked Coming Soon! Try Notebook Light, Aurora, Midnight, or Ocean instead.`,
+          reply: `${targetTheme.name} is still marked Coming Soon! Try Notebook Light, Sky Mint, Aurora, or Ocean instead.`,
           ...(isAuthenticated ? { actionLabel: 'Open Themes', actionPath: '/settings/appearance' } : {}),
         };
       }
@@ -183,8 +189,18 @@ export async function executeOdeeCommand(rawInput, ctx) {
       if (playChime) playChime('success');
       return {
         mood: 'excited',
-        reply: `Done! Switched your workspace theme to ${targetTheme.name}.`,
+        reply: `Done! Switched your website theme to ${targetTheme.name}.`,
         ...(isAuthenticated ? { actionLabel: 'All Themes', actionPath: '/settings/appearance' } : {}),
+      };
+    }
+
+    const palDirect = findOdeePalette(q);
+    if (palDirect) {
+      updateSetting?.('odeeTheme', palDirect.id);
+      if (playChime) playChime('success');
+      return {
+        mood: 'excited',
+        reply: `Updated my glow palette to bright ${palDirect.label}!`,
       };
     }
     return {

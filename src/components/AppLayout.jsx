@@ -6,7 +6,7 @@ import LoadingScreen from './LoadingScreen';
 import FunZoneAnnouncement from './FunZoneAnnouncement';
 import NotebookAnnouncement from './NotebookAnnouncement';
 import OdeeBuddy from './OdeeBuddy';
-import { useTheme } from '../context/ThemeContext';
+import { useTheme, isLightThemeMode } from '../context/ThemeContext';
 import { useSettings } from '../context/SettingsContext';
 import { useData } from '../context/DataContext';
 
@@ -102,7 +102,7 @@ export default function AppLayout() {
               vignette={0.8}
               grain={0.05}
               dpr={1}
-              lightMode={theme === 'light' || theme === 'notebook-light'}
+              lightMode={isLightThemeMode(theme)}
               fps={60}
               paused={false}
             />
@@ -137,6 +137,13 @@ function useThemeColors() {
   const map = {
     dark:             { glowLine: '#140E35', glowColor: '#3437A0' },
     light:            { glowLine: '#c7d2fe', glowColor: '#818cf8' },
+    'sky-mint':       { glowLine: '#bae6fd', glowColor: '#38bdf8' },
+    'peach-bloom':    { glowLine: '#fed7aa', glowColor: '#fb7185' },
+    'cotton-candy':   { glowLine: '#f5d0fe', glowColor: '#c084fc' },
+    'sunny-citrus':   { glowLine: '#fef08a', glowColor: '#fbbf24' },
+    'matcha-frost':   { glowLine: '#dcfce7', glowColor: '#34d399' },
+    'pearl-rose':     { glowLine: '#ffe4e6', glowColor: '#f472b6' },
+    'aurora-ice':     { glowLine: '#cffafe', glowColor: '#22d3ee' },
     'notebook-light': { glowLine: '#fde68a', glowColor: '#d97706' },
     'notebook-dark':  { glowLine: '#451a03', glowColor: '#f59e0b' },
     aurora:           { glowLine: '#042a18', glowColor: '#059669' },
