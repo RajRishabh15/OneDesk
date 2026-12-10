@@ -5,9 +5,7 @@ import {
   X,
   ChevronLeft,
   ChevronRight,
-  Sparkles,
   Compass,
-  HelpCircle,
   EyeOff,
   ArrowRight,
   Smile,
@@ -18,6 +16,7 @@ import {
   MousePointerClick,
   Film,
   Check,
+  Trash2,
 } from 'lucide-react';
 import { useSettings } from '../context/SettingsContext';
 import { useTheme, isLightThemeMode } from '../context/ThemeContext';
@@ -329,9 +328,9 @@ const AUTH_QUICK_PROMPTS = [
     id: 'auth-themes',
     label: 'Try themes now',
     mood: 'excited',
-    reply: 'You can change the app theme even before signing in using the color dots or by asking me in the AI tab!',
-    actionLabel: 'Ask AI Tab',
-    actionType: 'openAiTab',
+    reply: 'Change themes anytime using the color dots or by typing a command like "Change theme to Sky Mint" below!',
+    actionLabel: 'Focus Command Box',
+    actionType: 'focusAiInput',
   },
   {
     id: 'landing-tour',
@@ -750,7 +749,7 @@ export default function OdeeBuddy() {
   const [tutorialActive, setTutorialActive] = useState(false);
   const [tourIdx, setTourIdx] = useState(0);
   const [mobileDock, setMobileDock] = useState(null); // 'top' | 'bottom' | null (smart mobile avoidance)
-  const [tab, setTab] = useState('guide'); // 'guide' | 'help' | 'ai'
+  const [tab, setTab] = useState('guide'); // 'guide' | 'assistant'
   const [stepIdx, setStepIdx] = useState(0);
   const [activePrompt, setActivePrompt] = useState(null);
   const [manualMood, setManualMood] = useState(null);
@@ -758,6 +757,7 @@ export default function OdeeBuddy() {
   const cardRef = useRef(null);
   const tourNavTargetRef = useRef(null);
   const modeTabsRef = useRef(null);
+  const sheetTouchStartY = useRef(null);
   const [hovered, setHovered] = useState(false);
 
   // AI Assistant Chat State
@@ -772,13 +772,13 @@ export default function OdeeBuddy() {
   const buddyPalette = getOdeeTheme(buddyThemeId);
 
   useEffect(() => {
-    if (tab === 'ai') {
-      setTimeout(() => {
+    if (tab === 'assistant' && open) {
+      const t = setTimeout(() => {
         aiEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-        aiInputRef.current?.focus();
       }, 60);
+      return () => clearTimeout(t);
     }
-  }, [tab, aiMessages.length]);
+  }, [tab, open, aiMessages.length]);
 
   const [viewport, setViewport] = useState(() => ({
     w: typeof window !== 'undefined' ? window.innerWidth : 1200,
@@ -1004,7 +1004,7 @@ export default function OdeeBuddy() {
     hasMovedDrag
       ? 'curious'
       : manualMood ||
-        (tab === 'help' && activePrompt
+        (tab === 'assistant' && activePrompt
           ? activePrompt.mood
           : open
           ? activeVisualStep.mood
@@ -1031,14 +1031,14 @@ export default function OdeeBuddy() {
 
   // Smart Responsive Popover Placement so expanded card NEVER clips on any viewport
   const orbFootprint = viewport.w < 640 ? 64 : 72;
-  const cardWidth = Math.min(Math.max(248, viewport.w - 24), 340);
+  const cardWidth = Math.min(Math.max(268, viewport.w - 24), 360);
 
   const safeTop = isMobileScreen ? 64 : 16;
   const safeBottom = isMobileScreen ? viewport.h - 86 : viewport.h - 14;
   const spaceAbove = Math.max(0, renderPos.y - safeTop - 10);
   const spaceBelow = Math.max(0, safeBottom - (renderPos.y + orbFootprint) - 10);
   const openBelow = spaceBelow > spaceAbove;
-  const cardMaxH = Math.max(200, openBelow ? spaceBelow : spaceAbove);
+  const cardMaxH = Math.max(260, Math.min(520, openBelow ? spaceBelow : spaceAbove));
 
   const preferRightAlign = renderPos.x > viewport.w * 0.5;
   const idealCardX = preferRightAlign ? renderPos.x + orbFootprint - cardWidth : renderPos.x;
@@ -1229,8 +1229,9 @@ export default function OdeeBuddy() {
       setTab('guide');
       return;
     }
-    if (prompt.actionType === 'openAiTab') {
-      setTab('ai');
+    if (prompt.actionType === 'focusAiInput' || prompt.actionType === 'openAiTab') {
+      setTab('assistant');
+      setTimeout(() => aiInputRef.current?.focus(), 60);
       return;
     }
     if (prompt.actionType === 'toggleQuotes') {
@@ -1319,527 +1320,596 @@ export default function OdeeBuddy() {
           top: `${renderPos.y}px`,
         }}
       >
-        {/* ── Expanded Main Odee Window (Hidden when active Tour Thought Cloud is showing) ── */}
+        {/* ── Expanded Main Odee Window (Mobile Ergonomic Bottom Sheet / Desktop Floating Popover) ── */}
+        {open && !isTutorialCloud && isMobileScreen && (
+          <div
+            className="fixed inset-0 z-10 bg-black/40 backdrop-blur-[2px] pointer-events-auto animate-fade-in"
+            onClick={() => setOpen(false)}
+            aria-hidden="true"
+          />
+        )}
         {open && !isTutorialCloud && (
           <div
             ref={cardRef}
-            className={`pointer-events-auto z-20 rounded-[24px] border p-3.5 sm:p-4 shadow-2xl animate-odee-panel overflow-hidden flex flex-col${
-              isNotebook ? ' nb-brass-corner' : ''
-            }`}
-          style={{
-            position: 'absolute',
-            width: `${cardWidth}px`,
-            maxHeight: `${cardMaxH}px`,
-            left: `${cardLeftRel}px`,
-            ...(openBelow ? { top: 'calc(100% + 10px)' } : { bottom: 'calc(100% + 10px)' }),
-            background: 'var(--bg-card-solid)',
-            borderColor: 'var(--border-card)',
-            backdropFilter: 'blur(36px)',
-            WebkitBackdropFilter: 'blur(36px)',
-            boxShadow: '0 24px 60px rgba(0,0,0,0.62), inset 0 1px 0 rgba(255,255,255,0.1)',
-          }}
-        >
-          {/* Card Header (Also Draggable!) with Living Odee Face */}
-          <div
-            onPointerDown={startDrag}
-            className="flex items-center justify-between gap-2 pb-2.5 sm:pb-3 mb-2.5 sm:mb-3 border-b cursor-grab active:cursor-grabbing shrink-0 min-w-0"
-            style={{ borderColor: 'var(--border-subtle)', touchAction: 'none' }}
+            role="dialog"
+            aria-label={`${buddyName} companion`}
+            className={
+              isMobileScreen
+                ? `fixed inset-x-2.5 bottom-[max(0.75rem,env(safe-area-inset-bottom))] max-w-[440px] mx-auto z-20 pointer-events-auto rounded-[28px] border p-3.5 shadow-2xl animate-sheet-bounce overflow-hidden flex flex-col${
+                    isNotebook ? ' nb-brass-corner' : ''
+                  }`
+                : `pointer-events-auto z-20 rounded-[24px] border p-4 shadow-2xl animate-odee-panel overflow-hidden flex flex-col${
+                    isNotebook ? ' nb-brass-corner' : ''
+                  }`
+            }
+            style={
+              isMobileScreen
+                ? {
+                    maxHeight: 'min(76dvh, 560px)',
+                    background: 'var(--bg-card-solid)',
+                    borderColor: 'var(--border-card)',
+                    backdropFilter: 'blur(36px)',
+                    WebkitBackdropFilter: 'blur(36px)',
+                    boxShadow: isLightTheme
+                      ? '0 18px 48px rgba(15,23,42,0.18), 0 -4px 20px rgba(0,0,0,0.08)'
+                      : '0 24px 60px rgba(0,0,0,0.72), inset 0 1px 0 rgba(255,255,255,0.12)',
+                  }
+                : {
+                    position: 'absolute',
+                    width: `${cardWidth}px`,
+                    maxHeight: `${cardMaxH}px`,
+                    left: `${cardLeftRel}px`,
+                    ...(openBelow ? { top: 'calc(100% + 10px)' } : { bottom: 'calc(100% + 10px)' }),
+                    background: 'var(--bg-card-solid)',
+                    borderColor: 'var(--border-card)',
+                    backdropFilter: 'blur(36px)',
+                    WebkitBackdropFilter: 'blur(36px)',
+                    boxShadow: isLightTheme
+                      ? '0 20px 50px rgba(15,23,42,0.16), 0 0 0 1px var(--border-subtle)'
+                      : '0 24px 60px rgba(0,0,0,0.62), inset 0 1px 0 rgba(255,255,255,0.1)',
+                  }
+            }
           >
-            <div className="flex items-center gap-2.5 min-w-0">
-              <button
-                type="button"
-                data-no-drag="true"
-                onClick={cycleFaceMood}
-                className="cursor-pointer active:scale-90 transition-transform"
-                title={`Tap ${buddyName} to change expression!`}
+            {/* Mobile Sheet Drag Handle */}
+            {isMobileScreen && (
+              <div
+                className="flex justify-center pb-2 -mt-0.5 shrink-0"
+                onTouchStart={(e) => {
+                  sheetTouchStartY.current = e.touches[0].clientY;
+                }}
+                onTouchEnd={(e) => {
+                  if (sheetTouchStartY.current === null) return;
+                  const diff = e.changedTouches[0].clientY - sheetTouchStartY.current;
+                  sheetTouchStartY.current = null;
+                  if (diff > 55) {
+                    if (playChime) playChime('pop');
+                    setOpen(false);
+                  }
+                }}
               >
-                <OdeeAvatar mood={computedMood} size="sm" active themeId={buddyThemeId} />
-              </button>
-              <div className="min-w-0">
-                <div className="flex items-center gap-1.5">
-                  <span className="text-sm font-extrabold font-display tracking-tight truncate max-w-[110px]" style={{ color: 'var(--text-primary)' }}>
-                    {buddyName}
-                  </span>
-                  {isAuthenticated && (
-                    <button
-                      type="button"
-                      data-no-drag="true"
-                      onClick={() => {
+                <div className="w-10 h-1 rounded-full opacity-35" style={{ background: 'var(--text-muted)' }} />
+              </div>
+            )}
+
+            {/* Card Header (Draggable on Desktop, Swipe-Down Friendly on Mobile) with Living Odee Face */}
+            <div
+              onPointerDown={!isMobileScreen ? startDrag : undefined}
+              onTouchStart={
+                isMobileScreen
+                  ? (e) => {
+                      sheetTouchStartY.current = e.touches[0].clientY;
+                    }
+                  : undefined
+              }
+              onTouchEnd={
+                isMobileScreen
+                  ? (e) => {
+                      if (sheetTouchStartY.current === null) return;
+                      const diff = e.changedTouches[0].clientY - sheetTouchStartY.current;
+                      sheetTouchStartY.current = null;
+                      if (diff > 55) {
                         if (playChime) playChime('pop');
                         setOpen(false);
-                        navigate('/settings/odee');
-                      }}
-                      className="p-0.5 rounded-md hover:bg-white/10 transition-colors cursor-pointer shrink-0"
-                      style={{ color: 'var(--text-muted)' }}
-                      title={`Open ${buddyName} settings`}
-                      aria-label="Open buddy settings"
-                    >
-                      <Pencil size={10} />
-                    </button>
-                  )}
-                  <span
-                    className="text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-md border shrink-0"
-                    style={{
-                      background: `color-mix(in srgb, ${buddyPalette.dotColor} 18%, var(--bg-surface))`,
-                      borderColor: `color-mix(in srgb, ${buddyPalette.dotColor} 40%, transparent)`,
-                      color: buddyPalette.dotColor,
-                    }}
-                  >
-                    {MOOD_LABELS[computedMood] || 'Guide'}
-                  </span>
-                </div>
-                <p className="text-[10px] font-mono truncate flex items-center gap-1" style={{ color: 'var(--text-muted)' }}>
-                  <GripHorizontal size={10} className="shrink-0 opacity-70" />
-                  <span>{guide.areaLabel} · Drag anywhere</span>
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-1 shrink-0">
-              <button
-                type="button"
-                data-no-drag="true"
-                onClick={() => {
-                  if (playChime) playChime('pop');
-                  setOpen(false);
-                  setWelcomeOpen(true);
-                }}
-                className="h-7 w-7 rounded-lg border flex items-center justify-center transition-all hover:brightness-125 active:scale-90 cursor-pointer"
-                style={{
-                  background: 'var(--bg-surface)',
-                  borderColor: 'var(--border-subtle)',
-                  color: buddyPalette.dotColor,
-                }}
-                title={`Watch ${buddyName} intro reel`}
-                aria-label={`Watch ${buddyName} intro reel`}
-              >
-                <Film size={12} />
-              </button>
-              <button
-                type="button"
-                data-no-drag="true"
-                onClick={() => {
-                  if (playChime) playChime('pop');
-                  setOpen(false);
-                  updateSetting?.('showOdee', false);
-                }}
-                className="h-7 px-2 rounded-lg border flex items-center gap-1 text-[10px] font-semibold transition-all hover:text-rose-400 cursor-pointer"
-                style={{
-                  background: 'var(--bg-surface)',
-                  borderColor: 'var(--border-subtle)',
-                  color: 'var(--text-muted)',
-                }}
-                title={`Hide ${buddyName} (re-enable anytime in Settings or Ctrl+K)`}
-              >
-                <EyeOff size={11} />
-                <span className="hidden xs:inline">Hide</span>
-              </button>
-              <button
-                type="button"
-                data-no-drag="true"
-                onClick={() => setOpen(false)}
-                className="h-7 w-7 rounded-lg border flex items-center justify-center transition-all hover:brightness-125 active:scale-90 cursor-pointer"
-                style={{
-                  background: 'var(--bg-surface)',
-                  borderColor: 'var(--border-subtle)',
-                  color: 'var(--text-muted)',
-                }}
-                aria-label={`Minimize ${buddyName}`}
-              >
-                <X size={13} />
-              </button>
-            </div>
-          </div>
-
-          {/* Mode Tabs: Guide | Help | AI */}
-          <div
-            ref={modeTabsRef}
-            className="relative grid grid-cols-3 p-1 gap-1 rounded-xl border mb-2.5 sm:mb-3 shrink-0"
-            style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
-          >
-            <SlidingIndicator
-              containerRef={modeTabsRef}
-              activeKey={tab}
-              observeKey={open}
-              className="rounded-lg"
-              style={{
-                background: 'var(--bg-card-solid)',
-                boxShadow: '0 2px 6px rgba(0,0,0,0.2)',
-              }}
-            />
-            <button
-              type="button"
-              data-slide-key="guide"
-              onClick={() => {
-                if (playChime) playChime('pop');
-                setTab('guide');
-              }}
-              className="relative z-10 flex items-center justify-center gap-1 py-1.5 rounded-lg text-[11px] font-bold transition-colors duration-200 cursor-pointer"
-              style={{
-                color: tab === 'guide' ? 'var(--text-primary)' : 'var(--text-muted)',
-              }}
-            >
-              <Compass size={11} style={tab === 'guide' ? { color: buddyPalette.dotColor } : undefined} />
-              <span>Guide</span>
-            </button>
-            <button
-              type="button"
-              data-slide-key="help"
-              onClick={() => {
-                if (playChime) playChime('pop');
-                setTab('help');
-              }}
-              className="relative z-10 flex items-center justify-center gap-1 py-1.5 rounded-lg text-[11px] font-bold transition-colors duration-200 cursor-pointer"
-              style={{
-                color: tab === 'help' ? 'var(--text-primary)' : 'var(--text-muted)',
-              }}
-            >
-              <HelpCircle size={11} style={tab === 'help' ? { color: buddyPalette.dotColor } : undefined} />
-              <span>Help</span>
-            </button>
-            <button
-              type="button"
-              data-slide-key="ai"
-              onClick={() => {
-                if (playChime) playChime('pop');
-                setTab('ai');
-              }}
-              className="relative z-10 flex items-center justify-center gap-1 py-1.5 rounded-lg text-[11px] font-bold transition-colors duration-200 cursor-pointer"
-              style={{
-                color: tab === 'ai' ? 'var(--text-primary)' : 'var(--text-muted)',
-              }}
-            >
-              <Wand2 size={11} style={tab === 'ai' ? { color: buddyPalette.dotColor } : undefined} />
-              <span>AI</span>
-            </button>
-          </div>
-
-          {/* Scrollable Body (Adapts to Short / Mobile Landscape Screens) */}
-          <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar pr-0.5">
-          {/* Tab 1: Guided Page Walkthrough */}
-          {tab === 'guide' ? (
-            <div className="space-y-3">
-              <div
-                className="p-3 rounded-2xl border space-y-1.5"
-                style={{
-                  background: 'var(--bg-surface)',
-                  borderColor: 'var(--border-subtle)',
-                }}
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <h4 className="text-xs sm:text-[13px] font-extrabold font-display" style={{ color: 'var(--text-primary)' }}>
-                    {currentStep.title}
-                  </h4>
-                  <span
-                    className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-lg shrink-0"
-                    style={{ background: 'var(--bg-card-solid)', color: 'var(--accent-color)' }}
-                  >
-                    {stepIdx + 1}/{guide.steps.length}
-                  </span>
-                </div>
-                <p className="text-xs leading-relaxed" style={{ color: 'var(--text-muted)' }}>
-                  {currentStep.body}
-                </p>
-
-                {/* Step Progress Dots */}
-                <div className="flex items-center gap-1.5 pt-1">
-                  {guide.steps.map((_, idx) => (
-                    <button
-                      key={idx}
-                      type="button"
-                      onClick={() => {
-                        if (playChime) playChime('pop');
-                        setManualMood(null);
-                        setStepIdx(idx);
-                      }}
-                      className="h-1.5 rounded-full transition-all cursor-pointer"
-                      style={{
-                        width: idx === stepIdx ? '18px' : '6px',
-                        background: idx === stepIdx ? 'var(--accent-color)' : 'var(--border-card)',
-                      }}
-                      aria-label={`Step ${idx + 1}`}
-                    />
-                  ))}
-                </div>
-              </div>
-
-              {/* Full-Site Guided Tour Launcher ("Get Tutorial") */}
-              <button
-                type="button"
-                onClick={startFullWebsiteTour}
-                className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl border text-xs font-bold transition-all hover:brightness-110 active:scale-[0.98] cursor-pointer"
-                style={{
-                  background: 'var(--bg-surface)',
-                  borderColor: 'var(--border-card)',
-                  color: 'var(--text-primary)',
-                }}
-              >
-                <span className="flex items-center gap-2 min-w-0">
-                  <MousePointerClick size={14} style={{ color: buddyPalette.dotColor }} className="shrink-0" />
-                  <span className="truncate">Get Tutorial</span>
-                </span>
-                <span
-                  className="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-lg shrink-0"
-                  style={{
-                    background: `color-mix(in srgb, ${buddyPalette.dotColor} 16%, transparent)`,
-                    color: buddyPalette.dotColor,
-                  }}
-                >
-                  Start
-                </span>
-              </button>
-
-              {/* Navigation Footer */}
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-1 shrink-0">
-                  <button
-                    type="button"
-                    onClick={handlePrevStep}
-                    className="h-8 w-8 rounded-xl border flex items-center justify-center transition-all hover:brightness-125 active:scale-90 cursor-pointer"
-                    style={{
-                      background: 'var(--bg-surface)',
-                      borderColor: 'var(--border-subtle)',
-                      color: 'var(--text-primary)',
-                    }}
-                    aria-label="Previous tip"
-                  >
-                    <ChevronLeft size={14} />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleNextStep}
-                    className="h-8 px-2.5 rounded-xl border flex items-center gap-1 text-[11px] font-bold transition-all hover:brightness-125 active:scale-95 cursor-pointer"
-                    style={{
-                      background: 'var(--bg-surface)',
-                      borderColor: 'var(--border-subtle)',
-                      color: 'var(--text-primary)',
-                    }}
-                  >
-                    <span>Next</span>
-                    <ChevronRight size={13} />
-                  </button>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (playChime) playChime('pop');
-                    navigate(guide.nextRoute);
-                  }}
-                  className="btn-glass-primary px-3 py-1.5 rounded-xl text-[11px] font-bold text-white cursor-pointer whitespace-nowrap"
-                >
-                  <span>{guide.nextLabel}</span>
-                </button>
-              </div>
-            </div>
-          ) : tab === 'help' ? (
-            /* Tab 2: Interactive Quick Help & Face Switcher */
-            <div className="space-y-2.5">
-              <div className="flex flex-wrap gap-1.5">
-                {(isAuthenticated ? getWorkspaceQuickPrompts(isMobileScreen) : AUTH_QUICK_PROMPTS).map((p) => {
-                  const selected = activePrompt?.id === p.id;
-                  return (
-                    <button
-                      key={p.id}
-                      type="button"
-                      onClick={() => handleQuickPrompt(p)}
-                      className="px-2.5 py-1.5 rounded-xl border text-[11px] font-semibold transition-all active:scale-95 cursor-pointer"
-                      style={
-                        selected
-                          ? {
-                              background: 'color-mix(in srgb, var(--accent-color) 16%, var(--bg-surface))',
-                              borderColor: 'var(--accent-color)',
-                              color: 'var(--accent-color)',
-                            }
-                          : {
-                              background: 'var(--bg-surface)',
-                              borderColor: 'var(--border-subtle)',
-                              color: 'var(--text-secondary)',
-                            }
                       }
-                    >
-                      {p.label}
-                    </button>
-                  );
-                })}
+                    }
+                  : undefined
+              }
+              className={`flex items-center justify-between gap-2 pb-2.5 mb-2.5 border-b shrink-0 min-w-0 ${
+                isMobileScreen ? '' : 'cursor-grab active:cursor-grabbing'
+              }`}
+              style={{ borderColor: 'var(--border-subtle)', touchAction: isMobileScreen ? 'pan-x' : 'none' }}
+            >
+              <div className="flex items-center gap-2.5 min-w-0">
                 <button
                   type="button"
+                  data-no-drag="true"
                   onClick={cycleFaceMood}
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border text-[11px] font-semibold transition-all hover:brightness-125 active:scale-95 cursor-pointer"
-                  style={{
-                    background: 'var(--bg-surface)',
-                    borderColor: 'var(--border-subtle)',
-                    color: 'var(--text-muted)',
-                  }}
+                  className="cursor-pointer active:scale-90 transition-transform shrink-0"
+                  title={`Tap ${buddyName} to change expression!`}
                 >
-                  <Smile size={11} style={{ color: 'var(--accent-color)' }} />
-                  <span>Switch Face</span>
+                  <OdeeAvatar mood={computedMood} size="sm" active themeId={buddyThemeId} />
                 </button>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-sm font-extrabold font-display tracking-tight truncate max-w-[115px]" style={{ color: 'var(--text-primary)' }}>
+                      {buddyName}
+                    </span>
+                    {isAuthenticated && (
+                      <button
+                        type="button"
+                        data-no-drag="true"
+                        onClick={() => {
+                          if (playChime) playChime('pop');
+                          setOpen(false);
+                          navigate('/settings/odee');
+                        }}
+                        className="p-1 rounded-md hover:bg-[var(--bg-surface)] transition-colors cursor-pointer shrink-0"
+                        style={{ color: 'var(--text-muted)' }}
+                        title={`Open ${buddyName} settings`}
+                        aria-label="Open buddy settings"
+                      >
+                        <Pencil size={11} />
+                      </button>
+                    )}
+                    <span
+                      className="inline-flex items-center gap-1 text-[9.5px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-md border shrink-0"
+                      style={{
+                        background: `color-mix(in srgb, ${buddyPalette.dotColor} 16%, var(--bg-surface))`,
+                        borderColor: `color-mix(in srgb, ${buddyPalette.dotColor} 40%, transparent)`,
+                        color: 'var(--text-primary)',
+                      }}
+                    >
+                      <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ background: buddyPalette.dotColor }} />
+                      {MOOD_LABELS[computedMood] || 'Guide'}
+                    </span>
+                  </div>
+                  <p className="text-[10px] font-mono truncate flex items-center gap-1" style={{ color: 'var(--text-muted)' }}>
+                    {!isMobileScreen && <GripHorizontal size={10} className="shrink-0 opacity-70" />}
+                    <span>{guide.areaLabel}{isMobileScreen ? ' · Swipe down to close' : ' · Drag anywhere'}</span>
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-1 shrink-0">
                 <button
                   type="button"
+                  data-no-drag="true"
                   onClick={() => {
                     if (playChime) playChime('pop');
                     setOpen(false);
                     setWelcomeOpen(true);
                   }}
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border text-[11px] font-semibold transition-all hover:brightness-125 active:scale-95 cursor-pointer"
+                  className="h-8 w-8 rounded-xl border flex items-center justify-center transition-all hover:brightness-110 active:scale-90 cursor-pointer"
                   style={{
                     background: 'var(--bg-surface)',
                     borderColor: 'var(--border-subtle)',
-                    color: buddyPalette.dotColor,
+                    color: 'var(--accent-color)',
                   }}
+                  title={`Watch ${buddyName} intro reel`}
+                  aria-label={`Watch ${buddyName} intro reel`}
                 >
-                  <Film size={11} />
-                  <span>Watch Intro</span>
+                  <Film size={13} />
+                </button>
+                <button
+                  type="button"
+                  data-no-drag="true"
+                  onClick={() => {
+                    if (playChime) playChime('pop');
+                    setOpen(false);
+                    updateSetting?.('showOdee', false);
+                  }}
+                  className="h-8 px-2 rounded-xl border flex items-center gap-1 text-[10px] font-semibold transition-all hover:text-rose-600 dark:hover:text-rose-400 cursor-pointer"
+                  style={{
+                    background: 'var(--bg-surface)',
+                    borderColor: 'var(--border-subtle)',
+                    color: 'var(--text-muted)',
+                  }}
+                  title={`Hide ${buddyName} (re-enable anytime in Settings or Ctrl+K)`}
+                >
+                  <EyeOff size={12} />
+                  <span className="hidden xs:inline">Hide</span>
+                </button>
+                <button
+                  type="button"
+                  data-no-drag="true"
+                  onClick={() => setOpen(false)}
+                  className="h-8 w-8 rounded-xl border flex items-center justify-center transition-all hover:brightness-110 active:scale-90 cursor-pointer"
+                  style={{
+                    background: 'var(--bg-surface)',
+                    borderColor: 'var(--border-subtle)',
+                    color: 'var(--text-muted)',
+                  }}
+                  aria-label={`Minimize ${buddyName}`}
+                >
+                  <X size={14} />
                 </button>
               </div>
+            </div>
 
-              {activePrompt ? (
-                <div
-                  className="p-3 rounded-2xl border space-y-2 animate-fade-in"
-                  style={{
-                    background: 'var(--bg-surface)',
-                    borderColor: 'var(--border-subtle)',
-                  }}
-                >
-                  <p className="text-xs leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
-                    {activePrompt.reply}
-                  </p>
+            {/* Unified 2-Tab Bar: Guide | Ask & Help */}
+            <div
+              ref={modeTabsRef}
+              className="relative grid grid-cols-2 p-1 gap-1 rounded-2xl border mb-2.5 sm:mb-3 shrink-0"
+              style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
+            >
+              <SlidingIndicator
+                containerRef={modeTabsRef}
+                activeKey={tab}
+                observeKey={`${open}-${isMobileScreen}`}
+                className="rounded-xl"
+                style={{
+                  background: 'var(--bg-card-solid)',
+                  boxShadow: '0 2px 8px rgba(0,0,0,0.18)',
+                }}
+              />
+              <button
+                type="button"
+                data-slide-key="guide"
+                onClick={() => {
+                  if (playChime) playChime('pop');
+                  setTab('guide');
+                }}
+                className="relative z-10 flex items-center justify-center gap-1.5 py-2 sm:py-1.5 min-h-[34px] rounded-xl text-xs font-bold transition-colors duration-200 cursor-pointer"
+                style={{
+                  color: tab === 'guide' ? 'var(--text-primary)' : 'var(--text-muted)',
+                }}
+              >
+                <Compass size={13} style={tab === 'guide' ? { color: 'var(--accent-color)' } : undefined} />
+                <span>Guide</span>
+              </button>
+              <button
+                type="button"
+                data-slide-key="assistant"
+                onClick={() => {
+                  if (playChime) playChime('pop');
+                  setTab('assistant');
+                }}
+                className="relative z-10 flex items-center justify-center gap-1.5 py-2 sm:py-1.5 min-h-[34px] rounded-xl text-xs font-bold transition-colors duration-200 cursor-pointer"
+                style={{
+                  color: tab === 'assistant' ? 'var(--text-primary)' : 'var(--text-muted)',
+                }}
+              >
+                <Wand2 size={13} style={tab === 'assistant' ? { color: 'var(--accent-color)' } : undefined} />
+                <span>Ask &amp; Help</span>
+              </button>
+            </div>
+
+            {/* Scrollable Body (Adapts Comfortably to Mobile & Desktop Screens) */}
+            <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar pr-0.5 space-y-3">
+              {/* Tab 1: Guided Page Walkthrough */}
+              {tab === 'guide' && (
+                <div className="space-y-3">
+                  <div
+                    className="p-3.5 rounded-2xl border space-y-2"
+                    style={{
+                      background: 'var(--bg-surface)',
+                      borderColor: 'var(--border-subtle)',
+                    }}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <h4 className="text-[13px] font-extrabold font-display leading-snug" style={{ color: 'var(--text-primary)' }}>
+                        {currentStep.title}
+                      </h4>
+                      <span
+                        className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-lg shrink-0"
+                        style={{ background: 'var(--bg-card-solid)', color: 'var(--accent-color)' }}
+                      >
+                        {stepIdx + 1}/{guide.steps.length}
+                      </span>
+                    </div>
+                    <p className="text-xs leading-relaxed" style={{ color: 'var(--text-muted)' }}>
+                      {currentStep.body}
+                    </p>
+
+                    {/* Step Progress Dots */}
+                    <div className="flex items-center gap-1.5 pt-1">
+                      {guide.steps.map((_, idx) => (
+                        <button
+                          key={idx}
+                          type="button"
+                          onClick={() => {
+                            if (playChime) playChime('pop');
+                            setManualMood(null);
+                            setStepIdx(idx);
+                          }}
+                          className="h-2 rounded-full transition-all cursor-pointer"
+                          style={{
+                            width: idx === stepIdx ? '20px' : '8px',
+                            background: idx === stepIdx ? 'var(--accent-color)' : 'var(--border-card)',
+                          }}
+                          aria-label={`Step ${idx + 1}`}
+                        />
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Full-Site Guided Tour Launcher ("Get Tutorial") */}
                   <button
                     type="button"
-                    onClick={() => runPromptAction(activePrompt)}
-                    className="btn-glass-primary px-3 py-1.5 rounded-xl text-[11px] font-bold text-white cursor-pointer"
+                    onClick={startFullWebsiteTour}
+                    className="w-full flex items-center justify-between gap-2 px-3.5 py-2.5 min-h-[42px] rounded-2xl border text-xs font-bold transition-all hover:brightness-105 active:scale-[0.98] cursor-pointer"
+                    style={{
+                      background: 'var(--bg-surface)',
+                      borderColor: 'var(--border-card)',
+                      color: 'var(--text-primary)',
+                    }}
                   >
-                    <span>{activePrompt.actionLabel}</span>
-                    <ArrowRight size={11} />
+                    <span className="flex items-center gap-2 min-w-0">
+                      <MousePointerClick size={15} style={{ color: 'var(--accent-color)' }} className="shrink-0" />
+                      <span className="truncate">Get Interactive Tutorial</span>
+                    </span>
+                    <span
+                      className="text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-lg shrink-0"
+                      style={{
+                        background: 'color-mix(in srgb, var(--accent-color) 16%, transparent)',
+                        color: 'var(--accent-color)',
+                      }}
+                    >
+                      Start
+                    </span>
                   </button>
+
+                  {/* Thumb-Friendly Navigation Footer */}
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <button
+                        type="button"
+                        onClick={handlePrevStep}
+                        className="h-9 w-9 rounded-xl border flex items-center justify-center transition-all hover:brightness-110 active:scale-90 cursor-pointer"
+                        style={{
+                          background: 'var(--bg-surface)',
+                          borderColor: 'var(--border-subtle)',
+                          color: 'var(--text-primary)',
+                        }}
+                        aria-label="Previous tip"
+                      >
+                        <ChevronLeft size={15} />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleNextStep}
+                        className="h-9 px-3 rounded-xl border flex items-center gap-1 text-xs font-bold transition-all hover:brightness-110 active:scale-95 cursor-pointer"
+                        style={{
+                          background: 'var(--bg-surface)',
+                          borderColor: 'var(--border-subtle)',
+                          color: 'var(--text-primary)',
+                        }}
+                      >
+                        <span>Next Tip</span>
+                        <ChevronRight size={14} />
+                      </button>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (playChime) playChime('pop');
+                        navigate(guide.nextRoute);
+                      }}
+                      className="btn-glass-primary px-3.5 py-2 min-h-[36px] rounded-xl text-xs font-bold cursor-pointer whitespace-nowrap"
+                    >
+                      <span>{guide.nextLabel}</span>
+                    </button>
+                  </div>
                 </div>
-              ) : (
-                <div
-                  className="p-3 rounded-2xl border text-center"
-                  style={{
-                    background: 'var(--bg-surface)',
-                    borderColor: 'var(--border-subtle)',
-                  }}
-                >
-                  <Sparkles size={16} className="mx-auto mb-1 opacity-75" style={{ color: 'var(--accent-color)' }} />
-                  <p className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
-                    Tap any topic above for instant answers &amp; 1-tap actions!
-                  </p>
+              )}
+
+              {/* Tab 2: Merged Ask & Help (1-Tap Quick Help + Interactive AI Commands) */}
+              {tab === 'assistant' && (
+                <div className="space-y-2.5">
+                  {/* Horizontal Quick Help Topics (Easy 1-Thumb Swipe on Mobile, Wrap on Desktop) */}
+                  <div>
+                    <div className="flex items-center justify-between gap-2 mb-1.5 px-0.5">
+                      <span className="text-[10px] font-bold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
+                        Quick Help Topics
+                      </span>
+                      <button
+                        type="button"
+                        onClick={cycleFaceMood}
+                        className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-lg border transition-all active:scale-95 cursor-pointer"
+                        style={{
+                          background: 'var(--bg-surface)',
+                          borderColor: 'var(--border-subtle)',
+                          color: 'var(--text-muted)',
+                        }}
+                      >
+                        <Smile size={10} style={{ color: 'var(--accent-color)' }} />
+                        <span>Mood</span>
+                      </button>
+                    </div>
+
+                    <div className="flex sm:flex-wrap items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 touch-pan-x">
+                      {(isAuthenticated ? getWorkspaceQuickPrompts(isMobileScreen) : AUTH_QUICK_PROMPTS).map((p) => {
+                        const selected = activePrompt?.id === p.id;
+                        return (
+                          <button
+                            key={p.id}
+                            type="button"
+                            onClick={() => handleQuickPrompt(selected ? null : p)}
+                            className="px-2.5 py-1.5 min-h-[32px] rounded-xl border text-[11px] font-semibold transition-all active:scale-95 cursor-pointer shrink-0 whitespace-nowrap"
+                            style={
+                              selected
+                                ? {
+                                    background: 'color-mix(in srgb, var(--accent-color) 16%, var(--bg-surface))',
+                                    borderColor: 'var(--accent-color)',
+                                    color: 'var(--accent-color)',
+                                  }
+                                : {
+                                    background: 'var(--bg-surface)',
+                                    borderColor: 'var(--border-subtle)',
+                                    color: 'var(--text-secondary)',
+                                  }
+                            }
+                          >
+                            {p.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Dismissible Quick Help Answer Card */}
+                  {activePrompt && (
+                    <div
+                      className="p-3 rounded-2xl border space-y-2 animate-fade-in relative"
+                      style={{
+                        background: 'var(--bg-surface)',
+                        borderColor: 'color-mix(in srgb, var(--accent-color) 35%, var(--border-subtle))',
+                      }}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => setActivePrompt(null)}
+                        aria-label="Dismiss answer"
+                        className="absolute top-2 right-2 p-1 rounded-lg hover:bg-[var(--bg-card-solid)] cursor-pointer"
+                        style={{ color: 'var(--text-muted)' }}
+                      >
+                        <X size={12} />
+                      </button>
+                      <p className="text-xs leading-relaxed pr-5" style={{ color: 'var(--text-secondary)' }}>
+                        {activePrompt.reply}
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => runPromptAction(activePrompt)}
+                        className="btn-glass-primary px-3 py-1.5 min-h-[32px] rounded-xl text-[11px] font-bold cursor-pointer"
+                      >
+                        <span>{activePrompt.actionLabel}</span>
+                        <ArrowRight size={11} />
+                      </button>
+                    </div>
+                  )}
+
+                  {/* AI Starter Commands OR Live Conversation */}
+                  {aiMessages.length === 0 ? (
+                    <div
+                      className="p-3 rounded-2xl border space-y-2"
+                      style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
+                    >
+                      <div className="flex items-center gap-1.5">
+                        <Wand2 size={12} style={{ color: 'var(--accent-color)' }} />
+                        <span className="text-[11px] font-bold" style={{ color: 'var(--text-primary)' }}>
+                          Tap a command or ask {buddyName} anything:
+                        </span>
+                      </div>
+                      <div className="flex flex-wrap gap-1.5">
+                        {(isAuthenticated
+                          ? [
+                              'Change theme to Sky Mint',
+                              'Switch to Notebook Light',
+                              'Summarize today',
+                              'Add task Review slides',
+                              ...(isMobileScreen ? ['Open Fun Zone'] : ['Turn off quotes']),
+                            ]
+                          : [
+                              'Change theme to Sky Mint',
+                              'Switch to Notebook Light',
+                              'Rename yourself to Nova',
+                              location.pathname.startsWith('/signup') ? 'Go to Sign In' : 'Go to Sign Up',
+                              'Open Landing',
+                            ]
+                        ).map((cmd) => (
+                          <button
+                            key={cmd}
+                            type="button"
+                            onClick={() => handleSendAiCommand(cmd)}
+                            className="px-2.5 py-1.5 min-h-[30px] rounded-xl border text-[10.5px] font-semibold transition-all hover:brightness-110 active:scale-95 cursor-pointer text-left"
+                            style={{
+                              background: 'var(--bg-card-solid)',
+                              borderColor: 'var(--border-subtle)',
+                              color: 'var(--text-secondary)',
+                            }}
+                          >
+                            &ldquo;{cmd}&rdquo;
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between px-0.5">
+                        <span className="text-[10px] font-bold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
+                          Conversation
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setAiMessages([])}
+                          className="inline-flex items-center gap-1 text-[10px] font-semibold hover:text-rose-600 dark:hover:text-rose-400 cursor-pointer"
+                          style={{ color: 'var(--text-muted)' }}
+                        >
+                          <Trash2 size={10} />
+                          <span>Clear</span>
+                        </button>
+                      </div>
+                      <div className="space-y-2">
+                        {aiMessages.map((msg) => (
+                          <div
+                            key={msg.id}
+                            className={`flex flex-col ${msg.role === 'user' ? 'items-end' : 'items-start'}`}
+                          >
+                            <div
+                              className={`max-w-[90%] px-3 py-2 rounded-2xl text-xs leading-relaxed break-words ${
+                                msg.role === 'user' ? 'font-semibold' : 'border'
+                              }`}
+                              style={
+                                msg.role === 'user'
+                                  ? {
+                                      background: 'var(--accent-gradient)',
+                                      color: 'var(--accent-on-primary, #ffffff)',
+                                    }
+                                  : {
+                                      background: 'var(--bg-surface)',
+                                      borderColor: 'var(--border-subtle)',
+                                      color: 'var(--text-primary)',
+                                    }
+                              }
+                            >
+                              <p>{msg.text}</p>
+                              {msg.actionPath && msg.actionLabel && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    if (playChime) playChime('pop');
+                                    navigate(msg.actionPath);
+                                  }}
+                                  className="mt-1.5 inline-flex items-center gap-1 px-2.5 py-1 min-h-[28px] rounded-lg border text-[10px] font-bold transition-all hover:brightness-110 cursor-pointer"
+                                  style={{
+                                    background: 'var(--bg-card-solid)',
+                                    borderColor: 'var(--border-card)',
+                                    color: 'var(--accent-color)',
+                                  }}
+                                >
+                                  <span>{msg.actionLabel}</span>
+                                  <ArrowRight size={10} />
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                        ))}
+                        <div ref={aiEndRef} />
+                      </div>
+                    </div>
+                  )}
                 </div>
               )}
             </div>
-          ) : null}
 
-          {/* Tab 3: Interactive AI Action Assistant */}
-          {tab === 'ai' && (
-            <div className="space-y-2.5 flex flex-col">
-              {/* Starter Suggestion Chips when Chat is Empty */}
-              {aiMessages.length === 0 ? (
-                <div
-                  className="p-2.5 rounded-2xl border space-y-2"
-                  style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
-                >
-                  <div className="flex items-center gap-1.5">
-                    <Wand2 size={12} style={{ color: buddyPalette.dotColor }} />
-                    <span className="text-[11px] font-bold" style={{ color: 'var(--text-primary)' }}>
-                      Ask {buddyName} AI to take actions:
-                    </span>
-                  </div>
-                  <div className="flex flex-wrap gap-1.5">
-                    {(isAuthenticated
-                      ? [
-                          'Change theme to Sky Mint',
-                          'Switch to Notebook Light',
-                          'Summarize today',
-                          'Add task Review slides',
-                          ...(isMobileScreen ? ['Open Fun Zone'] : ['Turn off quotes']),
-                        ]
-                      : [
-                          'Change theme to Sky Mint',
-                          'Switch to Notebook Light',
-                          'Rename yourself to Nova',
-                          location.pathname.startsWith('/signup') ? 'Go to Sign In' : 'Go to Sign Up',
-                          'Open Landing',
-                        ]
-                    ).map((cmd) => (
-                      <button
-                        key={cmd}
-                        type="button"
-                        onClick={() => handleSendAiCommand(cmd)}
-                        className="px-2 py-1 rounded-xl border text-[10px] font-semibold transition-all hover:brightness-125 active:scale-95 cursor-pointer text-left"
-                        style={{
-                          background: 'var(--bg-card-solid)',
-                          borderColor: 'var(--border-subtle)',
-                          color: 'var(--text-secondary)',
-                        }}
-                      >
-                        &ldquo;{cmd}&rdquo;
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              ) : (
-                <div className="space-y-2 max-h-[170px] overflow-y-auto custom-scrollbar pr-0.5">
-                  {aiMessages.map((msg) => (
-                    <div
-                      key={msg.id}
-                      className={`flex flex-col ${msg.role === 'user' ? 'items-end' : 'items-start'}`}
-                    >
-                      <div
-                        className={`max-w-[90%] px-3 py-2 rounded-2xl text-xs leading-relaxed ${
-                          msg.role === 'user' ? 'text-white font-semibold' : 'border'
-                        }`}
-                        style={
-                          msg.role === 'user'
-                            ? { background: 'var(--accent-gradient)' }
-                            : {
-                                background: 'var(--bg-surface)',
-                                borderColor: 'var(--border-subtle)',
-                                color: 'var(--text-primary)',
-                              }
-                        }
-                      >
-                        <p>{msg.text}</p>
-                        {msg.actionPath && msg.actionLabel && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              if (playChime) playChime('pop');
-                              navigate(msg.actionPath);
-                            }}
-                            className="mt-1.5 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-[10px] font-bold transition-all hover:brightness-125 cursor-pointer"
-                            style={{
-                              background: 'var(--bg-card-solid)',
-                              borderColor: 'var(--border-card)',
-                              color: buddyPalette.dotColor,
-                            }}
-                          >
-                            <span>{msg.actionLabel}</span>
-                            <ArrowRight size={10} />
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                  ))}
-                  <div ref={aiEndRef} />
-                </div>
-              )}
-
-              {/* Natural-Language Command Bar */}
+            {/* Pinned Bottom Command Bar (Always Under Thumb on Assistant Tab) */}
+            {tab === 'assistant' && (
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
                   handleSendAiCommand();
                 }}
-                className="flex items-center gap-1.5 pt-0.5"
+                className="flex items-center gap-2 pt-2.5 mt-2 border-t shrink-0"
+                style={{ borderColor: 'var(--border-subtle)' }}
               >
                 <input
                   ref={aiInputRef}
                   value={aiInput}
                   onChange={(e) => setAiInput(e.target.value)}
-                  placeholder={isAuthenticated ? 'e.g. Change theme to Sky Mint Dark…' : 'e.g. Switch to Notebook Light…'}
-                  className="flex-1 min-w-0 rounded-xl px-3 py-2 text-xs outline-none border transition-all"
+                  placeholder={isAuthenticated ? `Ask ${buddyName} (e.g. Change theme)…` : `Ask ${buddyName} anything…`}
+                  className="flex-1 min-w-0 rounded-xl px-3.5 py-2.5 min-h-[40px] text-base sm:text-xs outline-none border transition-all"
                   style={{
                     background: 'var(--bg-surface)',
                     borderColor: 'var(--border-card)',
@@ -1849,17 +1919,15 @@ export default function OdeeBuddy() {
                 <button
                   type="submit"
                   disabled={!aiInput.trim() || aiBusy}
-                  className="btn-glass-primary h-[34px] px-3 rounded-xl text-xs font-bold text-white cursor-pointer disabled:opacity-40 shrink-0"
+                  className="btn-glass-primary h-10 w-10 sm:w-auto sm:px-3.5 rounded-xl text-xs font-bold cursor-pointer disabled:opacity-40 shrink-0 flex items-center justify-center"
                   aria-label="Run command"
                 >
-                  <Send size={12} />
+                  <Send size={14} />
                 </button>
               </form>
-            </div>
-          )}
+            )}
           </div>
-        </div>
-      )}
+        )}
 
       {/* ── Translucent Thought Cloud Tour Mode (Only Face + Thought Cloud) ── */}
       {isTutorialCloud && (
@@ -1920,7 +1988,7 @@ export default function OdeeBuddy() {
         onPointerDown={startDrag}
         style={{ touchAction: 'none' }}
         className={`relative z-10 inline-flex items-center transition-all duration-200 ${
-          useSmartMobileDock
+          useSmartMobileDock || (isMobileScreen && open && !isTutorialCloud)
             ? 'opacity-0 scale-75 pointer-events-none'
             : `pointer-events-auto ${hasMovedDrag ? 'scale-110' : 'animate-odee-float'}`
         }`}
