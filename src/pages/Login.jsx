@@ -26,6 +26,7 @@ import { useSettings } from '../context/SettingsContext';
 import GhostFibers from '../components/GhostFibers';
 import OneDeskLogo from '../components/OneDeskLogo';
 import OdeeBuddy from '../components/OdeeBuddy';
+import SlidingIndicator from '../components/SlidingHighlight';
 
 export const THEME_FIBER_COLORS = {
   dark: { glowLine: '#140E35', glowColor: '#3437A0' },
@@ -184,6 +185,7 @@ export function AuthShell({ children, activeTab = 'login' }) {
   const isLight = isLightThemeMode(theme);
   const [infoOpen, setInfoOpen] = useState(false);
   const infoContainerRef = useRef(null);
+  const authTabsRef = useRef(null);
 
   useEffect(() => {
     function handleKeyDown(e) {
@@ -821,19 +823,29 @@ export function AuthShell({ children, activeTab = 'login' }) {
 
           {/* Mode Switcher Tabs (Sign in / Create account) */}
           <div
+            ref={authTabsRef}
             data-odee-target="auth-tabs"
-            className="grid grid-cols-2 p-0.5 rounded-full border mb-3 sm:mb-3.5"
+            className="relative grid grid-cols-2 p-0.5 rounded-full border mb-3 sm:mb-3.5"
             style={{
               background: 'var(--bg-surface)',
               borderColor: 'var(--border-card)',
             }}
           >
+            <SlidingIndicator
+              containerRef={authTabsRef}
+              activeKey={activeTab}
+              persistKey="auth-mode-tabs"
+              className="rounded-full shadow-md"
+              style={{
+                background: 'var(--accent-gradient)',
+              }}
+            />
             <Link
               to="/login"
-              className={`py-1.5 min-h-[34px] flex items-center justify-center text-xs font-bold rounded-full text-center transition-all ${activeTab === 'login' ? 'shadow-md' : 'hover:text-[var(--text-primary)]'
+              data-slide-key="login"
+              className={`relative z-10 py-1.5 min-h-[34px] flex items-center justify-center text-xs font-bold rounded-full text-center transition-colors duration-200 ${activeTab === 'login' ? '' : 'hover:text-[var(--text-primary)]'
                 }`}
               style={{
-                background: activeTab === 'login' ? 'var(--accent-gradient)' : 'transparent',
                 color: activeTab === 'login' ? 'var(--accent-on-primary, #ffffff)' : 'var(--text-muted)',
               }}
             >
@@ -841,10 +853,10 @@ export function AuthShell({ children, activeTab = 'login' }) {
             </Link>
             <Link
               to="/signup"
-              className={`py-1.5 min-h-[34px] flex items-center justify-center text-xs font-bold rounded-full text-center transition-all ${activeTab === 'signup' ? 'shadow-md' : 'hover:text-[var(--text-primary)]'
+              data-slide-key="signup"
+              className={`relative z-10 py-1.5 min-h-[34px] flex items-center justify-center text-xs font-bold rounded-full text-center transition-colors duration-200 ${activeTab === 'signup' ? '' : 'hover:text-[var(--text-primary)]'
                 }`}
               style={{
-                background: activeTab === 'signup' ? 'var(--accent-gradient)' : 'transparent',
                 color: activeTab === 'signup' ? 'var(--accent-on-primary, #ffffff)' : 'var(--text-muted)',
               }}
             >

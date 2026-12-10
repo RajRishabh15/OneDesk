@@ -14,6 +14,7 @@ import EmptyState from '../components/EmptyState';
 import Card from '../components/Card';
 import CustomSelect from '../components/CustomSelect';
 import CustomDatePicker from '../components/CustomDatePicker';
+import SlidingIndicator from '../components/SlidingHighlight';
 import { useData } from '../context/DataContext';
 import { useSettings } from '../context/SettingsContext';
 import { useTheme } from '../context/ThemeContext';
@@ -49,6 +50,8 @@ export default function Tasks() {
   const [dragId, setDragId] = useState(null);
   const location = useLocation();
   const routeTimerRef = useRef(null);
+  const statusTabsRef = useRef(null);
+  const viewToggleRef = useRef(null);
 
   useEffect(() => {
     if (location.state?.createTask) {
@@ -274,7 +277,26 @@ export default function Tasks() {
 
       {/* ── 1-Tap Status Filter Segmented Tabs (Mobile-Handy) ──── */}
       <div className="flex items-center justify-between gap-2">
-        <div data-odee-target="tasks-status-tabs" className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 max-w-full touch-pan-x flex-1">
+        <div
+          ref={statusTabsRef}
+          data-odee-target="tasks-status-tabs"
+          className="relative flex items-center gap-1 p-1 rounded-2xl border overflow-x-auto no-scrollbar max-w-full touch-pan-x flex-1"
+          style={{
+            background: 'var(--bg-surface)',
+            borderColor: 'var(--border-subtle)',
+          }}
+        >
+          <SlidingIndicator
+            containerRef={statusTabsRef}
+            activeKey={statusFilter}
+            observeKey={tasks.length}
+            className="rounded-xl"
+            style={{
+              background: 'var(--bg-card-solid)',
+              border: '1px solid var(--border-card)',
+              boxShadow: '0 2px 8px rgba(0,0,0,0.14)',
+            }}
+          />
           {[
             { id: 'All', label: 'All', count: tasks.length },
             { id: 'Todo', label: 'To Do', count: tasks.filter((t) => t.status === 'Todo').length },
@@ -285,23 +307,22 @@ export default function Tasks() {
             return (
               <button
                 key={tab.id}
+                data-slide-key={tab.id}
                 type="button"
                 onClick={() => {
                   if (playChime) playChime('pop');
                   setStatusFilter(tab.id);
                 }}
-                className={`flex items-center gap-1.5 px-3 py-1.5 min-h-[34px] rounded-xl text-xs transition-all duration-200 shrink-0 select-none active:scale-95 ${
+                className={`relative z-10 flex items-center gap-1.5 px-3 py-1.5 min-h-[34px] rounded-xl text-xs transition-colors duration-200 shrink-0 select-none active:scale-95 cursor-pointer ${
                   active ? 'font-bold' : 'font-medium opacity-80 hover:opacity-100'
                 }`}
                 style={{
-                  background: active ? 'var(--bg-card)' : 'var(--bg-surface)',
                   color: active ? 'var(--text-primary)' : 'var(--text-muted)',
-                  border: active ? '1px solid var(--border-card)' : '1px solid var(--border-subtle)',
                 }}
               >
                 <span>{tab.label}</span>
                 <span
-                  className="text-[9.5px] font-mono px-1.5 py-0.2 rounded-md"
+                  className="text-[9.5px] font-mono px-1.5 py-0.2 rounded-md transition-colors duration-200"
                   style={{
                     background: active ? 'var(--bg-surface)' : 'var(--bg-card-solid)',
                     color: active ? 'var(--accent-color)' : 'var(--text-muted)',
@@ -316,42 +337,50 @@ export default function Tasks() {
 
         {/* View Switcher Toggle (List / Kanban) */}
         <div
+          ref={viewToggleRef}
           data-odee-target="tasks-view-toggle"
-          className="hidden md:flex rounded-xl p-0.5 gap-0.5 border shrink-0"
+          className="hidden md:flex relative rounded-xl p-1 gap-0.5 border shrink-0"
           style={{
             background: 'var(--bg-surface)',
             borderColor: 'var(--border-card)',
           }}
         >
+          <SlidingIndicator
+            containerRef={viewToggleRef}
+            activeKey={view}
+            className="rounded-lg"
+            style={{
+              background: 'var(--bg-card-solid)',
+              boxShadow: '0 2px 6px rgba(0,0,0,0.18)',
+            }}
+          />
           <button
             type="button"
+            data-slide-key="list"
             onClick={() => {
               if (playChime) playChime('pop');
               setView('list');
             }}
             aria-label="List view"
-            className="p-1.5 rounded-lg transition-all active:scale-90"
-            style={
-              view === 'list'
-                ? { background: 'var(--bg-card)', color: 'var(--text-primary)' }
-                : { color: 'var(--text-muted)' }
-            }
+            className="relative z-10 p-1.5 rounded-lg transition-colors duration-200 active:scale-90 cursor-pointer"
+            style={{
+              color: view === 'list' ? 'var(--text-primary)' : 'var(--text-muted)',
+            }}
           >
             <Rows3 size={13} />
           </button>
           <button
             type="button"
+            data-slide-key="kanban"
             onClick={() => {
               if (playChime) playChime('pop');
               setView('kanban');
             }}
             aria-label="Kanban view"
-            className="p-1.5 rounded-lg transition-all active:scale-90"
-            style={
-              view === 'kanban'
-                ? { background: 'var(--bg-card)', color: 'var(--text-primary)' }
-                : { color: 'var(--text-muted)' }
-            }
+            className="relative z-10 p-1.5 rounded-lg transition-colors duration-200 active:scale-90 cursor-pointer"
+            style={{
+              color: view === 'kanban' ? 'var(--text-primary)' : 'var(--text-muted)',
+            }}
           >
             <LayoutGrid size={13} />
           </button>

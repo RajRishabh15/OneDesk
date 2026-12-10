@@ -24,6 +24,7 @@ import Modal from '../components/Modal';
 import CustomSelect from '../components/CustomSelect';
 import CustomDatePicker from '../components/CustomDatePicker';
 import CustomTimePicker from '../components/CustomTimePicker';
+import SlidingIndicator from '../components/SlidingHighlight';
 import { LabeledInput } from './Notes';
 import { useAuth } from '../context/AuthContext';
 import { useData } from '../context/DataContext';
@@ -42,6 +43,8 @@ export default function Dashboard() {
   const [inlinePriority, setInlinePriority] = useState('Medium');
   const [priorityOpen, setPriorityOpen] = useState(false);
   const priorityRef = useRef(null);
+  const filterTabsRef = useRef(null);
+  const sideTabsRef = useRef(null);
   const [activeFilter, setActiveFilter] = useState('All'); // 'All' | 'Today' | 'Completed'
 
   // Close priority dropdown on outside click
@@ -445,29 +448,34 @@ export default function Dashboard() {
 
             {/* Squircle Segmented Filter */}
             <div
-              className="inline-flex items-center gap-1 p-1 rounded-xl border text-xs font-semibold"
+              ref={filterTabsRef}
+              className="relative inline-flex items-center gap-1 p-1 rounded-xl border text-xs font-semibold"
               style={{
                 background: 'var(--bg-surface)',
                 borderColor: 'var(--border-subtle)',
               }}
             >
+              <SlidingIndicator
+                containerRef={filterTabsRef}
+                activeKey={activeFilter}
+                className="rounded-lg"
+                style={{
+                  background: 'var(--bg-card-solid)',
+                  boxShadow: '0 2px 6px rgba(0,0,0,0.2)',
+                }}
+              />
               {['All', 'Today', 'Completed'].map((tab) => {
                 const active = activeFilter === tab;
                 return (
                   <button
                     key={tab}
+                    data-slide-key={tab}
                     type="button"
                     onClick={() => setActiveFilter(tab)}
-                    className="px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all cursor-pointer active:scale-95"
-                    style={
-                      active
-                        ? {
-                            background: 'var(--bg-card-solid)',
-                            color: 'var(--text-primary)',
-                            boxShadow: '0 2px 6px rgba(0,0,0,0.22)',
-                          }
-                        : { color: 'var(--text-muted)' }
-                    }
+                    className="relative z-10 px-2.5 py-1 rounded-lg text-[11px] font-bold transition-colors duration-200 cursor-pointer active:scale-95"
+                    style={{
+                      color: active ? 'var(--text-primary)' : 'var(--text-muted)',
+                    }}
                   >
                     {tab}
                   </button>
@@ -736,41 +744,41 @@ export default function Dashboard() {
             )}
             <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--border-subtle)]" style={{ borderBottom: isNotebook ? '2px solid var(--nb-rule-color)' : undefined }}>
               <div
-                className="inline-flex items-center gap-1 p-1 rounded-xl border text-xs font-bold"
+                ref={sideTabsRef}
+                className="relative inline-flex items-center gap-1 p-1 rounded-xl border text-xs font-bold"
                 style={{
                   background: 'var(--bg-surface)',
                   borderColor: 'var(--border-subtle)',
                 }}
               >
+                <SlidingIndicator
+                  containerRef={sideTabsRef}
+                  activeKey={sideTab}
+                  className="rounded-lg"
+                  style={{
+                    background: 'var(--bg-card-solid)',
+                    boxShadow: '0 2px 6px rgba(0,0,0,0.2)',
+                  }}
+                />
                 <button
                   type="button"
+                  data-slide-key="scratchpad"
                   onClick={() => setSideTab('scratchpad')}
-                  className="px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer active:scale-95"
-                  style={
-                    sideTab === 'scratchpad'
-                      ? {
-                          background: 'var(--bg-card-solid)',
-                          color: 'var(--text-primary)',
-                          boxShadow: '0 2px 6px rgba(0,0,0,0.22)',
-                        }
-                      : { color: 'var(--text-muted)' }
-                  }
+                  className="relative z-10 px-3 py-1 rounded-lg text-xs font-bold transition-colors duration-200 cursor-pointer active:scale-95"
+                  style={{
+                    color: sideTab === 'scratchpad' ? 'var(--text-primary)' : 'var(--text-muted)',
+                  }}
                 >
                   Scratchpad
                 </button>
                 <button
                   type="button"
+                  data-slide-key="notes"
                   onClick={() => setSideTab('notes')}
-                  className="px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer active:scale-95"
-                  style={
-                    sideTab === 'notes'
-                      ? {
-                          background: 'var(--bg-card-solid)',
-                          color: 'var(--text-primary)',
-                          boxShadow: '0 2px 6px rgba(0,0,0,0.22)',
-                        }
-                      : { color: 'var(--text-muted)' }
-                  }
+                  className="relative z-10 px-3 py-1 rounded-lg text-xs font-bold transition-colors duration-200 cursor-pointer active:scale-95"
+                  style={{
+                    color: sideTab === 'notes' ? 'var(--text-primary)' : 'var(--text-muted)',
+                  }}
                 >
                   Recent Notes
                 </button>

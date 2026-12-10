@@ -15,6 +15,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { useSettings } from "../context/SettingsContext";
+import SlidingIndicator from "../components/SlidingHighlight";
 
 const COLS = 6;
 const ROWS = 6;
@@ -140,6 +141,7 @@ export default function BubblePopGame() {
   const [timerRunning, setTimerRunning] = useState(false);
   const [isNewRecord, setIsNewRecord] = useState(false);
   const [confirmResetStats, setConfirmResetStats] = useState(false);
+  const modeSwitchRef = useRef(null);
   const startTimeRef = useRef(0);
 
   // Persisted records
@@ -418,31 +420,39 @@ export default function BubblePopGame() {
         {/* Mode Switcher + Sound */}
         <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto w-full sm:w-auto">
           <div
-            className="inline-flex rounded-2xl p-1 border max-w-full"
+            ref={modeSwitchRef}
+            className="relative inline-flex rounded-2xl p-1 border max-w-full"
             style={{ background: "var(--bg-surface)", borderColor: "var(--border-subtle)" }}
           >
+            <SlidingIndicator
+              containerRef={modeSwitchRef}
+              activeKey={mode}
+              className="rounded-xl"
+              style={{
+                background: "var(--accent-gradient)",
+                boxShadow: "0 2px 10px var(--accent-glow)",
+              }}
+            />
             <button
               type="button"
+              data-slide-key="zen"
               onClick={() => handleModeSwitch("zen")}
-              className="flex items-center gap-1.5 px-2.5 xs:px-3 py-1.5 min-h-[32px] rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap"
-              style={
-                mode === "zen"
-                  ? { background: "var(--accent-gradient)", color: "var(--accent-on-primary, #ffffff)" }
-                  : { color: "var(--text-muted)" }
-              }
+              className="relative z-10 flex items-center gap-1.5 px-2.5 xs:px-3 py-1.5 min-h-[32px] rounded-xl text-xs font-bold transition-colors duration-200 cursor-pointer whitespace-nowrap"
+              style={{
+                color: mode === "zen" ? "var(--accent-on-primary, #ffffff)" : "var(--text-muted)",
+              }}
             >
               <CircleDot size={13} />
               Zen Pop
             </button>
             <button
               type="button"
+              data-slide-key="match"
               onClick={() => handleModeSwitch("match")}
-              className="flex items-center gap-1.5 px-2.5 xs:px-3 py-1.5 min-h-[32px] rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap"
-              style={
-                mode === "match"
-                  ? { background: "var(--accent-gradient)", color: "var(--accent-on-primary, #ffffff)" }
-                  : { color: "var(--text-muted)" }
-              }
+              className="relative z-10 flex items-center gap-1.5 px-2.5 xs:px-3 py-1.5 min-h-[32px] rounded-xl text-xs font-bold transition-colors duration-200 cursor-pointer whitespace-nowrap"
+              style={{
+                color: mode === "match" ? "var(--accent-on-primary, #ffffff)" : "var(--text-muted)",
+              }}
             >
               <Grid3X3 size={13} />
               Grid Clear

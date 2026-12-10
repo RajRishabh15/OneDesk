@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   ArrowRight,
@@ -22,6 +22,7 @@ import {
 import { useAuth } from '../context/AuthContext';
 import { useSettings } from '../context/SettingsContext';
 import OneDeskLogo from '../components/OneDeskLogo';
+import SlidingIndicator from '../components/SlidingHighlight';
 
 function NotebookWatermark({ subtitle = 'your life, organized on paper ✦' }) {
   return (
@@ -57,6 +58,7 @@ export default function Landing() {
 
   const [activeTab, setActiveTab] = useState('tasks');
   const [completedDemoTask, setCompletedDemoTask] = useState(false);
+  const deckTabsRef = useRef(null);
 
 
   function handleAction(path) {
@@ -259,7 +261,27 @@ export default function Landing() {
             >
               <div>
                 {/* Notebook Index Tabs (protruding divider tabs) */}
-                <div className="flex items-end gap-1 xs:gap-1.5 sm:gap-2 mb-4 pt-1 border-b border-[#e5ddcf] overflow-x-auto no-scrollbar">
+                <div
+                  ref={deckTabsRef}
+                  className="relative flex items-end gap-1 xs:gap-1.5 sm:gap-2 mb-4 pt-1 border-b border-[#e5ddcf] overflow-x-auto no-scrollbar"
+                >
+                  <SlidingIndicator
+                    containerRef={deckTabsRef}
+                    activeKey={activeTab}
+                    className="rounded-t-xl sm:rounded-t-2xl z-20"
+                    style={{
+                      background: 'transparent',
+                      borderTop: `3px solid ${
+                        activeTab === 'tasks'
+                          ? '#d97706'
+                          : activeTab === 'notes'
+                          ? '#059669'
+                          : activeTab === 'schedule'
+                          ? '#0284c7'
+                          : '#9333ea'
+                      }`,
+                    }}
+                  />
                   {[
                     {
                       id: 'tasks',
@@ -299,10 +321,11 @@ export default function Landing() {
                     return (
                       <button
                         key={tab.id}
+                        data-slide-key={tab.id}
                         type="button"
                         onClick={() => handleTabClick(tab.id)}
-                        className={`relative -mb-px flex items-center gap-1 xs:gap-1.5 sm:gap-2 px-2.5 xs:px-3.5 sm:px-4 py-2 sm:py-2.5 min-h-[36px] rounded-t-xl sm:rounded-t-2xl text-[11px] xs:text-xs sm:text-[13px] font-bold border transition-all cursor-pointer touch-manipulation whitespace-nowrap ${active
-                            ? `${tab.activeBg} ${tab.activeBorder} ${tab.activeText} border-b-transparent shadow-xs z-10`
+                        className={`relative z-10 -mb-px flex items-center gap-1 xs:gap-1.5 sm:gap-2 px-2.5 xs:px-3.5 sm:px-4 py-2 sm:py-2.5 min-h-[36px] rounded-t-xl sm:rounded-t-2xl text-[11px] xs:text-xs sm:text-[13px] font-bold border transition-colors duration-200 cursor-pointer touch-manipulation whitespace-nowrap ${active
+                            ? `${tab.activeBg} ${tab.activeBorder} ${tab.activeText} border-b-transparent shadow-xs`
                             : 'bg-[#f0ebd8]/80 text-[#64748b] border-[#ded7cb] hover:bg-[#ede6d8] hover:text-[#1c1917]'
                           }`}
                       >

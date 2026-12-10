@@ -26,6 +26,7 @@ import Modal from '../components/Modal';
 import NoteCard from '../components/NoteCard';
 import EmptyState from '../components/EmptyState';
 import Card from '../components/Card';
+import SlidingIndicator from '../components/SlidingHighlight';
 import { useData } from '../context/DataContext';
 import { useTheme } from '../context/ThemeContext';
 import { useSettings } from '../context/SettingsContext';
@@ -120,6 +121,9 @@ export default function Notes() {
 
   const location = useLocation();
   const routeTimerRef = useRef(null);
+  const layoutToggleRef = useRef(null);
+  const categoryTabsRef = useRef(null);
+  const modalTabRef = useRef(null);
 
   useEffect(() => {
     if (location.state?.createNote) {
@@ -712,41 +716,49 @@ export default function Notes() {
 
             {/* Grid vs List Layout Switcher */}
             <div
-              className="inline-flex items-center p-1 gap-0.5 rounded-xl border shrink-0"
+              ref={layoutToggleRef}
+              className="relative inline-flex items-center p-1 gap-0.5 rounded-xl border shrink-0"
               style={{
                 background: 'var(--bg-surface)',
                 borderColor: 'var(--border-card)',
               }}
             >
+              <SlidingIndicator
+                containerRef={layoutToggleRef}
+                activeKey={layout}
+                className="rounded-lg"
+                style={{
+                  background: 'var(--bg-card-solid)',
+                  boxShadow: '0 2px 6px rgba(0,0,0,0.2)',
+                }}
+              />
               <button
                 type="button"
+                data-slide-key="grid"
                 onClick={() => {
                   if (playChime) playChime('pop');
                   setLayout('grid');
                 }}
                 aria-label="Grid view"
-                className="p-1.5 rounded-lg transition-all active:scale-90 cursor-pointer"
-                style={
-                  layout === 'grid'
-                    ? { background: 'var(--bg-card-solid)', color: 'var(--accent-color)', boxShadow: '0 2px 6px rgba(0,0,0,0.2)' }
-                    : { color: 'var(--text-muted)' }
-                }
+                className="relative z-10 p-1.5 rounded-lg transition-colors duration-200 active:scale-90 cursor-pointer"
+                style={{
+                  color: layout === 'grid' ? 'var(--accent-color)' : 'var(--text-muted)',
+                }}
               >
                 <LayoutGrid size={13} />
               </button>
               <button
                 type="button"
+                data-slide-key="list"
                 onClick={() => {
                   if (playChime) playChime('pop');
                   setLayout('list');
                 }}
                 aria-label="List view"
-                className="p-1.5 rounded-lg transition-all active:scale-90 cursor-pointer"
-                style={
-                  layout === 'list'
-                    ? { background: 'var(--bg-card-solid)', color: 'var(--accent-color)', boxShadow: '0 2px 6px rgba(0,0,0,0.2)' }
-                    : { color: 'var(--text-muted)' }
-                }
+                className="relative z-10 p-1.5 rounded-lg transition-colors duration-200 active:scale-90 cursor-pointer"
+                style={{
+                  color: layout === 'list' ? 'var(--accent-color)' : 'var(--text-muted)',
+                }}
               >
                 <Rows3 size={13} />
               </button>
@@ -757,37 +769,43 @@ export default function Notes() {
         {/* Category Squircle Chips Track */}
         <div className="flex flex-wrap items-center gap-2 min-w-0">
           <div
-            className="flex items-center p-1 gap-1 rounded-xl border overflow-x-auto no-scrollbar max-w-full"
+            ref={categoryTabsRef}
+            className="relative flex items-center p-1 gap-1 rounded-xl border overflow-x-auto no-scrollbar max-w-full"
             style={{
               background: 'var(--bg-surface)',
               borderColor: 'var(--border-card)',
             }}
           >
+            <SlidingIndicator
+              containerRef={categoryTabsRef}
+              activeKey={category}
+              observeKey={`${categories.join('|')}-${notes.length}`}
+              className="rounded-lg"
+              style={{
+                background: 'var(--bg-card-solid)',
+                boxShadow: '0 2px 8px rgba(0,0,0,0.2)',
+              }}
+            />
             {categories.map((c) => {
               const count = c === 'All' ? notes.length : notes.filter((n) => n.category === c).length;
               const active = category === c;
               return (
                 <button
                   key={c}
+                  data-slide-key={c}
                   type="button"
                   onClick={() => {
                     if (playChime) playChime('pop');
                     setCategory(c);
                   }}
-                  className="flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-semibold transition-all duration-200 shrink-0 select-none cursor-pointer"
-                  style={
-                    active
-                      ? {
-                          background: 'var(--bg-card-solid)',
-                          color: 'var(--text-primary)',
-                          boxShadow: '0 2px 8px rgba(0,0,0,0.22)',
-                        }
-                      : { color: 'var(--text-muted)' }
-                  }
+                  className="relative z-10 flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-semibold transition-colors duration-200 shrink-0 select-none cursor-pointer"
+                  style={{
+                    color: active ? 'var(--text-primary)' : 'var(--text-muted)',
+                  }}
                 >
                   <span>{c}</span>
                   <span
-                    className="text-[10px] font-mono px-1.5 py-0.2 rounded-md"
+                    className="text-[10px] font-mono px-1.5 py-0.2 rounded-md transition-colors duration-200"
                     style={{
                       background: active ? 'var(--bg-surface)' : 'transparent',
                       color: active ? 'var(--accent-color)' : 'var(--text-muted)',
@@ -1031,30 +1049,39 @@ export default function Notes() {
           <div>
             <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
               <div
-                className="inline-flex items-center p-0.5 gap-0.5 rounded-xl border"
+                ref={modalTabRef}
+                className="relative inline-flex items-center p-0.5 gap-0.5 rounded-xl border"
                 style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
               >
+                <SlidingIndicator
+                  containerRef={modalTabRef}
+                  activeKey={modalTab}
+                  observeKey={modalOpen}
+                  className="rounded-lg"
+                  style={{
+                    background: 'var(--bg-card-solid)',
+                    boxShadow: '0 2px 6px rgba(0,0,0,0.16)',
+                  }}
+                />
                 <button
                   type="button"
+                  data-slide-key="write"
                   onClick={() => setModalTab('write')}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all cursor-pointer"
-                  style={
-                    modalTab === 'write'
-                      ? { background: 'var(--bg-card-solid)', color: 'var(--text-primary)' }
-                      : { color: 'var(--text-muted)' }
-                  }
+                  className="relative z-10 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold transition-colors duration-200 cursor-pointer"
+                  style={{
+                    color: modalTab === 'write' ? 'var(--text-primary)' : 'var(--text-muted)',
+                  }}
                 >
                   <PenLine size={11} /> Write
                 </button>
                 <button
                   type="button"
+                  data-slide-key="preview"
                   onClick={() => setModalTab('preview')}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all cursor-pointer"
-                  style={
-                    modalTab === 'preview'
-                      ? { background: 'var(--bg-card-solid)', color: 'var(--accent-color)' }
-                      : { color: 'var(--text-muted)' }
-                  }
+                  className="relative z-10 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold transition-colors duration-200 cursor-pointer"
+                  style={{
+                    color: modalTab === 'preview' ? 'var(--accent-color)' : 'var(--text-muted)',
+                  }}
                 >
                   <Eye size={11} /> Preview
                 </button>

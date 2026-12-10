@@ -23,6 +23,7 @@ import { useSettings } from '../context/SettingsContext';
 import { useTheme, isLightThemeMode } from '../context/ThemeContext';
 import { useOptionalData } from '../context/DataContext';
 import { ODEE_THEMES, getOdeeTheme } from '../utils/odeeThemes';
+import SlidingIndicator from './SlidingHighlight';
 import { executeOdeeCommand } from '../utils/odeeAgent';
 import OdeePointerOverlay from './OdeePointerOverlay';
 import OdeeWelcomeModal from './OdeeWelcomeModal';
@@ -756,6 +757,7 @@ export default function OdeeBuddy() {
   const orbRef = useRef(null);
   const cardRef = useRef(null);
   const tourNavTargetRef = useRef(null);
+  const modeTabsRef = useRef(null);
   const [hovered, setHovered] = useState(false);
 
   // AI Assistant Chat State
@@ -1451,53 +1453,61 @@ export default function OdeeBuddy() {
 
           {/* Mode Tabs: Guide | Help | AI */}
           <div
-            className="grid grid-cols-3 p-1 gap-1 rounded-xl border mb-2.5 sm:mb-3 shrink-0"
+            ref={modeTabsRef}
+            className="relative grid grid-cols-3 p-1 gap-1 rounded-xl border mb-2.5 sm:mb-3 shrink-0"
             style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
           >
+            <SlidingIndicator
+              containerRef={modeTabsRef}
+              activeKey={tab}
+              observeKey={open}
+              className="rounded-lg"
+              style={{
+                background: 'var(--bg-card-solid)',
+                boxShadow: '0 2px 6px rgba(0,0,0,0.2)',
+              }}
+            />
             <button
               type="button"
+              data-slide-key="guide"
               onClick={() => {
                 if (playChime) playChime('pop');
                 setTab('guide');
               }}
-              className="flex items-center justify-center gap-1 py-1.5 rounded-lg text-[11px] font-bold transition-all cursor-pointer"
-              style={
-                tab === 'guide'
-                  ? { background: 'var(--bg-card-solid)', color: 'var(--text-primary)', boxShadow: '0 2px 6px rgba(0,0,0,0.2)' }
-                  : { color: 'var(--text-muted)' }
-              }
+              className="relative z-10 flex items-center justify-center gap-1 py-1.5 rounded-lg text-[11px] font-bold transition-colors duration-200 cursor-pointer"
+              style={{
+                color: tab === 'guide' ? 'var(--text-primary)' : 'var(--text-muted)',
+              }}
             >
               <Compass size={11} style={tab === 'guide' ? { color: buddyPalette.dotColor } : undefined} />
               <span>Guide</span>
             </button>
             <button
               type="button"
+              data-slide-key="help"
               onClick={() => {
                 if (playChime) playChime('pop');
                 setTab('help');
               }}
-              className="flex items-center justify-center gap-1 py-1.5 rounded-lg text-[11px] font-bold transition-all cursor-pointer"
-              style={
-                tab === 'help'
-                  ? { background: 'var(--bg-card-solid)', color: 'var(--text-primary)', boxShadow: '0 2px 6px rgba(0,0,0,0.2)' }
-                  : { color: 'var(--text-muted)' }
-              }
+              className="relative z-10 flex items-center justify-center gap-1 py-1.5 rounded-lg text-[11px] font-bold transition-colors duration-200 cursor-pointer"
+              style={{
+                color: tab === 'help' ? 'var(--text-primary)' : 'var(--text-muted)',
+              }}
             >
               <HelpCircle size={11} style={tab === 'help' ? { color: buddyPalette.dotColor } : undefined} />
               <span>Help</span>
             </button>
             <button
               type="button"
+              data-slide-key="ai"
               onClick={() => {
                 if (playChime) playChime('pop');
                 setTab('ai');
               }}
-              className="flex items-center justify-center gap-1 py-1.5 rounded-lg text-[11px] font-bold transition-all cursor-pointer"
-              style={
-                tab === 'ai'
-                  ? { background: 'var(--bg-card-solid)', color: 'var(--text-primary)', boxShadow: '0 2px 6px rgba(0,0,0,0.2)' }
-                  : { color: 'var(--text-muted)' }
-              }
+              className="relative z-10 flex items-center justify-center gap-1 py-1.5 rounded-lg text-[11px] font-bold transition-colors duration-200 cursor-pointer"
+              style={{
+                color: tab === 'ai' ? 'var(--text-primary)' : 'var(--text-muted)',
+              }}
             >
               <Wand2 size={11} style={tab === 'ai' ? { color: buddyPalette.dotColor } : undefined} />
               <span>AI</span>

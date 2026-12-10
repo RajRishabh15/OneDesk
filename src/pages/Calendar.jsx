@@ -24,6 +24,7 @@ import EmptyState from '../components/EmptyState';
 import Toggle from '../components/Toggle';
 import CustomDatePicker from '../components/CustomDatePicker';
 import CustomTimePicker from '../components/CustomTimePicker';
+import SlidingIndicator from '../components/SlidingHighlight';
 import { useData } from '../context/DataContext';
 import { useTheme } from '../context/ThemeContext';
 import { useSettings } from '../context/SettingsContext';
@@ -129,6 +130,8 @@ export default function CalendarPage() {
   const [form, setForm] = useState(emptyForm);
   const location = useLocation();
   const routeTimerRef = useRef(null);
+  const viewSwitchRef = useRef(null);
+  const filterSwitchRef = useRef(null);
 
   useEffect(() => {
     if (location.state?.createEvent) {
@@ -348,31 +351,36 @@ export default function CalendarPage() {
         {/* Bottom Row on Mobile / Right Side on Desktop: Full-Width Switcher + Desktop CTA */}
         <div className="flex items-center justify-between lg:justify-end gap-2.5 min-w-0 w-full lg:w-auto">
           <div
+            ref={viewSwitchRef}
             data-odee-target="cal-view-modes"
-            className="grid grid-cols-4 sm:inline-flex rounded-2xl p-1 gap-1 w-full sm:w-auto border min-w-0"
+            className="relative grid grid-cols-4 sm:inline-flex rounded-2xl p-1 gap-1 w-full sm:w-auto border min-w-0"
             style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-card)' }}
           >
+            <SlidingIndicator
+              containerRef={viewSwitchRef}
+              activeKey={view}
+              className="rounded-xl"
+              style={{
+                background: 'var(--accent-gradient)',
+                boxShadow: '0 2px 10px var(--accent-glow)',
+              }}
+            />
             {VIEW_MODES.map((m) => {
               const Icon = m.icon;
               const active = view === m.id;
               return (
                 <button
                   key={m.id}
+                  data-slide-key={m.id}
                   type="button"
                   onClick={() => {
                     if (playChime) playChime('pop');
                     setView(m.id);
                   }}
-                  className="flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 rounded-xl px-1 sm:px-3.5 py-1.5 text-[11px] sm:text-xs font-bold transition-all cursor-pointer min-w-0 whitespace-nowrap"
-                  style={
-                    active
-                      ? {
-                          background: 'var(--accent-gradient)',
-                          color: '#ffffff',
-                          boxShadow: '0 2px 10px var(--accent-glow)',
-                        }
-                      : { color: 'var(--text-muted)' }
-                  }
+                  className="relative z-10 flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 rounded-xl px-1 sm:px-3.5 py-1.5 text-[11px] sm:text-xs font-bold transition-colors duration-200 cursor-pointer min-w-0 whitespace-nowrap"
+                  style={{
+                    color: active ? 'var(--accent-on-primary, #ffffff)' : 'var(--text-muted)',
+                  }}
                 >
                   <Icon size={13} className="shrink-0" />
                   <span>{m.label}</span>
@@ -504,9 +512,20 @@ export default function CalendarPage() {
 
             {/* Filter Chips: All / Events / Tasks */}
             <div
-              className="grid grid-cols-3 sm:inline-flex items-center gap-1 p-1 rounded-xl border w-full sm:w-auto shrink-0 min-w-0"
+              ref={filterSwitchRef}
+              className="relative grid grid-cols-3 sm:inline-flex items-center gap-1 p-1 rounded-xl border w-full sm:w-auto shrink-0 min-w-0"
               style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
             >
+              <SlidingIndicator
+                containerRef={filterSwitchRef}
+                activeKey={filterType}
+                observeKey={`${events.length}-${taskEvents.length}`}
+                className="rounded-lg"
+                style={{
+                  background: 'var(--bg-card-solid)',
+                  boxShadow: '0 2px 6px rgba(0,0,0,0.2)',
+                }}
+              />
               {[
                 { id: 'all', label: 'All', count: allItems.length },
                 { id: 'events', label: 'Events', count: events.length },
@@ -516,21 +535,16 @@ export default function CalendarPage() {
                 return (
                   <button
                     key={tab.id}
+                    data-slide-key={tab.id}
                     type="button"
                     onClick={() => {
                       if (playChime) playChime('pop');
                       setFilterType(tab.id);
                     }}
-                    className="flex items-center justify-center gap-1 px-2 sm:px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all cursor-pointer min-w-0 whitespace-nowrap"
-                    style={
-                      active
-                        ? {
-                            background: 'var(--bg-card-solid)',
-                            color: 'var(--text-primary)',
-                            boxShadow: '0 2px 6px rgba(0,0,0,0.2)',
-                          }
-                        : { color: 'var(--text-muted)' }
-                    }
+                    className="relative z-10 flex items-center justify-center gap-1 px-2 sm:px-2.5 py-1 rounded-lg text-[11px] font-bold transition-colors duration-200 cursor-pointer min-w-0 whitespace-nowrap"
+                    style={{
+                      color: active ? 'var(--text-primary)' : 'var(--text-muted)',
+                    }}
                   >
                     <span className="truncate">{tab.label}</span>
                     <span className="opacity-65 font-mono text-[10px] shrink-0">({tab.count})</span>

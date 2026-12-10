@@ -51,6 +51,7 @@ import {
   splitHighlight,
 } from '../utils/searchEngine';
 import OneDeskLogo from './OneDeskLogo';
+import SlidingIndicator from './SlidingHighlight';
 
 /* ── 24 Curated Hourly Thoughts (1 Quote Per Hour) ── */
 const HOURLY_THOUGHTS = [
@@ -149,6 +150,13 @@ export default function TopNavPill() {
   const [mobileQuickSheetOpen, setMobileQuickSheetOpen] = useState(false);
   const location = useLocation();
   const touchStartY = useRef(0);
+  const desktopDockRef = useRef(null);
+  const mobileDockRef = useRef(null);
+
+  const activeDockKey =
+    location.pathname === '/'
+      ? '/'
+      : ['/tasks', '/calendar', '/notes'].find((p) => location.pathname.startsWith(p)) || null;
 
   useEffect(() => {
     setMobileQuickSheetOpen(false);
@@ -885,6 +893,7 @@ export default function TopNavPill() {
       ════════════════════════════════════════════ */}
       <div className="hidden md:flex fixed bottom-5 inset-x-0 z-40 justify-center px-6 pointer-events-none select-none">
         <nav
+          ref={desktopDockRef}
           className={`pointer-events-auto relative flex items-center gap-1.5 px-3 py-2 transition-all duration-300${isNotebook ? ' nb-bookmark-pill' : ''}`}
           style={{
             background:     'var(--bg-card-solid)',
@@ -897,32 +906,32 @@ export default function TopNavPill() {
               : '0 12px 45px rgba(0,0,0,0.5), 0 1px 0 rgba(255,255,255,0.08) inset',
           }}
         >
+          <SlidingIndicator
+            containerRef={desktopDockRef}
+            activeKey={activeDockKey}
+            bottomAccent
+            className="rounded-[16px]"
+            style={{
+              background: 'var(--bg-surface)',
+              border: '1px solid var(--border-subtle)',
+              boxShadow: '0 2px 10px rgba(0,0,0,0.22)',
+            }}
+          />
+
           {/* 1. Home */}
           <NavLink
             to="/"
             end
+            data-slide-key="/"
             onClick={() => {
               if (playChime) playChime('pop');
               closeAllDropdowns();
             }}
-            className={({ isActive }) =>
-              `relative flex items-center justify-center gap-2 min-w-[82px] px-3.5 py-2 rounded-[16px] text-xs font-bold tracking-wide transition-all duration-200 cursor-pointer ${
-                isActive ? 'shadow-sm' : 'hover:opacity-90'
-              }`
-            }
-            style={({ isActive }) =>
-              isActive
-                ? {
-                    background: 'var(--bg-surface)',
-                    color: 'var(--text-primary)',
-                    boxShadow: '0 2px 10px rgba(0,0,0,0.25)',
-                    border: '1px solid var(--border-subtle)',
-                  }
-                : {
-                    color: 'var(--text-muted)',
-                    border: '1px solid transparent',
-                  }
-            }
+            className="relative z-10 flex items-center justify-center gap-2 min-w-[82px] px-3.5 py-2 rounded-[16px] text-xs font-bold tracking-wide transition-colors duration-200 cursor-pointer hover:opacity-90"
+            style={({ isActive }) => ({
+              color: isActive ? 'var(--text-primary)' : 'var(--text-muted)',
+              border: '1px solid transparent',
+            })}
           >
             {({ isActive }) => (
               <>
@@ -932,12 +941,6 @@ export default function TopNavPill() {
                   style={{ color: isActive ? 'var(--accent-color)' : 'inherit' }}
                 />
                 <span>Home</span>
-                {isActive && (
-                  <span
-                    className="absolute -bottom-1 left-1/2 -translate-x-1/2 h-[3px] w-4 rounded-full"
-                    style={{ background: 'var(--accent-gradient)' }}
-                  />
-                )}
               </>
             )}
           </NavLink>
@@ -945,28 +948,16 @@ export default function TopNavPill() {
           {/* 2. Tasks */}
           <NavLink
             to="/tasks"
+            data-slide-key="/tasks"
             onClick={() => {
               if (playChime) playChime('pop');
               closeAllDropdowns();
             }}
-            className={({ isActive }) =>
-              `relative flex items-center justify-center gap-2 min-w-[84px] px-3.5 py-2 rounded-[16px] text-xs font-bold tracking-wide transition-all duration-200 cursor-pointer ${
-                isActive ? 'shadow-sm' : 'hover:opacity-90'
-              }`
-            }
-            style={({ isActive }) =>
-              isActive
-                ? {
-                    background: 'var(--bg-surface)',
-                    color: 'var(--text-primary)',
-                    boxShadow: '0 2px 10px rgba(0,0,0,0.25)',
-                    border: '1px solid var(--border-subtle)',
-                  }
-                : {
-                    color: 'var(--text-muted)',
-                    border: '1px solid transparent',
-                  }
-            }
+            className="relative z-10 flex items-center justify-center gap-2 min-w-[84px] px-3.5 py-2 rounded-[16px] text-xs font-bold tracking-wide transition-colors duration-200 cursor-pointer hover:opacity-90"
+            style={({ isActive }) => ({
+              color: isActive ? 'var(--text-primary)' : 'var(--text-muted)',
+              border: '1px solid transparent',
+            })}
           >
             {({ isActive }) => (
               <>
@@ -976,12 +967,6 @@ export default function TopNavPill() {
                   style={{ color: isActive ? 'var(--accent-color)' : 'inherit' }}
                 />
                 <span>Tasks</span>
-                {isActive && (
-                  <span
-                    className="absolute -bottom-1 left-1/2 -translate-x-1/2 h-[3px] w-4 rounded-full"
-                    style={{ background: 'var(--accent-gradient)' }}
-                  />
-                )}
               </>
             )}
           </NavLink>
@@ -999,7 +984,7 @@ export default function TopNavPill() {
               setNotifOpen(false);
               setProfileOpen(false);
             }}
-            className={`relative flex items-center justify-center gap-2 min-w-[104px] px-4 py-2 rounded-[16px] text-xs font-bold tracking-wide transition-all duration-200 cursor-pointer ${
+            className={`relative z-10 flex items-center justify-center gap-2 min-w-[104px] px-4 py-2 rounded-[16px] text-xs font-bold tracking-wide transition-all duration-200 cursor-pointer ${
               searchOpen ? 'shadow-sm' : 'hover:opacity-90'
             }`}
             style={searchOpen
@@ -1036,28 +1021,16 @@ export default function TopNavPill() {
           {/* 4. Calendar */}
           <NavLink
             to="/calendar"
+            data-slide-key="/calendar"
             onClick={() => {
               if (playChime) playChime('pop');
               closeAllDropdowns();
             }}
-            className={({ isActive }) =>
-              `relative flex items-center justify-center gap-2 min-w-[84px] px-3.5 py-2 rounded-[16px] text-xs font-bold tracking-wide transition-all duration-200 cursor-pointer ${
-                isActive ? 'shadow-sm' : 'hover:opacity-90'
-              }`
-            }
-            style={({ isActive }) =>
-              isActive
-                ? {
-                    background: 'var(--bg-surface)',
-                    color: 'var(--text-primary)',
-                    boxShadow: '0 2px 10px rgba(0,0,0,0.25)',
-                    border: '1px solid var(--border-subtle)',
-                  }
-                : {
-                    color: 'var(--text-muted)',
-                    border: '1px solid transparent',
-                  }
-            }
+            className="relative z-10 flex items-center justify-center gap-2 min-w-[84px] px-3.5 py-2 rounded-[16px] text-xs font-bold tracking-wide transition-colors duration-200 cursor-pointer hover:opacity-90"
+            style={({ isActive }) => ({
+              color: isActive ? 'var(--text-primary)' : 'var(--text-muted)',
+              border: '1px solid transparent',
+            })}
           >
             {({ isActive }) => (
               <>
@@ -1067,12 +1040,6 @@ export default function TopNavPill() {
                   style={{ color: isActive ? 'var(--accent-color)' : 'inherit' }}
                 />
                 <span>Calendar</span>
-                {isActive && (
-                  <span
-                    className="absolute -bottom-1 left-1/2 -translate-x-1/2 h-[3px] w-4 rounded-full"
-                    style={{ background: 'var(--accent-gradient)' }}
-                  />
-                )}
               </>
             )}
           </NavLink>
@@ -1080,28 +1047,16 @@ export default function TopNavPill() {
           {/* 5. Notes */}
           <NavLink
             to="/notes"
+            data-slide-key="/notes"
             onClick={() => {
               if (playChime) playChime('pop');
               closeAllDropdowns();
             }}
-            className={({ isActive }) =>
-              `relative flex items-center justify-center gap-2 min-w-[82px] px-3.5 py-2 rounded-[16px] text-xs font-bold tracking-wide transition-all duration-200 cursor-pointer ${
-                isActive ? 'shadow-sm' : 'hover:opacity-90'
-              }`
-            }
-            style={({ isActive }) =>
-              isActive
-                ? {
-                    background: 'var(--bg-surface)',
-                    color: 'var(--text-primary)',
-                    boxShadow: '0 2px 10px rgba(0,0,0,0.25)',
-                    border: '1px solid var(--border-subtle)',
-                  }
-                : {
-                    color: 'var(--text-muted)',
-                    border: '1px solid transparent',
-                  }
-            }
+            className="relative z-10 flex items-center justify-center gap-2 min-w-[82px] px-3.5 py-2 rounded-[16px] text-xs font-bold tracking-wide transition-colors duration-200 cursor-pointer hover:opacity-90"
+            style={({ isActive }) => ({
+              color: isActive ? 'var(--text-primary)' : 'var(--text-muted)',
+              border: '1px solid transparent',
+            })}
           >
             {({ isActive }) => (
               <>
@@ -1111,12 +1066,6 @@ export default function TopNavPill() {
                   style={{ color: isActive ? 'var(--accent-color)' : 'inherit' }}
                 />
                 <span>Notes</span>
-                {isActive && (
-                  <span
-                    className="absolute -bottom-1 left-1/2 -translate-x-1/2 h-[3px] w-4 rounded-full"
-                    style={{ background: 'var(--accent-gradient)' }}
-                  />
-                )}
               </>
             )}
           </NavLink>
@@ -1557,6 +1506,7 @@ export default function TopNavPill() {
       >
         {/* Simple Squircle Dock Shell — 100% Theme Adaptive (No Glass Gimmicks) */}
         <div
+          ref={mobileDockRef}
           className="relative w-full h-[64px] rounded-[24px] border px-2 grid grid-cols-5 items-center justify-items-center transition-all duration-200 z-10"
           style={{
             background: 'var(--bg-card-solid)',
@@ -1566,24 +1516,29 @@ export default function TopNavPill() {
               : '0 12px 30px -4px rgba(0, 0, 0, 0.6), 0 2px 6px -1px rgba(0, 0, 0, 0.35)',
           }}
         >
+          <SlidingIndicator
+            containerRef={mobileDockRef}
+            activeKey={activeDockKey}
+            className="rounded-[16px]"
+            style={{
+              background: isLight
+                ? 'color-mix(in srgb, var(--accent-color) 16%, transparent)'
+                : 'color-mix(in srgb, var(--accent-color) 22%, transparent)',
+            }}
+          />
+
           {/* 1. Home */}
           <NavLink
             to="/"
             end
             onClick={() => playChime && playChime('pop')}
-            className="flex flex-col items-center justify-center w-full h-full py-1 group cursor-pointer select-none active:scale-95 transition-transform"
+            className="relative z-10 flex flex-col items-center justify-center w-full h-full py-1 group cursor-pointer select-none active:scale-95 transition-transform"
           >
             {({ isActive }) => (
               <>
                 <div
-                  className="w-11 xs:w-[52px] h-[32px] rounded-[16px] flex items-center justify-center transition-all duration-200 relative"
-                  style={{
-                    background: isActive
-                      ? (isLight
-                          ? 'color-mix(in srgb, var(--accent-color) 16%, transparent)'
-                          : 'color-mix(in srgb, var(--accent-color) 22%, transparent)')
-                      : 'transparent',
-                  }}
+                  data-slide-key="/"
+                  className="w-11 xs:w-[52px] h-[32px] rounded-[16px] flex items-center justify-center relative"
                 >
                   <LayoutGrid
                     size={18}
@@ -1615,19 +1570,13 @@ export default function TopNavPill() {
           <NavLink
             to="/tasks"
             onClick={() => playChime && playChime('pop')}
-            className="flex flex-col items-center justify-center w-full h-full py-1 group cursor-pointer select-none active:scale-95 transition-transform"
+            className="relative z-10 flex flex-col items-center justify-center w-full h-full py-1 group cursor-pointer select-none active:scale-95 transition-transform"
           >
             {({ isActive }) => (
               <>
                 <div
-                  className="w-11 xs:w-[52px] h-[32px] rounded-[16px] flex items-center justify-center transition-all duration-200 relative"
-                  style={{
-                    background: isActive
-                      ? (isLight
-                          ? 'color-mix(in srgb, var(--accent-color) 16%, transparent)'
-                          : 'color-mix(in srgb, var(--accent-color) 22%, transparent)')
-                      : 'transparent',
-                  }}
+                  data-slide-key="/tasks"
+                  className="w-11 xs:w-[52px] h-[32px] rounded-[16px] flex items-center justify-center relative"
                 >
                   <CircleCheck
                     size={18}
@@ -1663,7 +1612,7 @@ export default function TopNavPill() {
               if (playChime) playChime('pop');
               setMobileQuickSheetOpen(prev => !prev);
             }}
-            className="flex flex-col items-center justify-center w-full h-full py-1 group cursor-pointer select-none active:scale-95 transition-transform"
+            className="relative z-10 flex flex-col items-center justify-center w-full h-full py-1 group cursor-pointer select-none active:scale-95 transition-transform"
             aria-label="More actions"
           >
             <div
@@ -1704,19 +1653,13 @@ export default function TopNavPill() {
           <NavLink
             to="/calendar"
             onClick={() => playChime && playChime('pop')}
-            className="flex flex-col items-center justify-center w-full h-full py-1 group cursor-pointer select-none active:scale-95 transition-transform"
+            className="relative z-10 flex flex-col items-center justify-center w-full h-full py-1 group cursor-pointer select-none active:scale-95 transition-transform"
           >
             {({ isActive }) => (
               <>
                 <div
-                  className="w-11 xs:w-[52px] h-[32px] rounded-[16px] flex items-center justify-center transition-all duration-200 relative"
-                  style={{
-                    background: isActive
-                      ? (isLight
-                          ? 'color-mix(in srgb, var(--accent-color) 16%, transparent)'
-                          : 'color-mix(in srgb, var(--accent-color) 22%, transparent)')
-                      : 'transparent',
-                  }}
+                  data-slide-key="/calendar"
+                  className="w-11 xs:w-[52px] h-[32px] rounded-[16px] flex items-center justify-center relative"
                 >
                   <CalendarDays
                     size={18}
@@ -1748,19 +1691,13 @@ export default function TopNavPill() {
           <NavLink
             to="/notes"
             onClick={() => playChime && playChime('pop')}
-            className="flex flex-col items-center justify-center w-full h-full py-1 group cursor-pointer select-none active:scale-95 transition-transform"
+            className="relative z-10 flex flex-col items-center justify-center w-full h-full py-1 group cursor-pointer select-none active:scale-95 transition-transform"
           >
             {({ isActive }) => (
               <>
                 <div
-                  className="w-11 xs:w-[52px] h-[32px] rounded-[16px] flex items-center justify-center transition-all duration-200 relative"
-                  style={{
-                    background: isActive
-                      ? (isLight
-                          ? 'color-mix(in srgb, var(--accent-color) 16%, transparent)'
-                          : 'color-mix(in srgb, var(--accent-color) 22%, transparent)')
-                      : 'transparent',
-                  }}
+                  data-slide-key="/notes"
+                  className="w-11 xs:w-[52px] h-[32px] rounded-[16px] flex items-center justify-center relative"
                 >
                   <FileText
                     size={18}
