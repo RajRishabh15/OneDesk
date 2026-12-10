@@ -174,11 +174,20 @@ export function AuthProvider({ children }) {
       if (firebaseUser) {
         const cachedName = localStorage.getItem(`onedesk_user_name_${firebaseUser.uid}`);
         const cachedPhoto = localStorage.getItem(`onedesk_user_photo_${firebaseUser.uid}`);
+        const createdAt = firebaseUser.metadata?.creationTime || '';
+        const lastSignInAt = firebaseUser.metadata?.lastSignInTime || '';
+        const createdMs = createdAt ? Date.parse(createdAt) : 0;
+        const lastSignInMs = lastSignInAt ? Date.parse(lastSignInAt) : 0;
+        const isFreshAccount =
+          createdMs > 0 && lastSignInMs > 0 && Math.abs(lastSignInMs - createdMs) < 120000;
         setUser({
           id: firebaseUser.uid,
           name: firebaseUser.displayName || cachedName || firebaseUser.email.split('@')[0],
           email: firebaseUser.email,
           photoURL: firebaseUser.photoURL || cachedPhoto || '',
+          createdAt,
+          lastSignInAt,
+          isFreshAccount,
         });
       } else {
         setUser(null);
@@ -213,6 +222,10 @@ export function AuthProvider({ children }) {
         id: cred.user.uid,
         name: trimmedName || cred.user.email.split('@')[0],
         email: cred.user.email,
+        photoURL: '',
+        createdAt: cred.user.metadata?.creationTime || '',
+        lastSignInAt: cred.user.metadata?.lastSignInTime || '',
+        isFreshAccount: true,
       });
 
       return true;
@@ -404,11 +417,20 @@ export function AuthProvider({ children }) {
       if (photoURL) {
         localStorage.setItem(`onedesk_user_photo_${fbUser.uid}`, photoURL);
       }
+      const createdAt = fbUser.metadata?.creationTime || '';
+      const lastSignInAt = fbUser.metadata?.lastSignInTime || '';
+      const createdMs = createdAt ? Date.parse(createdAt) : 0;
+      const lastSignInMs = lastSignInAt ? Date.parse(lastSignInAt) : 0;
+      const isFreshAccount =
+        createdMs > 0 && lastSignInMs > 0 && Math.abs(lastSignInMs - createdMs) < 120000;
       setUser({
         id: fbUser.uid,
         name,
         email: fbUser.email,
         photoURL,
+        createdAt,
+        lastSignInAt,
+        isFreshAccount,
       });
       return { success: true, user: fbUser };
     } catch (err) {

@@ -672,6 +672,14 @@ html.theme-blooming::view-transition-new(root) {
   0%   { opacity: 0; transform: translateY(20px) scale(0.94); }
   100% { opacity: 1; transform: translateY(0) scale(1); }
 }
+@keyframes odeeCloudIn {
+  0%   { opacity: 0; transform: translateY(10px) scale(0.86); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes odeeCloudSwap {
+  0%   { opacity: 0; transform: translateY(6px) scale(0.94); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
 .animate-odee-float {
   animation: odeeFloat 3.6s ease-in-out infinite;
 }
@@ -691,6 +699,12 @@ html.theme-blooming::view-transition-new(root) {
 .animate-odee-panel {
   transform-origin: bottom center;
   animation: odeePanelIn 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.animate-odee-cloud-in {
+  animation: odeeCloudIn 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.animate-odee-cloud-swap {
+  animation: odeeCloudSwap 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 @keyframes odeeRingPulse {
   0%, 100% { stroke-opacity: 0.78; stroke-width: 1.25px; }

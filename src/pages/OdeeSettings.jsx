@@ -389,7 +389,7 @@ export default function OdeeSettings() {
                   Floating &ldquo;Ask {currentBuddyName}&rdquo; Tag
                 </p>
                 <p className="text-[10px] sm:text-xs mt-0.5 leading-relaxed" style={{ color: 'var(--text-muted)' }}>
-                  Show the compact prompt pill beside {currentBuddyName} on large screens when minimized.
+                  Show the compact prompt pill beside {currentBuddyName} when minimized (auto-hides on mobile after first open).
                 </p>
               </div>
             </div>

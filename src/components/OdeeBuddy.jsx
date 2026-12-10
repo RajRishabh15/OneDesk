@@ -403,60 +403,87 @@ function getWorkspaceQuickPrompts(isMobile) {
 const MOOD_LIST = ['happy', 'excited', 'thinking', 'curious', 'wink', 'sleepy'];
 
 let odeeAudioCtx = null;
+
+function ensureOdeeAudioCtx() {
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return null;
+    if (!odeeAudioCtx) odeeAudioCtx = new AudioCtx();
+    return odeeAudioCtx;
+  } catch {
+    return null;
+  }
+}
+
 function playOdeeMoodSound(mood, soundEnabled = true) {
   if (!soundEnabled) return;
   try {
-    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    if (!AudioCtx) return;
-    if (!odeeAudioCtx) odeeAudioCtx = new AudioCtx();
-    const ctx = odeeAudioCtx;
-    if (ctx.state === 'suspended') {
-      ctx.resume().catch(() => {});
-    }
-    if (ctx.state !== 'running') return;
+    const ctx = ensureOdeeAudioCtx();
+    if (!ctx) return;
 
-    const now = ctx.currentTime;
-    const playNote = (freq, startOffset, duration, type = 'sine', peak = 0.1) => {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = type;
-      osc.frequency.setValueAtTime(freq, now + startOffset);
-      gain.gain.setValueAtTime(0.001, now + startOffset);
-      gain.gain.exponentialRampToValueAtTime(peak, now + startOffset + 0.02);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + startOffset + duration);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(now + startOffset);
-      osc.stop(now + startOffset + duration + 0.02);
+    const triggerSequence = () => {
+      if (ctx.state !== 'running') return;
+      const now = ctx.currentTime;
+
+      const playTone = (freqStart, freqEnd, startOffset, duration, type = 'sine', peak = 0.095) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freqStart, now + startOffset);
+        if (freqEnd && freqEnd !== freqStart) {
+          osc.frequency.exponentialRampToValueAtTime(freqEnd, now + startOffset + duration * 0.85);
+        }
+        gain.gain.setValueAtTime(0.001, now + startOffset);
+        gain.gain.exponentialRampToValueAtTime(peak, now + startOffset + 0.018);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + startOffset + duration);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now + startOffset);
+        osc.stop(now + startOffset + duration + 0.025);
+      };
+
+      switch (mood) {
+        case 'excited':
+          // Bubbly sparkling triad bounce matching wide "^ ◡ ^" excited eyes
+          playTone(587.33, 587.33, 0, 0.09, 'triangle', 0.1);
+          playTone(739.99, 739.99, 0.075, 0.09, 'triangle', 0.1);
+          playTone(880.0, 880.0, 0.15, 0.1, 'triangle', 0.105);
+          playTone(1174.66, 1190, 0.225, 0.19, 'sine', 0.11);
+          break;
+        case 'wink':
+          // Cheeky playful pitch-up chirp matching "> ◡ •" wink
+          playTone(698.46, 1174.66, 0, 0.12, 'sine', 0.1);
+          playTone(1318.51, 1318.51, 0.1, 0.12, 'triangle', 0.09);
+          break;
+        case 'curious':
+          // Questioning upward inflection ("hmm?") matching wide "o _ O" look
+          playTone(415.3, 659.25, 0, 0.19, 'sine', 0.095);
+          playTone(698.46, 740, 0.16, 0.12, 'sine', 0.075);
+          break;
+        case 'thinking':
+          // Soft contemplative marimba-like pulse matching wavy "~" mouth
+          playTone(349.23, 349.23, 0, 0.11, 'sine', 0.07);
+          playTone(392.0, 392.0, 0.11, 0.11, 'sine', 0.075);
+          playTone(349.23, 349.23, 0.22, 0.14, 'sine', 0.065);
+          break;
+        case 'sleepy':
+          // Gentle descending drowsy sigh matching "- _ -" eyes
+          playTone(349.23, 246.94, 0, 0.34, 'sine', 0.065);
+          break;
+        case 'happy':
+        default:
+          // Warm friendly welcome chord matching cheerful "• ◡ •" smile
+          playTone(523.25, 523.25, 0, 0.11, 'sine', 0.095);
+          playTone(659.25, 659.25, 0.085, 0.12, 'sine', 0.1);
+          playTone(783.99, 783.99, 0.17, 0.18, 'triangle', 0.095);
+          break;
+      }
     };
 
-    switch (mood) {
-      case 'excited':
-        playNote(523.25, 0, 0.11, 'triangle', 0.11);
-        playNote(659.25, 0.08, 0.11, 'triangle', 0.11);
-        playNote(783.99, 0.16, 0.18, 'triangle', 0.12);
-        break;
-      case 'wink':
-        playNote(880, 0, 0.08, 'sine', 0.1);
-        playNote(1174.66, 0.07, 0.14, 'sine', 0.11);
-        break;
-      case 'curious':
-        playNote(392.0, 0, 0.12, 'sine', 0.09);
-        playNote(587.33, 0.1, 0.18, 'sine', 0.1);
-        break;
-      case 'thinking':
-        playNote(329.63, 0, 0.14, 'sine', 0.07);
-        playNote(349.23, 0.12, 0.16, 'sine', 0.07);
-        break;
-      case 'sleepy':
-        playNote(329.63, 0, 0.22, 'sine', 0.06);
-        playNote(261.63, 0.18, 0.28, 'sine', 0.05);
-        break;
-      case 'happy':
-      default:
-        playNote(523.25, 0, 0.11, 'sine', 0.1);
-        playNote(659.25, 0.09, 0.16, 'sine', 0.11);
-        break;
+    if (ctx.state === 'running') {
+      triggerSequence();
+    } else if (ctx.state === 'suspended') {
+      ctx.resume().then(triggerSequence).catch(() => {});
     }
   } catch {
     // ignore audio errors
@@ -726,6 +753,7 @@ export function OdeeAvatar({ mood = 'happy', size = 'md', active = false, themeI
 
 const ODEE_POS_KEY = 'onedesk_odee_pos';
 const ODEE_WELCOME_KEY = 'onedesk_odee_welcomed_v1';
+const ODEE_MOBILE_TAG_SEEN_KEY = 'onedesk_odee_opened_mobile_v1';
 
 function hasSeenOdeeWelcome() {
   try {
@@ -738,6 +766,20 @@ function hasSeenOdeeWelcome() {
 function markOdeeWelcomed() {
   try {
     localStorage.setItem(ODEE_WELCOME_KEY, '1');
+  } catch {}
+}
+
+function hasOpenedOdeeOnMobile() {
+  try {
+    return localStorage.getItem(ODEE_MOBILE_TAG_SEEN_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function markOdeeMobileOpened() {
+  try {
+    localStorage.setItem(ODEE_MOBILE_TAG_SEEN_KEY, '1');
   } catch {}
 }
 
@@ -814,11 +856,11 @@ export default function OdeeBuddy() {
   const [stepIdx, setStepIdx] = useState(0);
   const [activePrompt, setActivePrompt] = useState(null);
   const [manualMood, setManualMood] = useState(null);
-  const [greetingBubble, setGreetingBubble] = useState(null); // { text, mood, active }
-  const greetedSessionRef = useRef(false);
+  const [greetingBubble, setGreetingBubble] = useState(null); // { kicker, text, mood }
+  const [mobileTagDismissed, setMobileTagDismissed] = useState(() => hasOpenedOdeeOnMobile());
+  const greetedRunKeyRef = useRef(null);
   const greetingTimersRef = useRef([]);
   const greetingLatestRef = useRef({
-    user,
     buddyName: 'Odee',
     soundEnabled: true,
   });
@@ -842,30 +884,26 @@ export default function OdeeBuddy() {
 
   useEffect(() => {
     greetingLatestRef.current = {
-      user,
       buddyName,
       soundEnabled: settings?.soundEffects !== false,
     };
-  }, [user, buddyName, settings?.soundEffects]);
+  }, [buddyName, settings?.soundEffects]);
 
-  // Unlock AudioContext on first user gesture so Odee's mood sounds can play
+  // Unlock AudioContext on user gesture so Odee's mood sounds can play cleanly
   useEffect(() => {
     function unlockAudio() {
-      try {
-        const AudioCtx = window.AudioContext || window.webkitAudioContext;
-        if (!AudioCtx) return;
-        if (!odeeAudioCtx) odeeAudioCtx = new AudioCtx();
-        if (odeeAudioCtx.state === 'suspended') {
-          odeeAudioCtx.resume().catch(() => {});
-        }
-      } catch {
-        // ignore audio unlock errors
+      const ctx = ensureOdeeAudioCtx();
+      if (!ctx) return;
+      if (ctx.state === 'suspended') {
+        ctx.resume().catch(() => {});
       }
     }
-    window.addEventListener('pointerdown', unlockAudio, { passive: true, once: true });
-    window.addEventListener('keydown', unlockAudio, { passive: true, once: true });
+    window.addEventListener('pointerdown', unlockAudio, { passive: true });
+    window.addEventListener('touchstart', unlockAudio, { passive: true });
+    window.addEventListener('keydown', unlockAudio, { passive: true });
     return () => {
       window.removeEventListener('pointerdown', unlockAudio);
+      window.removeEventListener('touchstart', unlockAudio);
       window.removeEventListener('keydown', unlockAudio);
     };
   }, []);
@@ -878,18 +916,26 @@ export default function OdeeBuddy() {
     };
   }, []);
 
-  // Greeting sequence for new vs existing users
+  const authUid = user?.id || user?.uid || '';
+  const authRawName = (user?.name || user?.displayName || user?.email?.split('@')[0] || 'friend').trim();
+  const authCreatedAt = user?.createdAt || user?.metadata?.creationTime || '';
+  const authLastSignInAt = user?.lastSignInAt || user?.metadata?.lastSignInTime || '';
+  const authIsFresh = Boolean(
+    user?.isFreshAccount ||
+      (authCreatedAt && authLastSignInAt && Math.abs(Date.parse(authLastSignInAt) - Date.parse(authCreatedAt)) < 120000)
+  );
+
+  // Cloud greeting sequence for new vs existing authenticated users
   useEffect(() => {
-    const uid = user?.uid;
-    if (!isAuthenticated || !uid) {
-      greetedSessionRef.current = false;
-      greetingTimersRef.current.forEach((id) => clearTimeout(id));
-      greetingTimersRef.current = [];
+    greetingTimersRef.current.forEach((id) => clearTimeout(id));
+    greetingTimersRef.current = [];
+
+    if (!isAuthenticated || !authUid) {
+      greetedRunKeyRef.current = null;
       return;
     }
-    if (greetedSessionRef.current) return;
 
-    const greetedKey = `onedesk_odee_greeted_${uid}`;
+    const greetedKey = `onedesk_odee_greeted_${authUid}`;
     let hasGreetedBefore = false;
     try {
       hasGreetedBefore = localStorage.getItem(greetedKey) === '1';
@@ -897,59 +943,58 @@ export default function OdeeBuddy() {
       // ignore storage errors
     }
 
-    const createdMs = user.metadata?.creationTime ? Date.parse(user.metadata.creationTime) : 0;
-    const lastSignInMs = user.metadata?.lastSignInTime ? Date.parse(user.metadata.lastSignInTime) : 0;
-    const isFreshAccount =
-      createdMs > 0 && lastSignInMs > 0 && Math.abs(lastSignInMs - createdMs) < 120000;
-    const isNewUser = !hasGreetedBefore && isFreshAccount;
+    const isNewUser = !hasGreetedBefore && authIsFresh;
+    const firstName = authRawName.split(/\s+/)[0] || 'friend';
+    const runKey = `${authUid}:${isNewUser ? `new:${firstName}` : 'existing'}`;
 
-    const rawName = (user.displayName || user.email?.split('@')[0] || 'friend').trim();
-    const firstName = rawName.split(/\s+/)[0] || 'friend';
+    if (greetedRunKeyRef.current === runKey) return;
+
     const currentBuddyName = greetingLatestRef.current.buddyName || 'Odee';
 
     const steps = isNewUser
       ? [
-          { text: `Hello ${firstName}!`, mood: 'excited', delay: 250 },
-          { text: 'Welcome to OneDesk!', mood: 'happy', delay: 2650 },
-          { text: `I'm ${currentBuddyName}`, mood: 'wink', delay: 5250 },
-          { text: 'Ask me anything', mood: 'happy', delay: 7650 },
+          { kicker: 'Hi there!', text: `Hello ${firstName}!`, mood: 'excited', delay: 280 },
+          { kicker: 'Welcome', text: 'Welcome to OneDesk!', mood: 'happy', delay: 2680 },
+          { kicker: currentBuddyName, text: `I'm ${currentBuddyName}`, mood: 'wink', delay: 5180 },
+          { kicker: 'Ready', text: 'Ask me anything', mood: 'curious', delay: 7580 },
         ]
       : [
-          { text: 'Welcome back!', mood: 'happy', delay: 250 },
-          { text: `I'm ${currentBuddyName}`, mood: 'wink', delay: 2550 },
-          { text: 'Ask me anything', mood: 'happy', delay: 4950 },
+          { kicker: 'Hey!', text: 'Welcome back!', mood: 'happy', delay: 280 },
+          { kicker: currentBuddyName, text: `I'm ${currentBuddyName}`, mood: 'wink', delay: 2580 },
+          { kicker: 'Ready', text: 'Ask me anything', mood: 'excited', delay: 4980 },
         ];
 
     const timers = steps.map((step, idx) =>
       setTimeout(() => {
         if (idx === 0) {
-          greetedSessionRef.current = true;
+          greetedRunKeyRef.current = runKey;
           try {
             localStorage.setItem(greetedKey, '1');
           } catch {
             // ignore storage errors
           }
         }
-        const isFinal = idx === steps.length - 1;
         setGreetingBubble({
+          uid: authUid,
+          kicker: step.kicker,
           text: step.text,
           mood: step.mood,
-          active: !isFinal,
         });
         playOdeeMoodSound(step.mood, greetingLatestRef.current.soundEnabled);
       }, step.delay)
     );
 
-    greetingTimersRef.current = timers;
+    const endTimer = setTimeout(() => {
+      setGreetingBubble(null);
+    }, steps[steps.length - 1].delay + 3800);
+
+    greetingTimersRef.current = [...timers, endTimer];
 
     return () => {
-      // Only cancel if the sequence hasn't started yet (e.g., StrictMode double-invoke)
-      if (!greetedSessionRef.current) {
-        timers.forEach((id) => clearTimeout(id));
-        greetingTimersRef.current = [];
-      }
+      greetingTimersRef.current.forEach((id) => clearTimeout(id));
+      greetingTimersRef.current = [];
     };
-  }, [isAuthenticated, user]);
+  }, [isAuthenticated, authUid, authRawName, authIsFresh]);
 
   useEffect(() => {
     if (tab === 'assistant' && open) {
@@ -1104,12 +1149,27 @@ export default function OdeeBuddy() {
     setTutorialActive(false);
   }, [location.pathname]);
 
+  const dismissGreetingCloud = useCallback(() => {
+    greetingTimersRef.current.forEach((id) => clearTimeout(id));
+    greetingTimersRef.current = [];
+    setGreetingBubble(null);
+  }, []);
+
+  const recordMobileOpenedOnce = useCallback(() => {
+    if (typeof window !== 'undefined' && window.innerWidth < 768) {
+      markOdeeMobileOpened();
+      setMobileTagDismissed(true);
+    }
+  }, []);
+
   // Allow Ctrl+K Search or Settings to summon, reset, or replay Odee welcome via window events
   useEffect(() => {
     function onSummon() {
       if (settings?.showOdee === false) {
         updateSetting?.('showOdee', true);
       }
+      dismissGreetingCloud();
+      recordMobileOpenedOnce();
       if (!hasSeenOdeeWelcome()) {
         setWelcomeOpen(true);
       } else {
@@ -1122,6 +1182,8 @@ export default function OdeeBuddy() {
       if (settings?.showOdee === false) {
         updateSetting?.('showOdee', true);
       }
+      dismissGreetingCloud();
+      recordMobileOpenedOnce();
       setOpen(false);
       setTutorialActive(false);
       setWelcomeOpen(true);
@@ -1146,7 +1208,7 @@ export default function OdeeBuddy() {
       window.removeEventListener('onedesk:open-odee-welcome', onOpenWelcome);
       window.removeEventListener('onedesk:reset-odee-pos', onResetPos);
     };
-  }, [settings?.showOdee, updateSetting, playChime]);
+  }, [settings?.showOdee, updateSetting, playChime, dismissGreetingCloud, recordMobileOpenedOnce]);
 
   if (!visible) return null;
 
@@ -1164,13 +1226,16 @@ export default function OdeeBuddy() {
 
   const activeVisualStep = tutorialActive ? activeTourStep : currentStep;
 
-  const effectiveGreetingBubble = isAuthenticated ? greetingBubble : null;
+  const effectiveGreetingBubble =
+    isAuthenticated && authUid && !open && !hasMovedDrag && greetingBubble?.uid === authUid
+      ? greetingBubble
+      : null;
 
   const computedMood =
     hasMovedDrag
       ? 'curious'
       : manualMood ||
-        (effectiveGreetingBubble?.active && !open
+        (effectiveGreetingBubble
           ? effectiveGreetingBubble.mood
           : tab === 'assistant' && activePrompt
           ? activePrompt.mood
@@ -1190,6 +1255,8 @@ export default function OdeeBuddy() {
       justDraggedRef.current = false;
       return;
     }
+    dismissGreetingCloud();
+    recordMobileOpenedOnce();
     if (playChime) playChime('pop');
     setManualMood(null);
     if (!open && !hasSeenOdeeWelcome()) {
@@ -1238,6 +1305,21 @@ export default function OdeeBuddy() {
     boxShadow: `0 18px 44px rgba(0, 0, 0, 0.42), 0 0 22px color-mix(in srgb, ${buddyPalette.dotColor} 18%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.2)`,
   };
   const cloudPuffOffset = Math.max(22, Math.min(cloudWidth - 26, Math.round(orbFootprint * 0.5 - cloudLeftRel)));
+
+  // Compact Floating Greeting Thought Cloud Positioning
+  const greetOpenBelow = renderPos.y < 140;
+  const greetCloudWidth = Math.min(238, Math.max(176, viewport.w - 36));
+  const greetIdealX = renderPos.x + orbFootprint * 0.5 - greetCloudWidth * 0.5;
+  const greetClampedX = Math.max(10, Math.min(greetIdealX, viewport.w - greetCloudWidth - 10));
+  const greetLeftRel = greetClampedX - renderPos.x;
+  const greetPuffOffset = Math.max(22, Math.min(greetCloudWidth - 22, Math.round(orbFootprint * 0.5 - greetLeftRel)));
+  const showAskTag = Boolean(
+    !open &&
+      !hasMovedDrag &&
+      !effectiveGreetingBubble &&
+      settings?.odeeShowLabel !== false &&
+      !(isMobileScreen && mobileTagDismissed)
+  );
 
   function startFullWebsiteTour() {
     if (playChime) playChime('pop');
@@ -2164,6 +2246,81 @@ export default function OdeeBuddy() {
         )
       )}
 
+      {/* ── Animated Greeting Thought Cloud Bubble (New & Existing Users) ── */}
+      {effectiveGreetingBubble && (
+        <div
+          className="pointer-events-none z-20 animate-odee-cloud-in"
+          style={{
+            position: 'absolute',
+            width: `${greetCloudWidth}px`,
+            left: `${greetLeftRel}px`,
+            ...(greetOpenBelow ? { top: 'calc(100% + 14px)' } : { bottom: 'calc(100% + 14px)' }),
+          }}
+        >
+          {/* Thought-Cloud Trail Dots Aligned Over Odee Orb */}
+          <div
+            aria-hidden="true"
+            className={`pointer-events-none absolute -translate-x-1/2 flex items-center gap-1 ${
+              greetOpenBelow ? 'flex-col-reverse' : 'flex-col'
+            }`}
+            style={{
+              left: `${greetPuffOffset}px`,
+              ...(greetOpenBelow ? { bottom: 'calc(100% + 2px)' } : { top: 'calc(100% + 2px)' }),
+            }}
+          >
+            <span className="h-2.5 w-2.5 rounded-full border" style={cloudSurfaceStyle} />
+            <span className="h-1.5 w-1.5 rounded-full border" style={cloudSurfaceStyle} />
+          </div>
+
+          <div
+            role="button"
+            tabIndex={0}
+            onClick={handleToggleOpen}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                handleToggleOpen();
+              }
+            }}
+            className="pointer-events-auto cursor-pointer rounded-[26px] border px-3.5 py-2.5 pr-7 relative transition-all duration-300 hover:scale-[1.02] active:scale-[0.98]"
+            style={cloudSurfaceStyle}
+          >
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                dismissGreetingCloud();
+              }}
+              aria-label="Dismiss greeting"
+              className="absolute top-2 right-2 p-1 rounded-full opacity-60 hover:opacity-100 transition-opacity cursor-pointer"
+              style={{ color: 'var(--text-muted)' }}
+            >
+              <X size={11} />
+            </button>
+            <div key={effectiveGreetingBubble.text} className="animate-odee-cloud-swap flex items-center gap-2 min-w-0">
+              <span
+                className="h-2 w-2 rounded-full shrink-0 animate-pulse"
+                style={{ background: buddyPalette.dotColor, boxShadow: `0 0 8px ${buddyPalette.dotColor}` }}
+              />
+              <div className="min-w-0">
+                <p
+                  className="text-[9px] font-extrabold uppercase tracking-wider leading-none mb-0.5"
+                  style={{ color: buddyPalette.dotColor }}
+                >
+                  {effectiveGreetingBubble.kicker || buddyName}
+                </p>
+                <p
+                  className="text-xs sm:text-[13px] font-extrabold font-display leading-snug break-words"
+                  style={{ color: 'var(--text-primary)' }}
+                >
+                  {effectiveGreetingBubble.text}
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* ── Draggable Floating Living Orb Trigger ────────────── */}
       <div
         ref={orbRef}
@@ -2187,12 +2344,9 @@ export default function OdeeBuddy() {
           } transition-transform duration-200 active:scale-95 hover:scale-105`}
         >
           <OdeeAvatar mood={computedMood} size="md" active={open || hovered || hasMovedDrag} themeId={buddyThemeId} />
-          {!open && !hasMovedDrag && settings?.odeeShowLabel !== false && (
+          {showAskTag && (
             <span
-              key={effectiveGreetingBubble?.text || 'default'}
-              className={`${
-                effectiveGreetingBubble?.active ? 'inline-flex' : 'hidden xl:inline-flex'
-              } items-center gap-1.5 px-2.5 py-1 rounded-xl border text-[11px] font-bold shadow-lg transition-all duration-300 opacity-95 group-hover:opacity-100 whitespace-nowrap pointer-events-none absolute top-1/2 -translate-y-1/2 animate-fade-in ${
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl border text-[11px] font-bold shadow-lg transition-all duration-300 opacity-95 group-hover:opacity-100 whitespace-nowrap pointer-events-none absolute top-1/2 -translate-y-1/2 animate-fade-in ${
                 preferRightAlign ? 'right-full mr-2' : 'left-full ml-2'
               }`}
               style={{
@@ -2202,7 +2356,7 @@ export default function OdeeBuddy() {
               }}
             >
               <span className="h-1.5 w-1.5 rounded-full animate-pulse" style={{ background: buddyPalette.dotColor }} />
-              <span>{effectiveGreetingBubble?.text || `Ask ${buddyName}`}</span>
+              <span>Ask {buddyName}</span>
             </span>
           )}
         </button>
