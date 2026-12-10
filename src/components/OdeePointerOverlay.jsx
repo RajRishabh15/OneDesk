@@ -136,9 +136,10 @@ export default function OdeePointerOverlay({
       emitDock(null);
       return;
     }
-    const timer = setTimeout(() => {
+    let settled = false;
+    function scrollTargetIntoSafeView() {
       const el = findVisibleTarget(targetSelector);
-      if (!el) return;
+      if (!el) return false;
       const vw = window.innerWidth;
       const vh = window.innerHeight;
       const isTablet = vw < 768;
@@ -149,8 +150,19 @@ export default function OdeePointerOverlay({
         const blockMode = r.height > vh * 0.52 ? 'start' : 'center';
         el.scrollIntoView({ behavior: 'smooth', block: blockMode, inline: 'nearest' });
       }
+      settled = true;
+      return true;
+    }
+    const t1 = setTimeout(() => {
+      scrollTargetIntoSafeView();
     }, 70);
-    return () => clearTimeout(timer);
+    const t2 = setTimeout(() => {
+      if (!settled) scrollTargetIntoSafeView();
+    }, 220);
+    return () => {
+      clearTimeout(t1);
+      clearTimeout(t2);
+    };
   }, [active, targetSelector, stepKey]);
 
   // Frame-rate independent smooth SVG geometry & traveling particle animation loop

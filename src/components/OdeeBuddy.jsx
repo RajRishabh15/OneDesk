@@ -17,6 +17,7 @@ import {
   Wand2,
   MousePointerClick,
   Film,
+  Check,
 } from 'lucide-react';
 import { useSettings } from '../context/SettingsContext';
 import { useTheme } from '../context/ThemeContext';
@@ -28,212 +29,237 @@ import OdeeWelcomeModal from './OdeeWelcomeModal';
 
 export { ODEE_THEMES, getOdeeTheme };
 
-/* ── Route-Aware Guided Tutorial Content for Odee ──────────── */
+/* ── Simple, Humanized Guides & Full Website Tour Steps ─────── */
 const ROUTE_GUIDES = [
   {
     match: (p) => p.startsWith('/login'),
+    route: '/login',
+    isAuth: true,
     areaLabel: 'Sign In',
     nextRoute: '/signup',
     nextLabel: 'Go to Sign Up →',
     steps: [
       {
         mood: 'happy',
-        title: "Hey! I'm Odee ✨",
-        body: 'Welcome to OneDesk! Sign in with email & password or Continue with Google to jump into your workspace.',
+        title: "Hi, I'm Odee",
+        body: 'Sign in here with your email and password, or click Continue with Google to open your workspace.',
         targetSelector: '[data-odee-target="auth-form"]',
       },
       {
         mood: 'curious',
-        title: 'Password Reset & Tips',
-        body: 'Need a reset? Tap "Forgot password?" inside the Password field to email a link (check Spam too), or click the App Info circle up top.',
+        title: 'Forgot your password?',
+        body: 'Click "Forgot password?" to get a reset link in your email. Check your spam folder just in case.',
         targetSelector: '[data-odee-target="auth-forgot"], [data-odee-target="auth-app-info"]',
       },
       {
         mood: 'excited',
-        title: 'Customize Themes Live',
-        body: 'Want Aurora, Ocean, or Notebook Light right now? Tap my AI tab and ask me to change the workspace theme!',
+        title: 'Try different colors',
+        body: 'Pick any colored dot down here to try out themes even before you log in.',
         targetSelector: '[data-odee-target="auth-theme-pill"]',
       },
     ],
   },
   {
     match: (p) => p.startsWith('/signup'),
+    route: '/signup',
+    isAuth: true,
     areaLabel: 'Create Account',
     nextRoute: '/login',
     nextLabel: 'Go to Sign In →',
     steps: [
       {
         mood: 'happy',
-        title: "Hey! I'm Odee ✨",
-        body: 'Set up your personal workspace in seconds — enter your name, email, and a 6+ character password, or use Google Sign-Up.',
+        title: 'Make your account',
+        body: 'Type your name, email, and a 6+ character password, or sign up in one click with Google.',
         targetSelector: '[data-odee-target="auth-form"]',
       },
       {
         mood: 'wink',
-        title: 'What Awaits Inside',
-        body: 'Unlock Kanban Tasks, interactive Note checklists, a 4-view Calendar, Zen Bubble Pop arcade, and 11 live bloom themes.',
+        title: 'Switch Sign In / Sign Up',
+        body: 'Already have an account? Tap here anytime to flip back and forth between Sign In and Create Account.',
         targetSelector: '[data-odee-target="auth-tabs"]',
-      },
-      {
-        mood: 'curious',
-        title: 'Your Companion Stays With You',
-        body: 'You can rename me, pick bright orb palettes, and control ambient waves & sounds anytime from Settings.',
-        targetSelector: '[data-odee-target="auth-theme-pill"]',
       },
     ],
   },
   {
     match: (p) => p === '/',
-    areaLabel: 'Dashboard',
+    route: '/',
+    areaLabel: 'Home',
     nextRoute: '/tasks',
     nextLabel: 'Tour Tasks →',
     steps: [
       {
         mood: 'happy',
-        title: "Hey! I'm Odee ✨",
-        body: "I'm your OneDesk tutorial buddy! Tap me on any page for quick 1-tap tips, hidden tricks, and guided tours.",
+        title: "Hi, I'm Odee",
+        body: 'This is your Home page. Let me show you around the whole app step by step.',
         targetSelector: '[data-odee-target="dash-brief"]',
       },
       {
         mood: 'curious',
-        title: 'Glanceable Daily Brief',
-        body: 'Top strip highlights your immediate Focus Task, Next Calendar Event, and live Today progress at a single glance.',
+        title: 'Your main task today',
+        body: 'Here is your most important task right now. Hit Done as soon as you finish it.',
         targetSelector: '[data-odee-target="dash-focus-task"]',
       },
       {
         mood: 'excited',
-        title: 'Instant Scratchpad & Quick Notes',
-        body: 'Capture quick thoughts in Scratchpad or toggle right into Recent Notes without leaving the Dashboard.',
+        title: 'Quick notes pad',
+        body: 'Jot down fast thoughts here without leaving Home, or switch tabs to see your saved notes.',
         targetSelector: '[data-odee-target="dash-scratchpad"]',
       },
       {
         mood: 'wink',
-        title: 'Pro Shortcut: Ctrl + K',
-        body: 'Press Ctrl + K (or tap Search) anywhere to jump pages, switch themes, create tasks, or even summon me!',
+        title: 'Quick search bar',
+        body: 'Tap Search (or press Ctrl+K) anytime to jump straight to a page, task, note, or theme.',
         targetSelector: '[data-odee-target="nav-search"], [data-odee-target="nav-search-mobile"]',
       },
     ],
   },
   {
     match: (p) => p.startsWith('/tasks'),
+    route: '/tasks',
     areaLabel: 'Tasks',
     nextRoute: '/notes',
     nextLabel: 'Tour Notes →',
     steps: [
       {
         mood: 'happy',
-        title: 'Quick-Add Bar Mastery',
-        body: 'Tap the Priority chip (High / Medium / Low) inside the quick bar to cycle urgency in 1 tap before hitting Enter!',
+        title: 'Set task priority',
+        body: 'Tap this chip to pick Medium, High, or Low urgency before you add a new task.',
         targetSelector: '[data-odee-target="tasks-priority"]',
       },
       {
         mood: 'curious',
-        title: 'List vs Kanban View',
-        body: 'Filter by All, To Do, In Progress, or Done — or switch between stacked rows and Kanban columns cleanly.',
+        title: 'Filter & switch views',
+        body: 'Sort between To Do, In Progress, and Done, or swap between list rows and columns on bigger screens.',
         targetSelector: '[data-odee-target="tasks-view-toggle"], [data-odee-target="tasks-status-tabs"]',
       },
       {
         mood: 'wink',
-        title: 'Touch-Ready Controls',
-        body: 'Check off tasks for a rewarding chime, or tap Edit / Delete anytime — buttons stay visible on touch devices.',
+        title: 'Your task cards',
+        body: 'Tick off anything you finish, or use the edit and delete buttons right on each task.',
         targetSelector: '[data-odee-target="tasks-list"]',
       },
     ],
   },
   {
     match: (p) => p.startsWith('/notes'),
+    route: '/notes',
     areaLabel: 'Notes',
     nextRoute: '/calendar',
     nextLabel: 'Tour Calendar →',
     steps: [
       {
         mood: 'excited',
-        title: '1-Tap Smart Templates',
-        body: 'Tap Checklist, Daily Log, Meeting, or Idea right in Quick Capture to prefill structured notes instantly!',
+        title: 'Quick note starters',
+        body: 'Tap Checklist, Daily Log, Meeting, or Idea to start a formatted note right away.',
         targetSelector: '[data-odee-target="notes-templates"]',
       },
       {
         mood: 'happy',
-        title: 'Live Card Checklists',
-        body: 'Lines starting with "- [ ]" turn into interactive checkboxes right on your Note Card — tap them to tick without opening!',
+        title: 'Checklists right on cards',
+        body: 'Lines that start with "- [ ]" turn into checkboxes you can tick right on the card.',
         targetSelector: '[data-odee-target="notes-grid"], [data-odee-target="notes-quick-capture"]',
       },
       {
         mood: 'curious',
-        title: 'Pin, Tag Filter & Preview',
-        body: 'Click #tags on cards to filter, toggle Grid vs List layout, or switch Write | Preview inside the editor modal.',
+        title: 'Find & organize notes',
+        body: 'Search your notes, filter by tag, or change between grid and list layout right here.',
         targetSelector: '[data-odee-target="notes-command-strip"]',
       },
     ],
   },
   {
     match: (p) => p.startsWith('/calendar'),
-    areaLabel: 'Schedule',
+    route: '/calendar',
+    areaLabel: 'Calendar',
     nextRoute: '/fun-zone',
     nextLabel: 'Tour Fun Zone →',
     steps: [
       {
         mood: 'happy',
-        title: '4 Clean Schedule Modes',
-        body: 'Switch effortlessly between Day Timeline, Agenda stream, 7-day Week horizon, and Month overview right at the top.',
+        title: 'Pick your calendar view',
+        body: 'Switch between Day, Agenda, Week, or Month to look at your plans however you like.',
         targetSelector: '[data-odee-target="cal-view-modes"]',
       },
       {
         mood: 'curious',
-        title: 'Top Date Jump & Strip Mode',
-        body: 'On mobile your calendar sits handy up top! Tap Strip / Month to fold into a compact 7-day thumb scroller anytime.',
+        title: 'Jump to any date',
+        body: 'Tap a date on this small calendar to check or plan events for that day.',
         targetSelector: '[data-odee-target="cal-date-jump"]',
       },
       {
         mood: 'excited',
-        title: '1-Tap Quick Plan Slots',
-        body: 'Browse open hour slots cleanly and jump back to Today in 1 tap — plus task deadlines appear automatically!',
+        title: 'Day schedule & deadlines',
+        body: 'Tap an empty hour slot to schedule something, or tap Today to jump back right away.',
         targetSelector: '[data-odee-target="cal-main-stream"], [data-odee-target="cal-today-btn"]',
       },
     ],
   },
   {
     match: (p) => p.startsWith('/fun-zone'),
+    route: '/fun-zone',
     areaLabel: 'Fun Zone',
-    nextRoute: '/settings/appearance',
-    nextLabel: 'Tour Themes →',
+    nextRoute: '/settings',
+    nextLabel: 'Tour Settings →',
     steps: [
       {
         mood: 'excited',
-        title: 'Micro-Break Arcade!',
-        body: 'Launch Zen Bubble Pop or color-matching Grid Clear onto a dedicated screen for zero distraction.',
+        title: 'Take a quick break',
+        body: 'Click Play Now to open Zen Bubble Pop on its own clean screen and unwind between tasks.',
         targetSelector: '[data-odee-target="fun-bubble-card"]',
       },
       {
         mood: 'wink',
-        title: 'Beat the Stopwatch Record',
-        body: 'Clear every bubble on a Zen sheet cleanly to set your personal Best Time — or reset stats cleanly anytime.',
+        title: 'Your personal scores',
+        body: 'See your fastest time, total bubbles popped, and best score right here.',
         targetSelector: '[data-odee-target="fun-records"]',
       },
     ],
   },
   {
+    match: (p) => p === '/settings',
+    route: '/settings',
+    areaLabel: 'Settings',
+    nextRoute: '/settings/appearance',
+    nextLabel: 'Tour Themes →',
+    steps: [
+      {
+        mood: 'happy',
+        title: 'Appearance & Look',
+        body: 'Open this section anytime to change app colors, background waves, sound effects, and top bar quotes.',
+        targetSelector: '[data-odee-target="settings-themes-card"]',
+      },
+      {
+        mood: 'wink',
+        title: 'Customize Odee',
+        body: 'Go here to change my name, pick my glow color, or replay my welcome intro video.',
+        targetSelector: '[data-odee-target="settings-odee-card"]',
+      },
+    ],
+  },
+  {
     match: (p) => p.startsWith('/settings') || p.startsWith('/appearance'),
-    areaLabel: 'Settings & Themes',
+    route: '/settings/appearance',
+    areaLabel: 'Themes & Look',
     nextRoute: '/',
     nextLabel: 'Back Home →',
     steps: [
       {
         mood: 'excited',
-        title: '11 Expressive Bloom Themes',
-        body: 'Pick Notebook Light, Aurora, Ocean, Peacock, or Lavender under Themes and watch the circular bloom transition!',
+        title: 'Pick your app theme',
+        body: 'Choose Notebook Light, Aurora, Ocean, Dark, or any other style to change the whole look of OneDesk.',
         targetSelector: '[data-odee-target="appearance-themes"], [data-odee-target="settings-themes-card"]',
       },
       {
         mood: 'thinking',
-        title: 'Split Top Bar Quotes',
-        body: 'Toggle Top Bar Hourly Quotes off under Interaction to smoothly divide the navbar into dual corner bubble bars.',
+        title: 'Split or join the top bar',
+        body: 'Turn hourly quotes off to split the top bar into two separate corner bars, or leave it on for one joined bar.',
         targetSelector: '[data-odee-target="settings-quotes-toggle"], [data-odee-target="settings-themes-card"]',
       },
       {
         mood: 'happy',
-        title: 'Always Under Your Control',
-        body: 'You can toggle my sound effects, spring physics, and customize or hide me right from Appearance & Odee Settings.',
+        title: 'Show or hide Odee',
+        body: 'You can hide or bring me back anytime right here whenever you want a quieter screen.',
         targetSelector: '[data-odee-target="settings-odee-toggle"], [data-odee-target="settings-odee-card"]',
       },
     ],
@@ -246,15 +272,15 @@ const AUTH_QUICK_PROMPTS = [
     id: 'reset-pw',
     label: 'Reset password',
     mood: 'curious',
-    reply: 'On the Sign In form, click "Forgot?" inside the Password box, enter your email, and check both Inbox and Spam folders for the link.',
+    reply: 'Click "Forgot password?" inside the Password box, enter your email, and check both your Inbox and Spam folders.',
     actionLabel: 'Go to Sign In',
     actionPath: '/login',
   },
   {
     id: 'create-acc',
-    label: 'New account setup',
+    label: 'Make an account',
     mood: 'happy',
-    reply: 'Pick Create Account to sign up with a 6+ character password, or tap Continue with Google for 1-click onboarding.',
+    reply: 'Pick Create Account and enter a password with 6+ characters, or just click Continue with Google.',
     actionLabel: 'Go to Sign Up',
     actionPath: '/signup',
   },
@@ -262,15 +288,15 @@ const AUTH_QUICK_PROMPTS = [
     id: 'auth-themes',
     label: 'Try themes now',
     mood: 'excited',
-    reply: 'Even before signing in, you can switch between 11 themes like Notebook Light, Aurora, Ocean, and Dark using the theme wheel or my AI tab!',
+    reply: 'You can change the app theme even before signing in using the color dots or by asking me in the AI tab!',
     actionLabel: 'Ask AI Tab',
     actionType: 'openAiTab',
   },
   {
     id: 'landing-tour',
-    label: 'Explore showcase',
+    label: 'See app preview',
     mood: 'wink',
-    reply: 'Curious about Dashboard, Notes Checklists, Calendar, and Fun Zone before joining? Check out the visual showcase on Landing.',
+    reply: 'Want a quick peek at Home, Notes, Calendar, and Fun Zone first? Visit the Landing page.',
     actionLabel: 'Open Landing',
     actionPath: '/landing',
   },
@@ -279,9 +305,9 @@ const AUTH_QUICK_PROMPTS = [
 const QUICK_PROMPTS = [
   {
     id: 'shortcuts',
-    label: 'Shortcuts & g-keys',
+    label: 'Keyboard shortcuts',
     mood: 'wink',
-    reply: 'Press Ctrl+K for Command Search. When not typing, press "g" then d (Home), t (Tasks), n (Notes), c (Calendar), or s (Settings)!',
+    reply: 'Press Ctrl+K to open Search anywhere. When not typing, press "g" then d (Home), t (Tasks), n (Notes), c (Calendar), or s (Settings).',
     actionLabel: 'Open Search',
     actionType: 'openSearch',
   },
@@ -289,23 +315,23 @@ const QUICK_PROMPTS = [
     id: 'checklists',
     label: 'Note checklists',
     mood: 'thinking',
-    reply: 'Type "- [ ] Buy coffee" inside any note (or tap the Checklist starter) — interactive checkboxes show right on the Note Card!',
+    reply: 'Type "- [ ] Buy milk" inside any note to get real checkboxes right on your Note Card!',
     actionLabel: 'Go to Notes',
     actionPath: '/notes',
   },
   {
     id: 'splitnav',
-    label: 'Split top nav bar',
+    label: 'Split top bar',
     mood: 'curious',
-    reply: 'Turning off Top Bar Hourly Quotes gently splits the top bar into two sleek corner bubble pills — toggle it in 1 tap!',
+    reply: 'Turning off Top Bar Quotes splits the top bar into two neat corner bars. Tap below to try it!',
     actionLabel: 'Toggle Quotes',
     actionType: 'toggleQuotes',
   },
   {
     id: 'themes',
-    label: 'Notebook & themes',
+    label: 'Colors & Notebook look',
     mood: 'excited',
-    reply: 'Try Notebook Light/Dark for ruled paper, brass corners, and handwritten headers, or any of our 11 vibrant glass themes!',
+    reply: 'Try Notebook Light or Dark for lined paper style, or pick from all 11 color themes!',
     actionLabel: 'Browse Themes',
     actionPath: '/settings/appearance',
   },
@@ -654,6 +680,7 @@ export default function OdeeBuddy() {
   const [open, setOpen] = useState(false);
   const [welcomeOpen, setWelcomeOpen] = useState(false);
   const [tutorialActive, setTutorialActive] = useState(false);
+  const [tourIdx, setTourIdx] = useState(0);
   const [mobileDock, setMobileDock] = useState(null); // 'top' | 'bottom' | null (smart mobile avoidance)
   const [tab, setTab] = useState('guide'); // 'guide' | 'help' | 'ai'
   const [stepIdx, setStepIdx] = useState(0);
@@ -661,6 +688,7 @@ export default function OdeeBuddy() {
   const [manualMood, setManualMood] = useState(null);
   const orbRef = useRef(null);
   const cardRef = useRef(null);
+  const tourNavTargetRef = useRef(null);
   const [hovered, setHovered] = useState(false);
 
   // AI Assistant Chat State
@@ -782,8 +810,26 @@ export default function OdeeBuddy() {
     return ROUTE_GUIDES.find((g) => g.match(location.pathname)) || ROUTE_GUIDES[0];
   }, [location.pathname]);
 
-  // Reset step to 0 and turn off active spotlight pointer cleanly on page navigation
+  // Continuous whole-site tour list derived from ROUTE_GUIDES (either full workspace or login/signup)
+  const fullTourSteps = useMemo(() => {
+    return ROUTE_GUIDES
+      .filter((g) => (isAuthenticated ? !g.isAuth : Boolean(g.isAuth)))
+      .flatMap((g) =>
+        g.steps.map((s) => ({
+          ...s,
+          route: g.route,
+          areaLabel: g.areaLabel,
+        }))
+      );
+  }, [isAuthenticated]);
+
+  // Keep tour alive when navigating automatically via Tour Next/Prev; reset if user leaves manually
   useEffect(() => {
+    if (tourNavTargetRef.current === location.pathname) {
+      tourNavTargetRef.current = null;
+      return;
+    }
+    tourNavTargetRef.current = null;
     setStepIdx(0);
     setActivePrompt(null);
     setManualMood(null);
@@ -848,8 +894,17 @@ export default function OdeeBuddy() {
   const rawStep = guide.steps[stepIdx] || guide.steps[0];
   const currentStep = {
     ...rawStep,
-    title: rawStep.title.replace("Hey! I'm Odee", `Hey! I'm ${buddyName}`),
+    title: rawStep.title.replace("Hey! I'm Odee", `Hey! I'm ${buddyName}`).replace("Hi, I'm Odee", `Hi, I'm ${buddyName}`),
   };
+
+  const rawTourStep = fullTourSteps[tourIdx] || fullTourSteps[0] || currentStep;
+  const activeTourStep = {
+    ...rawTourStep,
+    title: rawTourStep.title.replace("Hey! I'm Odee", `Hey! I'm ${buddyName}`).replace("Hi, I'm Odee", `Hi, I'm ${buddyName}`),
+  };
+
+  const activeVisualStep = tutorialActive ? activeTourStep : currentStep;
+
   const computedMood =
     hasMovedDrag
       ? 'curious'
@@ -857,7 +912,7 @@ export default function OdeeBuddy() {
         (tab === 'help' && activePrompt
           ? activePrompt.mood
           : open
-          ? currentStep.mood
+          ? activeVisualStep.mood
           : hovered
           ? 'excited'
           : settings?.odeeRestingMood || 'happy');
@@ -906,15 +961,59 @@ export default function OdeeBuddy() {
   const cloudLeftRel = Math.max(10 - renderPos.x, Math.min(renderPos.x + orbFootprint * 0.5 - cloudWidth * 0.5, viewport.w - cloudWidth - 10) - renderPos.x);
 
   const cloudSurfaceStyle = {
-    background: 'color-mix(in srgb, var(--bg-card-solid) 75%, transparent)',
-    borderColor: `color-mix(in srgb, ${buddyPalette.dotColor} 45%, var(--border-card))`,
-    backdropFilter: 'blur(32px) saturate(1.25)',
-    WebkitBackdropFilter: 'blur(32px) saturate(1.25)',
-    boxShadow: `0 18px 44px rgba(0, 0, 0, 0.42), 0 0 22px color-mix(in srgb, ${buddyPalette.dotColor} 18%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.22)`,
+    background: `color-mix(in srgb, var(--bg-card-solid) 75%, ${isLightTheme ? '#eef0f6' : '#080b16'})`,
+    borderColor: `color-mix(in srgb, ${buddyPalette.dotColor} 48%, var(--border-card))`,
+    boxShadow: `0 18px 44px rgba(0, 0, 0, 0.42), 0 0 22px color-mix(in srgb, ${buddyPalette.dotColor} 18%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.2)`,
   };
   const cloudPuffOffset = Math.max(22, Math.min(cloudWidth - 26, Math.round(orbFootprint * 0.5 - cloudLeftRel)));
 
+  function startFullWebsiteTour() {
+    if (playChime) playChime('pop');
+    const first = fullTourSteps[0];
+    setTourIdx(0);
+    setManualMood('excited');
+    setTutorialActive(true);
+    if (first && location.pathname !== first.route) {
+      tourNavTargetRef.current = first.route;
+      navigate(first.route);
+    }
+  }
+
+  function handleTourNext() {
+    if (tourIdx >= fullTourSteps.length - 1) {
+      if (playChime) playChime('success');
+      setTutorialActive(false);
+      setOpen(false);
+      return;
+    }
+    if (playChime) playChime('pop');
+    const nextIdx = tourIdx + 1;
+    const nextStep = fullTourSteps[nextIdx];
+    setTourIdx(nextIdx);
+    setManualMood(null);
+    if (nextStep && location.pathname !== nextStep.route) {
+      tourNavTargetRef.current = nextStep.route;
+      navigate(nextStep.route);
+    }
+  }
+
+  function handleTourPrev() {
+    if (tourIdx <= 0) return;
+    if (playChime) playChime('pop');
+    const prevIdx = tourIdx - 1;
+    const prevStep = fullTourSteps[prevIdx];
+    setTourIdx(prevIdx);
+    setManualMood(null);
+    if (prevStep && location.pathname !== prevStep.route) {
+      tourNavTargetRef.current = prevStep.route;
+      navigate(prevStep.route);
+    }
+  }
+
+  const isLastTourStep = tourIdx >= fullTourSteps.length - 1;
+
   function renderThoughtCloudCard(extraClass = '') {
+    const btnSolidBg = `color-mix(in srgb, var(--bg-card-solid) 75%, ${isLightTheme ? '#e4e8f0' : '#1b2238'})`;
     return (
       <div
         ref={cardRef}
@@ -922,33 +1021,45 @@ export default function OdeeBuddy() {
         style={cloudSurfaceStyle}
       >
         <div className="flex items-center justify-between gap-2">
-          <h4 className="text-[11.5px] sm:text-xs font-extrabold font-display leading-snug truncate" style={{ color: 'var(--text-primary)' }}>
-            {currentStep.title}
-          </h4>
+          <div className="min-w-0 flex items-center gap-1.5">
+            <span
+              className="text-[9px] font-extrabold uppercase tracking-wider px-1.5 py-0.5 rounded-md shrink-0"
+              style={{
+                background: `color-mix(in srgb, ${buddyPalette.dotColor} 20%, var(--bg-card-solid))`,
+                color: buddyPalette.dotColor,
+              }}
+            >
+              {activeTourStep.areaLabel}
+            </span>
+            <h4 className="text-[11.5px] sm:text-xs font-extrabold font-display leading-snug truncate" style={{ color: 'var(--text-primary)' }}>
+              {activeTourStep.title}
+            </h4>
+          </div>
           <span
             className="text-[9.5px] font-mono font-bold px-1.5 py-0.5 rounded-md shrink-0"
             style={{
-              background: `color-mix(in srgb, ${buddyPalette.dotColor} 16%, transparent)`,
+              background: btnSolidBg,
               color: buddyPalette.dotColor,
             }}
           >
-            {stepIdx + 1}/{guide.steps.length}
+            {tourIdx + 1}/{fullTourSteps.length}
           </span>
         </div>
         <p
           className="text-[11px] leading-relaxed"
-          style={{ color: isLightTheme ? 'rgba(30,27,75,0.84)' : 'rgba(241,245,249,0.88)' }}
+          style={{ color: isLightTheme ? '#1e1b4b' : '#e2e8f0' }}
         >
-          {currentStep.body}
+          {activeTourStep.body}
         </p>
         <div className="flex items-center justify-between gap-1.5 pt-0.5">
           <div className="flex items-center gap-1">
             <button
               type="button"
-              onClick={handlePrevStep}
-              className="h-6.5 px-2 rounded-lg border inline-flex items-center gap-0.5 text-[10px] font-bold transition-all hover:brightness-115 active:scale-90 cursor-pointer"
+              disabled={tourIdx <= 0}
+              onClick={handleTourPrev}
+              className="h-6.5 px-2 rounded-lg border inline-flex items-center gap-0.5 text-[10px] font-bold transition-all hover:brightness-115 active:scale-90 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
               style={{
-                background: isLightTheme ? 'rgba(255,255,255,0.55)' : 'rgba(255,255,255,0.08)',
+                background: btnSolidBg,
                 borderColor: 'var(--border-subtle)',
                 color: 'var(--text-primary)',
               }}
@@ -958,16 +1069,17 @@ export default function OdeeBuddy() {
             </button>
             <button
               type="button"
-              onClick={handleNextStep}
-              className="h-6.5 px-2 rounded-lg border inline-flex items-center gap-0.5 text-[10px] font-bold transition-all hover:brightness-115 active:scale-90 cursor-pointer"
+              onClick={handleTourNext}
+              className="h-6.5 px-2.5 rounded-lg border inline-flex items-center gap-0.5 text-[10px] font-bold transition-all hover:brightness-115 active:scale-90 cursor-pointer"
               style={{
-                background: `color-mix(in srgb, ${buddyPalette.dotColor} 18%, transparent)`,
-                borderColor: `color-mix(in srgb, ${buddyPalette.dotColor} 45%, transparent)`,
+                background: `color-mix(in srgb, ${buddyPalette.dotColor} 24%, var(--bg-card-solid))`,
+                borderColor: `color-mix(in srgb, ${buddyPalette.dotColor} 55%, var(--border-card))`,
                 color: buddyPalette.dotColor,
               }}
             >
-              <span>Next</span>
-              <ChevronRight size={11} />
+              {isLastTourStep ? <Check size={11} /> : null}
+              <span>{isLastTourStep ? 'Finish' : 'Next'}</span>
+              {!isLastTourStep ? <ChevronRight size={11} /> : null}
             </button>
           </div>
           <button
@@ -979,7 +1091,7 @@ export default function OdeeBuddy() {
             }}
             className="h-6.5 px-2 rounded-lg border text-[10px] font-bold transition-all hover:text-rose-400 active:scale-90 cursor-pointer whitespace-nowrap"
             style={{
-              background: isLightTheme ? 'rgba(255,255,255,0.45)' : 'rgba(255,255,255,0.06)',
+              background: btnSolidBg,
               borderColor: 'var(--border-subtle)',
               color: 'var(--text-muted)',
             }}
@@ -1097,9 +1209,9 @@ export default function OdeeBuddy() {
         playChime={playChime}
       />
       <OdeePointerOverlay
-        active={Boolean(open && tab === 'guide' && tutorialActive && currentStep?.targetSelector && !hasMovedDrag)}
-        targetSelector={currentStep?.targetSelector}
-        stepKey={`${guide.areaLabel}-${stepIdx}`}
+        active={Boolean(open && tab === 'guide' && tutorialActive && activeTourStep?.targetSelector && !hasMovedDrag)}
+        targetSelector={activeTourStep?.targetSelector}
+        stepKey={`tour-${tourIdx}`}
         palette={buddyPalette}
         orbRef={orbRef}
         cardRef={cardRef}
@@ -1349,49 +1461,29 @@ export default function OdeeBuddy() {
                 </div>
               </div>
 
-              {/* On-Demand Visual Pointer Toggle ("Get Tutorial") */}
+              {/* Full-Site Guided Tour Launcher ("Get Tutorial") */}
               <button
                 type="button"
-                onClick={() => {
-                  if (playChime) playChime('pop');
-                  setTutorialActive((prev) => {
-                    const next = !prev;
-                    setManualMood(next ? 'excited' : null);
-                    return next;
-                  });
-                }}
+                onClick={startFullWebsiteTour}
                 className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl border text-xs font-bold transition-all hover:brightness-110 active:scale-[0.98] cursor-pointer"
-                style={
-                  tutorialActive
-                    ? {
-                        background: `color-mix(in srgb, ${buddyPalette.dotColor} 18%, var(--bg-surface))`,
-                        borderColor: buddyPalette.dotColor,
-                        color: buddyPalette.dotColor,
-                        boxShadow: `0 0 14px ${buddyPalette.glow}`,
-                      }
-                    : {
-                        background: 'var(--bg-surface)',
-                        borderColor: 'var(--border-card)',
-                        color: 'var(--text-primary)',
-                      }
-                }
+                style={{
+                  background: 'var(--bg-surface)',
+                  borderColor: 'var(--border-card)',
+                  color: 'var(--text-primary)',
+                }}
               >
                 <span className="flex items-center gap-2 min-w-0">
                   <MousePointerClick size={14} style={{ color: buddyPalette.dotColor }} className="shrink-0" />
-                  <span className="truncate">
-                    {tutorialActive ? 'Pointing at Element' : 'Get Tutorial'}
-                  </span>
+                  <span className="truncate">Get Tutorial</span>
                 </span>
                 <span
                   className="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-lg shrink-0"
                   style={{
-                    background: tutorialActive
-                      ? buddyPalette.dotColor
-                      : `color-mix(in srgb, ${buddyPalette.dotColor} 16%, transparent)`,
-                    color: tutorialActive ? '#ffffff' : buddyPalette.dotColor,
+                    background: `color-mix(in srgb, ${buddyPalette.dotColor} 16%, transparent)`,
+                    color: buddyPalette.dotColor,
                   }}
                 >
-                  {tutorialActive ? 'Stop' : 'Start'}
+                  Start
                 </span>
               </button>
 
