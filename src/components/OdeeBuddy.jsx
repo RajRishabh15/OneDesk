@@ -16,6 +16,7 @@ import {
   Send,
   Wand2,
   MousePointerClick,
+  Film,
 } from 'lucide-react';
 import { useSettings } from '../context/SettingsContext';
 import { useTheme } from '../context/ThemeContext';
@@ -23,6 +24,7 @@ import { useOptionalData } from '../context/DataContext';
 import { ODEE_THEMES, getOdeeTheme } from '../utils/odeeThemes';
 import { executeOdeeCommand } from '../utils/odeeAgent';
 import OdeePointerOverlay from './OdeePointerOverlay';
+import OdeeWelcomeModal from './OdeeWelcomeModal';
 
 export { ODEE_THEMES, getOdeeTheme };
 
@@ -573,6 +575,21 @@ export function OdeeAvatar({ mood = 'happy', size = 'md', active = false, themeI
 }
 
 const ODEE_POS_KEY = 'onedesk_odee_pos';
+const ODEE_WELCOME_KEY = 'onedesk_odee_welcomed_v1';
+
+function hasSeenOdeeWelcome() {
+  try {
+    return localStorage.getItem(ODEE_WELCOME_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function markOdeeWelcomed() {
+  try {
+    localStorage.setItem(ODEE_WELCOME_KEY, '1');
+  } catch {}
+}
 
 function getPosStorageKey(w) {
   return w < 768 ? 'onedesk_odee_pos_mobile' : 'onedesk_odee_pos_desktop';
@@ -635,6 +652,7 @@ export default function OdeeBuddy() {
   const isNotebook = theme === 'notebook-light' || theme === 'notebook-dark';
 
   const [open, setOpen] = useState(false);
+  const [welcomeOpen, setWelcomeOpen] = useState(false);
   const [tutorialActive, setTutorialActive] = useState(false);
   const [mobileDock, setMobileDock] = useState(null); // 'top' | 'bottom' | null (smart mobile avoidance)
   const [tab, setTab] = useState('guide'); // 'guide' | 'help' | 'ai'
@@ -782,14 +800,26 @@ export default function OdeeBuddy() {
     }
   }, [open, tutorialActive, tab]);
 
-  // Allow Ctrl+K Search or Settings to summon or reset Odee via window events
+  // Allow Ctrl+K Search or Settings to summon, reset, or replay Odee welcome via window events
   useEffect(() => {
     function onSummon() {
       if (settings?.showOdee === false) {
         updateSetting?.('showOdee', true);
       }
-      setOpen(true);
-      setManualMood('excited');
+      if (!hasSeenOdeeWelcome()) {
+        setWelcomeOpen(true);
+      } else {
+        setOpen(true);
+        setManualMood('excited');
+      }
+      if (playChime) playChime('pop');
+    }
+    function onOpenWelcome() {
+      if (settings?.showOdee === false) {
+        updateSetting?.('showOdee', true);
+      }
+      setOpen(false);
+      setWelcomeOpen(true);
       if (playChime) playChime('pop');
     }
     function onResetPos() {
@@ -804,9 +834,11 @@ export default function OdeeBuddy() {
       if (playChime) playChime('pop');
     }
     window.addEventListener('onedesk:open-odee', onSummon);
+    window.addEventListener('onedesk:open-odee-welcome', onOpenWelcome);
     window.addEventListener('onedesk:reset-odee-pos', onResetPos);
     return () => {
       window.removeEventListener('onedesk:open-odee', onSummon);
+      window.removeEventListener('onedesk:open-odee-welcome', onOpenWelcome);
       window.removeEventListener('onedesk:reset-odee-pos', onResetPos);
     };
   }, [settings?.showOdee, updateSetting, playChime]);
@@ -837,6 +869,10 @@ export default function OdeeBuddy() {
     }
     if (playChime) playChime('pop');
     setManualMood(null);
+    if (!open && !hasSeenOdeeWelcome()) {
+      setWelcomeOpen(true);
+      return;
+    }
     setOpen((v) => !v);
   }
 
@@ -860,12 +896,100 @@ export default function OdeeBuddy() {
   const clampedCardX = Math.max(12, Math.min(idealCardX, viewport.w - cardWidth - 12));
   const cardLeftRel = clampedCardX - renderPos.x;
 
-  // On mobile & small screens during active tutorial pointing, dock Odee's window neatly at the
-  // opposite screen edge so the highlighted UI element is never hidden behind Odee's window
-  const useSmartMobileDock = Boolean(isMobileScreen && tutorialActive && tab === 'guide' && mobileDock && !hasMovedDrag);
-  const dockedCardWidth = Math.min(Math.max(260, viewport.w - 20), 360);
-  const dockedCardLeft = Math.round((viewport.w - dockedCardWidth) / 2);
-  const dockedCardMaxH = Math.min(265, Math.max(185, Math.round(viewport.h * 0.37)));
+  const isLightTheme = theme === 'light' || theme === 'notebook-light';
+  const isTutorialCloud = Boolean(open && tab === 'guide' && tutorialActive);
+
+  // On mobile & small screens during active tutorial pointing, dock Odee's face + thought cloud neatly at the
+  // opposite screen edge so the highlighted UI element is never hidden behind Odee
+  const useSmartMobileDock = Boolean(isMobileScreen && isTutorialCloud && mobileDock && !hasMovedDrag);
+  const cloudWidth = Math.min(272, Math.max(220, viewport.w - 86));
+  const cloudLeftRel = Math.max(10 - renderPos.x, Math.min(renderPos.x + orbFootprint * 0.5 - cloudWidth * 0.5, viewport.w - cloudWidth - 10) - renderPos.x);
+
+  const cloudSurfaceStyle = {
+    background: isLightTheme ? 'rgba(255, 255, 255, 0.66)' : 'rgba(11, 15, 30, 0.58)',
+    borderColor: `color-mix(in srgb, ${buddyPalette.dotColor} 42%, rgba(255,255,255,0.2))`,
+    backdropFilter: 'blur(14px) saturate(1.25)',
+    WebkitBackdropFilter: 'blur(14px) saturate(1.25)',
+    boxShadow: `0 16px 40px rgba(0, 0, 0, 0.28), 0 0 22px color-mix(in srgb, ${buddyPalette.dotColor} 18%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.26)`,
+  };
+  const cloudPuffOffset = Math.max(22, Math.min(cloudWidth - 26, Math.round(orbFootprint * 0.5 - cloudLeftRel)));
+
+  function renderThoughtCloudCard(extraClass = '') {
+    return (
+      <div
+        ref={cardRef}
+        className={`pointer-events-auto rounded-[24px] border p-3 sm:p-3.5 space-y-2 relative ${extraClass}`}
+        style={cloudSurfaceStyle}
+      >
+        <div className="flex items-center justify-between gap-2">
+          <h4 className="text-[11.5px] sm:text-xs font-extrabold font-display leading-snug truncate" style={{ color: 'var(--text-primary)' }}>
+            {currentStep.title}
+          </h4>
+          <span
+            className="text-[9.5px] font-mono font-bold px-1.5 py-0.5 rounded-md shrink-0"
+            style={{
+              background: `color-mix(in srgb, ${buddyPalette.dotColor} 16%, transparent)`,
+              color: buddyPalette.dotColor,
+            }}
+          >
+            {stepIdx + 1}/{guide.steps.length}
+          </span>
+        </div>
+        <p
+          className="text-[11px] leading-relaxed"
+          style={{ color: isLightTheme ? 'rgba(30,27,75,0.84)' : 'rgba(241,245,249,0.88)' }}
+        >
+          {currentStep.body}
+        </p>
+        <div className="flex items-center justify-between gap-1.5 pt-0.5">
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={handlePrevStep}
+              className="h-6.5 px-2 rounded-lg border inline-flex items-center gap-0.5 text-[10px] font-bold transition-all hover:brightness-115 active:scale-90 cursor-pointer"
+              style={{
+                background: isLightTheme ? 'rgba(255,255,255,0.55)' : 'rgba(255,255,255,0.08)',
+                borderColor: 'var(--border-subtle)',
+                color: 'var(--text-primary)',
+              }}
+            >
+              <ChevronLeft size={11} />
+              <span>Prev</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleNextStep}
+              className="h-6.5 px-2 rounded-lg border inline-flex items-center gap-0.5 text-[10px] font-bold transition-all hover:brightness-115 active:scale-90 cursor-pointer"
+              style={{
+                background: `color-mix(in srgb, ${buddyPalette.dotColor} 18%, transparent)`,
+                borderColor: `color-mix(in srgb, ${buddyPalette.dotColor} 45%, transparent)`,
+                color: buddyPalette.dotColor,
+              }}
+            >
+              <span>Next</span>
+              <ChevronRight size={11} />
+            </button>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              if (playChime) playChime('pop');
+              setTutorialActive(false);
+              setOpen(false);
+            }}
+            className="h-6.5 px-2 rounded-lg border text-[10px] font-bold transition-all hover:text-rose-400 active:scale-90 cursor-pointer whitespace-nowrap"
+            style={{
+              background: isLightTheme ? 'rgba(255,255,255,0.45)' : 'rgba(255,255,255,0.06)',
+              borderColor: 'var(--border-subtle)',
+              color: 'var(--text-muted)',
+            }}
+          >
+            Skip Tut
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   function cycleFaceMood() {
     if (playChime) playChime('pop');
@@ -953,6 +1077,25 @@ export default function OdeeBuddy() {
 
   return createPortal(
     <>
+      <OdeeWelcomeModal
+        open={welcomeOpen}
+        buddyName={buddyName}
+        buddyThemeId={buddyThemeId}
+        onSelectOdeeTheme={(palId) => updateSetting?.('odeeTheme', palId)}
+        onComplete={() => {
+          markOdeeWelcomed();
+          setWelcomeOpen(false);
+          setOpen(true);
+          setTab('guide');
+          setManualMood('excited');
+          if (playChime) playChime('success');
+        }}
+        onSkip={() => {
+          markOdeeWelcomed();
+          setWelcomeOpen(false);
+        }}
+        playChime={playChime}
+      />
       <OdeePointerOverlay
         active={Boolean(open && tab === 'guide' && tutorialActive && currentStep?.targetSelector && !hasMovedDrag)}
         targetSelector={currentStep?.targetSelector}
@@ -970,29 +1113,19 @@ export default function OdeeBuddy() {
           top: `${renderPos.y}px`,
         }}
       >
-        {/* ── Expanded Tutorial Card (Position locked explicitly as absolute so theme classes like .nb-brass-corner never shift orb) ── */}
-        {open && (
+        {/* ── Expanded Main Odee Window (Hidden when active Tour Thought Cloud is showing) ── */}
+        {open && !isTutorialCloud && (
           <div
             ref={cardRef}
             className={`pointer-events-auto z-20 rounded-[24px] border p-3.5 sm:p-4 shadow-2xl animate-odee-panel overflow-hidden flex flex-col${
               isNotebook ? ' nb-brass-corner' : ''
             }`}
           style={{
-            ...(useSmartMobileDock
-              ? {
-                  position: 'fixed',
-                  width: `${dockedCardWidth}px`,
-                  maxHeight: `${dockedCardMaxH}px`,
-                  left: `${dockedCardLeft}px`,
-                  ...(mobileDock === 'top' ? { top: '62px' } : { bottom: '86px' }),
-                }
-              : {
-                  position: 'absolute',
-                  width: `${cardWidth}px`,
-                  maxHeight: `${cardMaxH}px`,
-                  left: `${cardLeftRel}px`,
-                  ...(openBelow ? { top: 'calc(100% + 10px)' } : { bottom: 'calc(100% + 10px)' }),
-                }),
+            position: 'absolute',
+            width: `${cardWidth}px`,
+            maxHeight: `${cardMaxH}px`,
+            left: `${cardLeftRel}px`,
+            ...(openBelow ? { top: 'calc(100% + 10px)' } : { bottom: 'calc(100% + 10px)' }),
             background: 'var(--bg-card-solid)',
             borderColor: 'var(--border-card)',
             backdropFilter: 'blur(36px)',
@@ -1286,7 +1419,7 @@ export default function OdeeBuddy() {
                 </button>
               </div>
             </div>
-          ) : (
+          ) : tab === 'help' ? (
             /* Tab 2: Interactive Quick Help & Face Switcher */
             <div className="space-y-2.5">
               <div className="flex flex-wrap gap-1.5">
@@ -1329,6 +1462,23 @@ export default function OdeeBuddy() {
                   <Smile size={11} style={{ color: 'var(--accent-color)' }} />
                   <span>Switch Face</span>
                 </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (playChime) playChime('pop');
+                    setOpen(false);
+                    setWelcomeOpen(true);
+                  }}
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border text-[11px] font-semibold transition-all hover:brightness-125 active:scale-95 cursor-pointer"
+                  style={{
+                    background: 'var(--bg-surface)',
+                    borderColor: 'var(--border-subtle)',
+                    color: buddyPalette.dotColor,
+                  }}
+                >
+                  <Film size={11} />
+                  <span>Watch Intro</span>
+                </button>
               </div>
 
               {activePrompt ? (
@@ -1366,7 +1516,7 @@ export default function OdeeBuddy() {
                 </div>
               )}
             </div>
-          )}
+          ) : null}
 
           {/* Tab 3: Interactive AI Action Assistant */}
           {tab === 'ai' && (
@@ -1498,6 +1648,59 @@ export default function OdeeBuddy() {
         </div>
       )}
 
+      {/* ── Translucent Thought Cloud Tour Mode (Only Face + Thought Cloud) ── */}
+      {isTutorialCloud && (
+        useSmartMobileDock ? (
+          <div
+            className="fixed inset-x-2.5 z-20 flex items-end justify-center gap-1.5 pointer-events-none animate-odee-panel"
+            style={mobileDock === 'top' ? { top: '60px' } : { bottom: '86px' }}
+          >
+            {/* Odee Living Face */}
+            <button
+              type="button"
+              onClick={cycleFaceMood}
+              className="pointer-events-auto shrink-0 cursor-pointer active:scale-90 transition-transform animate-odee-float pb-1"
+              title={`Tap ${buddyName} to switch expression`}
+            >
+              <OdeeAvatar mood={computedMood} size="sm" active themeId={buddyThemeId} />
+            </button>
+
+            {/* Cute Translucent Thought Trail Dots */}
+            <div className="flex items-end gap-1 pb-3 shrink-0" aria-hidden="true">
+              <span className="h-1.5 w-1.5 rounded-full border" style={cloudSurfaceStyle} />
+              <span className="h-2.5 w-2.5 rounded-full border" style={cloudSurfaceStyle} />
+            </div>
+
+            {renderThoughtCloudCard('w-full max-w-[272px]')}
+          </div>
+        ) : (
+          <div
+            className="pointer-events-none z-20 animate-odee-panel"
+            style={{
+              position: 'absolute',
+              width: `${cloudWidth}px`,
+              left: `${cloudLeftRel}px`,
+              ...(openBelow ? { top: 'calc(100% + 16px)' } : { bottom: 'calc(100% + 16px)' }),
+            }}
+          >
+            {/* Floating Thought Cloud Puffs Aligned With Orb Face */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -translate-x-1/2 flex flex-col items-center gap-1"
+              style={{
+                left: `${cloudPuffOffset}px`,
+                ...(openBelow ? { bottom: 'calc(100% + 3px)' } : { top: 'calc(100% + 3px)' }),
+              }}
+            >
+              <span className="h-2 w-2 rounded-full border" style={cloudSurfaceStyle} />
+              <span className="h-1.5 w-1.5 rounded-full border" style={cloudSurfaceStyle} />
+            </div>
+
+            {renderThoughtCloudCard()}
+          </div>
+        )
+      )}
+
       {/* ── Draggable Floating Living Orb Trigger ────────────── */}
       <div
         ref={orbRef}
@@ -1505,7 +1708,7 @@ export default function OdeeBuddy() {
         style={{ touchAction: 'none' }}
         className={`relative z-10 inline-flex items-center transition-all duration-200 ${
           useSmartMobileDock
-            ? 'opacity-20 scale-75 pointer-events-none'
+            ? 'opacity-0 scale-75 pointer-events-none'
             : `pointer-events-auto ${hasMovedDrag ? 'scale-110' : 'animate-odee-float'}`
         }`}
       >

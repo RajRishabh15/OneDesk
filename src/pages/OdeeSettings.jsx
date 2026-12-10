@@ -10,6 +10,7 @@ import {
   MessageCircle,
   Smile,
   Palette,
+  Film,
 } from 'lucide-react';
 import { useSettings } from '../context/SettingsContext';
 import { OdeeAvatar, ODEE_THEMES, getOdeeTheme } from '../components/OdeeBuddy';
@@ -465,16 +466,29 @@ export default function OdeeSettings() {
               <span>{posResetDone ? '✓ Position Reset' : 'Reset Orb Position'}</span>
             </button>
 
-            <button
-              type="button"
-              onClick={() => {
-                window.dispatchEvent(new CustomEvent('onedesk:open-odee'));
-              }}
-              className="btn-glass-primary px-4 py-2 rounded-xl text-xs font-bold text-white cursor-pointer whitespace-nowrap"
-            >
-              <Eye size={13} />
-              <span>Summon {currentBuddyName}</span>
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  window.dispatchEvent(new CustomEvent('onedesk:open-odee-welcome'));
+                }}
+                className="btn-glass px-3.5 py-2 rounded-xl text-xs font-semibold cursor-pointer whitespace-nowrap"
+              >
+                <Film size={13} />
+                <span>Watch Intro</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  window.dispatchEvent(new CustomEvent('onedesk:open-odee'));
+                }}
+                className="btn-glass-primary px-4 py-2 rounded-xl text-xs font-bold text-white cursor-pointer whitespace-nowrap"
+              >
+                <Eye size={13} />
+                <span>Summon {currentBuddyName}</span>
+              </button>
+            </div>
           </div>
         </div>
       </div>
