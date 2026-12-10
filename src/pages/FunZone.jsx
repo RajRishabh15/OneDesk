@@ -10,6 +10,8 @@ import {
   Zap,
   Keyboard,
   Clock,
+  GitCommitHorizontal,
+  Music,
 } from "lucide-react";
 import { useSettings } from "../context/SettingsContext";
 import { formatStopwatch } from "./BubblePopGame";
@@ -69,6 +71,23 @@ export default function FunZone() {
   const bestScore = (() => {
     try {
       return parseInt(localStorage.getItem("onedesk_funzone_best") || "0", 10) || 0;
+    } catch {
+      return 0;
+    }
+  })();
+
+  const oneStrokeSolved = (() => {
+    try {
+      const raw = localStorage.getItem("onedesk_funzone_onestroke_solved");
+      return raw ? JSON.parse(raw).length : 0;
+    } catch {
+      return 0;
+    }
+  })();
+
+  const echoGridBest = (() => {
+    try {
+      return parseInt(localStorage.getItem("onedesk_funzone_echogrid_best") || "0", 10) || 0;
     } catch {
       return 0;
     }
@@ -175,6 +194,132 @@ export default function FunZone() {
                 <span className="inline-flex items-center gap-1.5" style={{ color: "var(--text-primary)" }}>
                   <Trophy size={12} className="text-emerald-600 dark:text-emerald-400" />
                   Best Score: <span className="font-mono">{bestScore}</span>
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div
+            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-[40px] rounded-xl text-xs font-bold shrink-0 shadow-md transition-transform group-hover:translate-x-0.5 w-full sm:w-auto"
+            style={{
+              background: "var(--accent-gradient)",
+              color: "var(--accent-on-primary, #ffffff)",
+            }}
+          >
+            <span>Play Now</span>
+            <ArrowRight size={14} />
+          </div>
+        </div>
+      </button>
+
+      {/* ── One-Stroke Path Card ──────────────────────────────── */}
+      <button
+        type="button"
+        onClick={() => {
+          if (playChime) playChime("pop");
+          navigate("/fun-zone/one-stroke");
+        }}
+        className="w-full text-left rounded-3xl border p-4 sm:p-6 transition-all duration-200 hover:scale-[1.01] active:scale-[0.99] cursor-pointer group relative overflow-hidden"
+        style={{
+          background: "var(--bg-card)",
+          borderColor: "var(--border-card)",
+          boxShadow: "0 10px 28px rgba(0,0,0,0.14)",
+        }}
+      >
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-start gap-3.5 sm:gap-4 min-w-0">
+            <div
+              className="h-12 w-12 sm:h-14 sm:w-14 rounded-2xl flex items-center justify-center shrink-0 shadow-lg transition-transform duration-300 group-hover:scale-105 group-hover:rotate-3"
+              style={{
+                background: "var(--accent-gradient)",
+                color: "var(--accent-on-primary, #ffffff)",
+              }}
+            >
+              <GitCommitHorizontal size={26} strokeWidth={2.2} />
+            </div>
+            <div className="min-w-0 space-y-1">
+              <div className="flex items-center gap-2 flex-wrap">
+                <h2
+                  className="text-base sm:text-lg font-extrabold font-display tracking-tight"
+                  style={{ color: "var(--text-primary)" }}
+                >
+                  One-Stroke Path
+                </h2>
+                <span className="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30">
+                  Playable
+                </span>
+              </div>
+              <p className="text-xs sm:text-sm leading-relaxed" style={{ color: "var(--text-muted)" }}>
+                Trace every line in a geometric shape in one continuous stroke without lifting or retracing. Works seamlessly with touch or mouse!
+              </p>
+
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 pt-2 text-[11px] font-semibold">
+                <span className="inline-flex items-center gap-1.5" style={{ color: "var(--text-primary)" }}>
+                  <Trophy size={12} className="text-emerald-600 dark:text-emerald-400" />
+                  Levels Solved: <span className="font-mono">{oneStrokeSolved}/7</span>
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div
+            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-[40px] rounded-xl text-xs font-bold shrink-0 shadow-md transition-transform group-hover:translate-x-0.5 w-full sm:w-auto"
+            style={{
+              background: "var(--accent-gradient)",
+              color: "var(--accent-on-primary, #ffffff)",
+            }}
+          >
+            <span>Play Now</span>
+            <ArrowRight size={14} />
+          </div>
+        </div>
+      </button>
+
+      {/* ── Echo Grid Card ────────────────────────────────────── */}
+      <button
+        type="button"
+        onClick={() => {
+          if (playChime) playChime("pop");
+          navigate("/fun-zone/echo-grid");
+        }}
+        className="w-full text-left rounded-3xl border p-4 sm:p-6 transition-all duration-200 hover:scale-[1.01] active:scale-[0.99] cursor-pointer group relative overflow-hidden"
+        style={{
+          background: "var(--bg-card)",
+          borderColor: "var(--border-card)",
+          boxShadow: "0 10px 28px rgba(0,0,0,0.14)",
+        }}
+      >
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-start gap-3.5 sm:gap-4 min-w-0">
+            <div
+              className="h-12 w-12 sm:h-14 sm:w-14 rounded-2xl flex items-center justify-center shrink-0 shadow-lg transition-transform duration-300 group-hover:scale-105 group-hover:rotate-3"
+              style={{
+                background: "var(--accent-gradient)",
+                color: "var(--accent-on-primary, #ffffff)",
+              }}
+            >
+              <Music size={26} strokeWidth={2.2} />
+            </div>
+            <div className="min-w-0 space-y-1">
+              <div className="flex items-center gap-2 flex-wrap">
+                <h2
+                  className="text-base sm:text-lg font-extrabold font-display tracking-tight"
+                  style={{ color: "var(--text-primary)" }}
+                >
+                  Echo Grid
+                </h2>
+                <span className="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30">
+                  Playable
+                </span>
+              </div>
+              <p className="text-xs sm:text-sm leading-relaxed" style={{ color: "var(--text-muted)" }}>
+                Watch and listen to the glowing 3×3 pentatonic sound grid, then repeat the growing melody from memory.
+              </p>
+
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 pt-2 text-[11px] font-semibold">
+                <span className="inline-flex items-center gap-1.5" style={{ color: "var(--text-primary)" }}>
+                  <Trophy size={12} className="text-amber-600 dark:text-amber-400" />
+                  Best Round: <span className="font-mono">{echoGridBest}</span>
                 </span>
               </div>
             </div>

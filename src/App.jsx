@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { Analytics as VercelAnalytics } from '@vercel/analytics/react';
 import { AuthProvider } from './context/AuthContext';
@@ -18,7 +19,11 @@ import Appearance from './pages/Appearance';
 import OdeeSettings from './pages/OdeeSettings';
 import FunZone from './pages/FunZone';
 import BubblePopGame from './pages/BubblePopGame';
+import OneStrokePathGame from './pages/OneStrokePathGame';
+import EchoGridGame from './pages/EchoGridGame';
 import Landing from './pages/Landing';
+
+
 
 export default function App() {
   return (
@@ -30,6 +35,7 @@ export default function App() {
             <Route path="/landing" element={<Landing />} />
             <Route path="/login" element={<Login />} />
             <Route path="/signup" element={<Signup />} />
+
             <Route
               element={
                 <ProtectedRoute>
@@ -53,6 +59,8 @@ export default function App() {
               <Route path="/odee" element={<OdeeSettings />} />
               <Route path="/fun-zone" element={<FunZone />} />
               <Route path="/fun-zone/bubble-pop" element={<BubblePopGame />} />
+              <Route path="/fun-zone/one-stroke" element={<OneStrokePathGame />} />
+              <Route path="/fun-zone/echo-grid" element={<EchoGridGame />} />
             </Route>
           </Routes>
         </BrowserRouter>
