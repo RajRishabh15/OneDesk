@@ -367,7 +367,7 @@ export default function OdeeWelcomeModal({
           onClick={triggerPoke}
           onTouchStart={handleStageTouchStart}
           onTouchEnd={handleStageTouchEnd}
-          className="relative rounded-[20px] sm:rounded-[22px] border overflow-hidden select-none cursor-pointer flex flex-col"
+          className="relative isolate rounded-[24px] sm:rounded-[26px] border overflow-hidden select-none cursor-pointer flex flex-col"
           style={{
             background: `radial-gradient(circle at 50% 35%, color-mix(in srgb, ${dotColor} 16%, #0b1020), #070913 85%)`,
             borderColor: `color-mix(in srgb, ${dotColor} 32%, var(--border-subtle))`,
@@ -532,11 +532,11 @@ export default function OdeeWelcomeModal({
             )}
           </div>
 
-          {/* Bottom Subtitle Bar (Normal flow so wrapping text never covers Odee on narrow screens) */}
+          {/* Bottom Subtitle Bar (Rounded to match stage corners with zero GPU blur corner leak) */}
           <div
-            className="relative z-20 px-3 sm:px-4 py-2 sm:py-2.5 backdrop-blur-md border-t"
+            className="relative z-20 px-3.5 sm:px-4 py-2 sm:py-2.5 border-t rounded-b-[23px] sm:rounded-b-[25px]"
             style={{
-              background: 'rgba(7, 10, 20, 0.74)',
+              background: 'rgba(7, 10, 20, 0.88)',
               borderColor: 'rgba(255,255,255,0.1)',
             }}
           >

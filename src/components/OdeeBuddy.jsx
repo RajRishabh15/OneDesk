@@ -29,242 +29,282 @@ import OdeeWelcomeModal from './OdeeWelcomeModal';
 
 export { ODEE_THEMES, getOdeeTheme };
 
-/* ── Simple, Humanized Guides & Full Website Tour Steps ─────── */
-const ROUTE_GUIDES = [
-  {
-    match: (p) => p.startsWith('/login'),
-    route: '/login',
-    isAuth: true,
-    areaLabel: 'Sign In',
-    nextRoute: '/signup',
-    nextLabel: 'Go to Sign Up →',
-    steps: [
-      {
-        mood: 'happy',
-        title: "Hi, I'm Odee",
-        body: 'Sign in here with your email and password, or click Continue with Google to open your workspace.',
-        targetSelector: '[data-odee-target="auth-form"]',
-      },
-      {
-        mood: 'curious',
-        title: 'Forgot your password?',
-        body: 'Click "Forgot password?" to get a reset link in your email. Check your spam folder just in case.',
-        targetSelector: '[data-odee-target="auth-forgot"], [data-odee-target="auth-app-info"]',
-      },
-      {
-        mood: 'excited',
-        title: 'Try different colors',
-        body: 'Pick any colored dot down here to try out themes even before you log in.',
-        targetSelector: '[data-odee-target="auth-theme-pill"]',
-      },
-    ],
-  },
-  {
-    match: (p) => p.startsWith('/signup'),
-    route: '/signup',
-    isAuth: true,
-    areaLabel: 'Create Account',
-    nextRoute: '/login',
-    nextLabel: 'Go to Sign In →',
-    steps: [
-      {
-        mood: 'happy',
-        title: 'Make your account',
-        body: 'Type your name, email, and a 6+ character password, or sign up in one click with Google.',
-        targetSelector: '[data-odee-target="auth-form"]',
-      },
-      {
-        mood: 'wink',
-        title: 'Switch Sign In / Sign Up',
-        body: 'Already have an account? Tap here anytime to flip back and forth between Sign In and Create Account.',
-        targetSelector: '[data-odee-target="auth-tabs"]',
-      },
-    ],
-  },
-  {
-    match: (p) => p === '/',
-    route: '/',
-    areaLabel: 'Home',
-    nextRoute: '/tasks',
-    nextLabel: 'Tour Tasks →',
-    steps: [
-      {
-        mood: 'happy',
-        title: "Hi, I'm Odee",
-        body: 'This is your Home page. Let me show you around the whole app step by step.',
-        targetSelector: '[data-odee-target="dash-brief"]',
-      },
-      {
-        mood: 'curious',
-        title: 'Your main task today',
-        body: 'Here is your most important task right now. Hit Done as soon as you finish it.',
-        targetSelector: '[data-odee-target="dash-focus-task"]',
-      },
-      {
-        mood: 'excited',
-        title: 'Quick notes pad',
-        body: 'Jot down fast thoughts here without leaving Home, or switch tabs to see your saved notes.',
-        targetSelector: '[data-odee-target="dash-scratchpad"]',
-      },
-      {
-        mood: 'wink',
-        title: 'Quick search bar',
-        body: 'Tap Search (or press Ctrl+K) anytime to jump straight to a page, task, note, or theme.',
-        targetSelector: '[data-odee-target="nav-search"], [data-odee-target="nav-search-mobile"]',
-      },
-    ],
-  },
-  {
-    match: (p) => p.startsWith('/tasks'),
-    route: '/tasks',
-    areaLabel: 'Tasks',
-    nextRoute: '/notes',
-    nextLabel: 'Tour Notes →',
-    steps: [
-      {
-        mood: 'happy',
-        title: 'Set task priority',
-        body: 'Tap this chip to pick Medium, High, or Low urgency before you add a new task.',
-        targetSelector: '[data-odee-target="tasks-priority"]',
-      },
-      {
-        mood: 'curious',
-        title: 'Filter & switch views',
-        body: 'Sort between To Do, In Progress, and Done, or swap between list rows and columns on bigger screens.',
-        targetSelector: '[data-odee-target="tasks-view-toggle"], [data-odee-target="tasks-status-tabs"]',
-      },
-      {
-        mood: 'wink',
-        title: 'Your task cards',
-        body: 'Tick off anything you finish, or use the edit and delete buttons right on each task.',
-        targetSelector: '[data-odee-target="tasks-list"]',
-      },
-    ],
-  },
-  {
-    match: (p) => p.startsWith('/notes'),
-    route: '/notes',
-    areaLabel: 'Notes',
-    nextRoute: '/calendar',
-    nextLabel: 'Tour Calendar →',
-    steps: [
-      {
-        mood: 'excited',
-        title: 'Quick note starters',
-        body: 'Tap Checklist, Daily Log, Meeting, or Idea to start a formatted note right away.',
-        targetSelector: '[data-odee-target="notes-templates"]',
-      },
-      {
-        mood: 'happy',
-        title: 'Checklists right on cards',
-        body: 'Lines that start with "- [ ]" turn into checkboxes you can tick right on the card.',
-        targetSelector: '[data-odee-target="notes-grid"], [data-odee-target="notes-quick-capture"]',
-      },
-      {
-        mood: 'curious',
-        title: 'Find & organize notes',
-        body: 'Search your notes, filter by tag, or change between grid and list layout right here.',
-        targetSelector: '[data-odee-target="notes-command-strip"]',
-      },
-    ],
-  },
-  {
-    match: (p) => p.startsWith('/calendar'),
-    route: '/calendar',
-    areaLabel: 'Calendar',
-    nextRoute: '/fun-zone',
-    nextLabel: 'Tour Fun Zone →',
-    steps: [
-      {
-        mood: 'happy',
-        title: 'Pick your calendar view',
-        body: 'Switch between Day, Agenda, Week, or Month to look at your plans however you like.',
-        targetSelector: '[data-odee-target="cal-view-modes"]',
-      },
-      {
-        mood: 'curious',
-        title: 'Jump to any date',
-        body: 'Tap a date on this small calendar to check or plan events for that day.',
-        targetSelector: '[data-odee-target="cal-date-jump"]',
-      },
-      {
-        mood: 'excited',
-        title: 'Day schedule & deadlines',
-        body: 'Tap an empty hour slot to schedule something, or tap Today to jump back right away.',
-        targetSelector: '[data-odee-target="cal-main-stream"], [data-odee-target="cal-today-btn"]',
-      },
-    ],
-  },
-  {
-    match: (p) => p.startsWith('/fun-zone'),
-    route: '/fun-zone',
-    areaLabel: 'Fun Zone',
-    nextRoute: '/settings',
-    nextLabel: 'Tour Settings →',
-    steps: [
-      {
-        mood: 'excited',
-        title: 'Take a quick break',
-        body: 'Click Play Now to open Zen Bubble Pop on its own clean screen and unwind between tasks.',
-        targetSelector: '[data-odee-target="fun-bubble-card"]',
-      },
-      {
-        mood: 'wink',
-        title: 'Your personal scores',
-        body: 'See your fastest time, total bubbles popped, and best score right here.',
-        targetSelector: '[data-odee-target="fun-records"]',
-      },
-    ],
-  },
-  {
-    match: (p) => p === '/settings',
-    route: '/settings',
-    areaLabel: 'Settings',
-    nextRoute: '/settings/appearance',
-    nextLabel: 'Tour Themes →',
-    steps: [
-      {
-        mood: 'happy',
-        title: 'Appearance & Look',
-        body: 'Open this section anytime to change app colors, background waves, sound effects, and top bar quotes.',
-        targetSelector: '[data-odee-target="settings-themes-card"]',
-      },
-      {
-        mood: 'wink',
-        title: 'Customize Odee',
-        body: 'Go here to change my name, pick my glow color, or replay my welcome intro video.',
-        targetSelector: '[data-odee-target="settings-odee-card"]',
-      },
-    ],
-  },
-  {
-    match: (p) => p.startsWith('/settings') || p.startsWith('/appearance'),
-    route: '/settings/appearance',
-    areaLabel: 'Themes & Look',
-    nextRoute: '/',
-    nextLabel: 'Back Home →',
-    steps: [
-      {
-        mood: 'excited',
-        title: 'Pick your app theme',
-        body: 'Choose Notebook Light, Aurora, Ocean, Dark, or any other style to change the whole look of OneDesk.',
-        targetSelector: '[data-odee-target="appearance-themes"], [data-odee-target="settings-themes-card"]',
-      },
-      {
-        mood: 'thinking',
-        title: 'Split or join the top bar',
-        body: 'Turn hourly quotes off to split the top bar into two separate corner bars, or leave it on for one joined bar.',
-        targetSelector: '[data-odee-target="settings-quotes-toggle"], [data-odee-target="settings-themes-card"]',
-      },
-      {
-        mood: 'happy',
-        title: 'Show or hide Odee',
-        body: 'You can hide or bring me back anytime right here whenever you want a quieter screen.',
-        targetSelector: '[data-odee-target="settings-odee-toggle"], [data-odee-target="settings-odee-card"]',
-      },
-    ],
-  },
-];
+/* ── Platform & Screen-Aware Guides + Full Tour Builder ───── */
+function buildRouteGuides({ isMobile, isTabletLayout, isTouch }) {
+  const act = isTouch ? 'Tap' : 'Click';
+
+  return [
+    {
+      match: (p) => p.startsWith('/login'),
+      route: '/login',
+      isAuth: true,
+      areaLabel: 'Sign In',
+      nextRoute: '/signup',
+      nextLabel: 'Go to Sign Up →',
+      steps: [
+        {
+          mood: 'happy',
+          title: "Hi, I'm Odee",
+          body: `Sign in here with your email and password, or ${act.toLowerCase()} Continue with Google to open your workspace.`,
+          targetSelector: '[data-odee-target="auth-form"]',
+        },
+        {
+          mood: 'curious',
+          title: 'Forgot your password?',
+          body: `${act} "Forgot password?" to get a reset link in your email. Check your spam folder just in case.`,
+          targetSelector: '[data-odee-target="auth-forgot"], [data-odee-target="auth-app-info"]',
+        },
+        {
+          mood: 'excited',
+          title: 'Try different colors',
+          body: isMobile
+            ? 'Tap any colored dot down at the bottom to try out themes even before you log in.'
+            : 'Click any colored dot in the top-right bar to try out themes even before you log in.',
+          targetSelector: '[data-odee-target="auth-theme-pill"]',
+        },
+      ],
+    },
+    {
+      match: (p) => p.startsWith('/signup'),
+      route: '/signup',
+      isAuth: true,
+      areaLabel: 'Create Account',
+      nextRoute: '/login',
+      nextLabel: 'Go to Sign In →',
+      steps: [
+        {
+          mood: 'happy',
+          title: 'Make your account',
+          body: 'Type your name, email, and a 6+ character password, or sign up in one tap with Google.',
+          targetSelector: '[data-odee-target="auth-form"]',
+        },
+        {
+          mood: 'wink',
+          title: 'Switch Sign In / Sign Up',
+          body: `Already have an account? ${act} here anytime to flip back and forth between Sign In and Create Account.`,
+          targetSelector: '[data-odee-target="auth-tabs"]',
+        },
+      ],
+    },
+    {
+      match: (p) => p === '/',
+      route: '/',
+      areaLabel: 'Home',
+      nextRoute: '/tasks',
+      nextLabel: 'Tour Tasks →',
+      steps: [
+        {
+          mood: 'happy',
+          title: "Hi, I'm Odee",
+          body: 'This is your Home page. Let me show you around the whole app step by step.',
+          targetSelector: '[data-odee-target="dash-brief"]',
+        },
+        {
+          mood: 'curious',
+          title: 'Your main task today',
+          body: `Here is your most important task right now. ${act} Done as soon as you finish it.`,
+          targetSelector: '[data-odee-target="dash-focus-task"]',
+        },
+        {
+          mood: 'excited',
+          title: 'Quick notes pad',
+          body: 'Jot down fast thoughts here without leaving Home, or switch tabs to see your saved notes.',
+          targetSelector: '[data-odee-target="dash-scratchpad"]',
+        },
+        isMobile
+          ? {
+              mood: 'wink',
+              title: 'Quick search icon',
+              body: 'Tap the search button at the top right anytime to find tasks, notes, events, or pages.',
+              targetSelector: '[data-odee-target="nav-search-mobile"]',
+            }
+          : {
+              mood: 'wink',
+              title: 'Quick search bar',
+              body: 'Click Search (or press Ctrl+K) anytime to jump straight to a page, task, note, or theme.',
+              targetSelector: '[data-odee-target="nav-search"]',
+            },
+        ...(isMobile
+          ? [
+              {
+                mood: 'happy',
+                title: 'More menu down below',
+                body: 'Tap More on the bottom bar anytime to open Settings, Themes, and the Fun Zone games.',
+                targetSelector: '[data-odee-target="nav-more-mobile"]',
+              },
+            ]
+          : []),
+      ],
+    },
+    {
+      match: (p) => p.startsWith('/tasks'),
+      route: '/tasks',
+      areaLabel: 'Tasks',
+      nextRoute: '/notes',
+      nextLabel: 'Tour Notes →',
+      steps: [
+        {
+          mood: 'happy',
+          title: 'Set task priority',
+          body: `${act} this chip to pick Medium, High, or Low before you add a new task.`,
+          targetSelector: '[data-odee-target="tasks-priority"]',
+        },
+        isMobile
+          ? {
+              mood: 'curious',
+              title: 'Filter your tasks',
+              body: 'Tap or swipe these tabs to see All, To Do, In Progress, or Done tasks.',
+              targetSelector: '[data-odee-target="tasks-status-tabs"]',
+            }
+          : {
+              mood: 'curious',
+              title: 'List & Kanban views',
+              body: 'Switch between simple list rows and the 3-column Kanban board right from these two buttons.',
+              targetSelector: '[data-odee-target="tasks-view-toggle"]',
+            },
+        {
+          mood: 'wink',
+          title: 'Your task cards',
+          body: isMobile || isTouch
+            ? 'Tap the circle to finish a task, or use the edit and delete buttons always shown on each card.'
+            : 'Check off tasks you finish, hover to edit or delete, or drag tasks across Kanban columns.',
+          targetSelector: '[data-odee-target="tasks-list"]',
+        },
+      ],
+    },
+    {
+      match: (p) => p.startsWith('/notes'),
+      route: '/notes',
+      areaLabel: 'Notes',
+      nextRoute: '/calendar',
+      nextLabel: 'Tour Calendar →',
+      steps: [
+        {
+          mood: 'excited',
+          title: 'Quick note starters',
+          body: `${act} Checklist, Daily Log, Meeting, or Idea to start a ready note right away.`,
+          targetSelector: '[data-odee-target="notes-templates"]',
+        },
+        {
+          mood: 'happy',
+          title: 'Checklists right on cards',
+          body: 'Lines that start with "- [ ]" turn into checkboxes you can tick right on the card.',
+          targetSelector: '[data-odee-target="notes-grid"], [data-odee-target="notes-quick-capture"]',
+        },
+        {
+          mood: 'curious',
+          title: 'Find & organize notes',
+          body: 'Search notes, show only Pinned ones, sort them, or switch between grid and list view here.',
+          targetSelector: '[data-odee-target="notes-command-strip"]',
+        },
+      ],
+    },
+    {
+      match: (p) => p.startsWith('/calendar'),
+      route: '/calendar',
+      areaLabel: 'Calendar',
+      nextRoute: '/fun-zone',
+      nextLabel: 'Tour Fun Zone →',
+      steps: [
+        {
+          mood: 'happy',
+          title: 'Pick your calendar view',
+          body: 'Switch between Day, Agenda, Week, or Month to look at your plans however you like.',
+          targetSelector: '[data-odee-target="cal-view-modes"]',
+        },
+        {
+          mood: 'curious',
+          title: isTabletLayout ? 'Top calendar & strip view' : 'Side mini calendar',
+          body: isTabletLayout
+            ? 'Your calendar sits right at the top on smaller screens. Tap Strip to fold it into one neat week row.'
+            : 'Pick any date on this side calendar to jump straight to that day’s plans.',
+          targetSelector: '[data-odee-target="cal-date-jump"]',
+        },
+        {
+          mood: 'excited',
+          title: 'Day schedule & deadlines',
+          body: `${act} an empty hour slot to add an event, or hit Today at the top to jump back.`,
+          targetSelector: '[data-odee-target="cal-main-stream"], [data-odee-target="cal-today-btn"]',
+        },
+      ],
+    },
+    {
+      match: (p) => p.startsWith('/fun-zone'),
+      route: '/fun-zone',
+      areaLabel: 'Fun Zone',
+      nextRoute: '/settings',
+      nextLabel: 'Tour Settings →',
+      steps: [
+        {
+          mood: 'excited',
+          title: 'Take a quick break',
+          body: `${act} Play Now to open Zen Bubble Pop on its own clean screen and relax between tasks.`,
+          targetSelector: '[data-odee-target="fun-bubble-card"]',
+        },
+        {
+          mood: 'wink',
+          title: 'Your personal scores',
+          body: 'See your fastest time, total bubbles popped, and best score right here.',
+          targetSelector: '[data-odee-target="fun-records"]',
+        },
+      ],
+    },
+    {
+      match: (p) => p === '/settings',
+      route: '/settings',
+      areaLabel: 'Settings',
+      nextRoute: '/settings/appearance',
+      nextLabel: 'Tour Themes →',
+      steps: [
+        {
+          mood: 'happy',
+          title: 'Appearance & Look',
+          body: isMobile
+            ? 'Open this anytime to change app colors, background waves, and sound effects.'
+            : 'Open this anytime to change app colors, background waves, sound effects, and top bar quotes.',
+          targetSelector: '[data-odee-target="settings-themes-card"]',
+        },
+        {
+          mood: 'wink',
+          title: 'Customize Odee',
+          body: 'Go here to change my name, pick my glow color, or watch my intro video again.',
+          targetSelector: '[data-odee-target="settings-odee-card"]',
+        },
+      ],
+    },
+    {
+      match: (p) => p.startsWith('/settings') || p.startsWith('/appearance'),
+      route: '/settings/appearance',
+      areaLabel: 'Themes & Look',
+      nextRoute: '/',
+      nextLabel: 'Back Home →',
+      steps: [
+        {
+          mood: 'excited',
+          title: 'Pick your app theme',
+          body: 'Choose Notebook Light, Aurora, Ocean, Dark, or any other style to change the whole look of OneDesk.',
+          targetSelector: '[data-odee-target="appearance-themes"], [data-odee-target="settings-themes-card"]',
+        },
+        ...(!isMobile
+          ? [
+              {
+                mood: 'thinking',
+                title: 'Split or join the top bar',
+                body: 'Turn hourly quotes off to split the desktop top bar into two corner bars, or leave it on for one joined bar.',
+                targetSelector: '[data-odee-target="settings-quotes-toggle"], [data-odee-target="settings-themes-card"]',
+              },
+            ]
+          : []),
+        {
+          mood: 'happy',
+          title: 'Show or hide Odee',
+          body: 'You can hide or bring me back anytime right here whenever you want a quieter screen.',
+          targetSelector: '[data-odee-target="settings-odee-toggle"], [data-odee-target="settings-odee-card"]',
+        },
+      ],
+    },
+  ];
+}
 
 /* ── 1-Tap Quick Help Prompts ─────────────────────────────── */
 const AUTH_QUICK_PROMPTS = [
@@ -272,7 +312,7 @@ const AUTH_QUICK_PROMPTS = [
     id: 'reset-pw',
     label: 'Reset password',
     mood: 'curious',
-    reply: 'Click "Forgot password?" inside the Password box, enter your email, and check both your Inbox and Spam folders.',
+    reply: 'Tap "Forgot password?" inside the Password box, enter your email, and check both your Inbox and Spam folders.',
     actionLabel: 'Go to Sign In',
     actionPath: '/login',
   },
@@ -280,7 +320,7 @@ const AUTH_QUICK_PROMPTS = [
     id: 'create-acc',
     label: 'Make an account',
     mood: 'happy',
-    reply: 'Pick Create Account and enter a password with 6+ characters, or just click Continue with Google.',
+    reply: 'Pick Create Account and enter a password with 6+ characters, or sign up in one tap with Google.',
     actionLabel: 'Go to Sign Up',
     actionPath: '/signup',
   },
@@ -302,40 +342,64 @@ const AUTH_QUICK_PROMPTS = [
   },
 ];
 
-const QUICK_PROMPTS = [
-  {
-    id: 'shortcuts',
-    label: 'Keyboard shortcuts',
-    mood: 'wink',
-    reply: 'Press Ctrl+K to open Search anywhere. When not typing, press "g" then d (Home), t (Tasks), n (Notes), c (Calendar), or s (Settings).',
-    actionLabel: 'Open Search',
-    actionType: 'openSearch',
-  },
-  {
-    id: 'checklists',
-    label: 'Note checklists',
-    mood: 'thinking',
-    reply: 'Type "- [ ] Buy milk" inside any note to get real checkboxes right on your Note Card!',
-    actionLabel: 'Go to Notes',
-    actionPath: '/notes',
-  },
-  {
-    id: 'splitnav',
-    label: 'Split top bar',
-    mood: 'curious',
-    reply: 'Turning off Top Bar Quotes splits the top bar into two neat corner bars. Tap below to try it!',
-    actionLabel: 'Toggle Quotes',
-    actionType: 'toggleQuotes',
-  },
-  {
-    id: 'themes',
-    label: 'Colors & Notebook look',
-    mood: 'excited',
-    reply: 'Try Notebook Light or Dark for lined paper style, or pick from all 11 color themes!',
-    actionLabel: 'Browse Themes',
-    actionPath: '/settings/appearance',
-  },
-];
+function getWorkspaceQuickPrompts(isMobile) {
+  return [
+    isMobile
+      ? {
+          id: 'mobile-hub',
+          label: 'Where are Settings & Games?',
+          mood: 'wink',
+          reply: 'On mobile screens, tap the More button at the bottom bar to find Settings, Themes, and Fun Zone games.',
+          actionLabel: 'Go to Settings',
+          actionPath: '/settings',
+        }
+      : {
+          id: 'shortcuts',
+          label: 'Keyboard shortcuts',
+          mood: 'wink',
+          reply: 'Press Ctrl+K to open Search anywhere. When not typing, press "g" then d (Home), t (Tasks), n (Notes), c (Calendar), or s (Settings).',
+          actionLabel: 'Open Search',
+          actionType: 'openSearch',
+        },
+    {
+      id: 'checklists',
+      label: 'Note checklists',
+      mood: 'thinking',
+      reply: 'Type "- [ ] Buy milk" inside any note to get real checkboxes right on your Note Card!',
+      actionLabel: 'Go to Notes',
+      actionPath: '/notes',
+    },
+    ...(isMobile
+      ? [
+          {
+            id: 'fun-break',
+            label: 'Play a quick game',
+            mood: 'excited',
+            reply: 'Need a short break? Open Fun Zone from More to play Zen Bubble Pop cleanly on its own page.',
+            actionLabel: 'Open Fun Zone',
+            actionPath: '/fun-zone',
+          },
+        ]
+      : [
+          {
+            id: 'splitnav',
+            label: 'Split top bar',
+            mood: 'curious',
+            reply: 'Turning off Top Bar Quotes splits the top bar into two neat corner bars. Tap below to try it!',
+            actionLabel: 'Toggle Quotes',
+            actionType: 'toggleQuotes',
+          },
+        ]),
+    {
+      id: 'themes',
+      label: 'Colors & Notebook look',
+      mood: 'excited',
+      reply: 'Try Notebook Light or Dark for lined paper style, or pick from all 11 color themes!',
+      actionLabel: 'Browse Themes',
+      actionPath: '/settings/appearance',
+    },
+  ];
+}
 
 const MOOD_LIST = ['happy', 'excited', 'thinking', 'curious', 'wink', 'sleepy'];
 const MOOD_LABELS = {
@@ -805,14 +869,26 @@ export default function OdeeBuddy() {
     setIsDragging(true);
   }, []);
 
+  const isMobileScreen = viewport.w < 768;
+  const isTabletLayout = viewport.w < 1024;
+  const isTouchPlatform =
+    typeof window !== 'undefined' &&
+    Boolean(window.matchMedia?.('(pointer: coarse)')?.matches || navigator.maxTouchPoints > 0);
+
+  // Build platform & viewport-accurate guides (Desktop vs Mobile / Touch)
+  const routeGuides = useMemo(
+    () => buildRouteGuides({ isMobile: isMobileScreen, isTabletLayout, isTouch: isTouchPlatform }),
+    [isMobileScreen, isTabletLayout, isTouchPlatform]
+  );
+
   // Match active guide based on route
   const guide = useMemo(() => {
-    return ROUTE_GUIDES.find((g) => g.match(location.pathname)) || ROUTE_GUIDES[0];
-  }, [location.pathname]);
+    return routeGuides.find((g) => g.match(location.pathname)) || routeGuides[0];
+  }, [routeGuides, location.pathname]);
 
-  // Continuous whole-site tour list derived from ROUTE_GUIDES (either full workspace or login/signup)
+  // Continuous whole-site tour list tailored to the current screen & platform
   const fullTourSteps = useMemo(() => {
-    return ROUTE_GUIDES
+    return routeGuides
       .filter((g) => (isAuthenticated ? !g.isAuth : Boolean(g.isAuth)))
       .flatMap((g) =>
         g.steps.map((s) => ({
@@ -821,7 +897,18 @@ export default function OdeeBuddy() {
           areaLabel: g.areaLabel,
         }))
       );
-  }, [isAuthenticated]);
+  }, [routeGuides, isAuthenticated]);
+
+  // Keep indices safe if viewport switches between desktop & mobile mid-tour
+  useEffect(() => {
+    if (stepIdx >= guide.steps.length) setStepIdx(0);
+  }, [guide.steps.length, stepIdx]);
+
+  useEffect(() => {
+    if (tourIdx >= fullTourSteps.length) {
+      setTourIdx(Math.max(0, fullTourSteps.length - 1));
+    }
+  }, [fullTourSteps.length, tourIdx]);
 
   // Keep tour alive when navigating automatically via Tour Next/Prev; reset if user leaves manually
   useEffect(() => {
@@ -935,7 +1022,6 @@ export default function OdeeBuddy() {
   const renderPos = clampPos(pos.x, pos.y, viewport.w, viewport.h);
 
   // Smart Responsive Popover Placement so expanded card NEVER clips on any viewport
-  const isMobileScreen = viewport.w < 768;
   const orbFootprint = viewport.w < 640 ? 64 : 72;
   const cardWidth = Math.min(Math.max(248, viewport.w - 24), 340);
 
@@ -1534,7 +1620,7 @@ export default function OdeeBuddy() {
             /* Tab 2: Interactive Quick Help & Face Switcher */
             <div className="space-y-2.5">
               <div className="flex flex-wrap gap-1.5">
-                {(isAuthenticated ? QUICK_PROMPTS : AUTH_QUICK_PROMPTS).map((p) => {
+                {(isAuthenticated ? getWorkspaceQuickPrompts(isMobileScreen) : AUTH_QUICK_PROMPTS).map((p) => {
                   const selected = activePrompt?.id === p.id;
                   return (
                     <button
@@ -1651,7 +1737,7 @@ export default function OdeeBuddy() {
                           'Switch to Notebook Light',
                           'Summarize today',
                           'Add task Review slides',
-                          'Turn off quotes',
+                          ...(isMobileScreen ? ['Open Fun Zone'] : ['Turn off quotes']),
                         ]
                       : [
                           'Change theme to Aurora',
