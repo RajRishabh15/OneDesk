@@ -88,7 +88,7 @@ export default function OdeeSettings() {
 
         <div className="flex items-center justify-between gap-4 mt-1">
           <div className="min-w-0">
-            <h1 className="text-xl sm:text-2xl md:text-3xl font-extrabold font-display tracking-tight truncate" style={{ color: 'var(--text-primary)' }}>
+            <h1 className="text-xl sm:text-2xl md:text-3xl font-extrabold font-display tracking-tight break-words" style={{ color: 'var(--text-primary)' }}>
               {currentBuddyName} Tutorial Buddy
             </h1>
             <p className="text-xs sm:text-sm mt-1 leading-relaxed" style={{ color: 'var(--text-muted)' }}>
@@ -137,7 +137,7 @@ export default function OdeeSettings() {
             </button>
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-base sm:text-lg font-extrabold font-display tracking-tight truncate" style={{ color: 'var(--text-primary)' }}>
+                <h2 className="text-base sm:text-lg font-extrabold font-display tracking-tight break-words" style={{ color: 'var(--text-primary)' }}>
                   Hey! I&rsquo;m {currentBuddyName}
                 </h2>
                 <span

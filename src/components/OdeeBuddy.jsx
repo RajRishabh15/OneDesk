@@ -1414,24 +1414,27 @@ export default function OdeeBuddy() {
                     }
                   : undefined
               }
-              className={`flex items-center justify-between gap-2 pb-2.5 mb-2.5 border-b shrink-0 min-w-0 ${
+              className={`flex items-start justify-between gap-2 pb-2.5 mb-2.5 border-b shrink-0 min-w-0 ${
                 isMobileScreen ? '' : 'cursor-grab active:cursor-grabbing'
               }`}
               style={{ borderColor: 'var(--border-subtle)', touchAction: isMobileScreen ? 'pan-x' : 'none' }}
             >
-              <div className="flex items-center gap-2.5 min-w-0">
+              <div className="flex items-start gap-2.5 min-w-0 flex-1">
                 <button
                   type="button"
                   data-no-drag="true"
                   onClick={cycleFaceMood}
-                  className="cursor-pointer active:scale-90 transition-transform shrink-0"
+                  className="cursor-pointer active:scale-90 transition-transform shrink-0 mt-0.5"
                   title={`Tap ${buddyName} to change expression!`}
                 >
                   <OdeeAvatar mood={computedMood} size="sm" active themeId={buddyThemeId} />
                 </button>
-                <div className="min-w-0">
-                  <div className="flex items-center gap-1.5">
-                    <span className="text-sm font-extrabold font-display tracking-tight truncate max-w-[115px]" style={{ color: 'var(--text-primary)' }}>
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1 min-w-0">
+                    <span
+                      className="text-sm font-extrabold font-display tracking-tight leading-tight break-words"
+                      style={{ color: 'var(--text-primary)' }}
+                    >
                       {buddyName}
                     </span>
                     {isAuthenticated && (
@@ -1463,14 +1466,14 @@ export default function OdeeBuddy() {
                       {MOOD_LABELS[computedMood] || 'Guide'}
                     </span>
                   </div>
-                  <p className="text-[10px] font-mono truncate flex items-center gap-1" style={{ color: 'var(--text-muted)' }}>
+                  <p className="text-[10px] font-mono truncate flex items-center gap-1 mt-0.5" style={{ color: 'var(--text-muted)' }}>
                     {!isMobileScreen && <GripHorizontal size={10} className="shrink-0 opacity-70" />}
-                    <span>{guide.areaLabel}{isMobileScreen ? ' · Swipe down to close' : ' · Drag anywhere'}</span>
+                    <span className="truncate">{guide.areaLabel}{isMobileScreen ? ' · Swipe down to close' : ' · Drag anywhere'}</span>
                   </p>
                 </div>
               </div>
 
-              <div className="flex items-center gap-1 shrink-0">
+              <div className="flex items-center gap-1 shrink-0 pt-0.5">
                 <button
                   type="button"
                   data-no-drag="true"
@@ -1498,16 +1501,17 @@ export default function OdeeBuddy() {
                     setOpen(false);
                     updateSetting?.('showOdee', false);
                   }}
-                  className="h-8 px-2 rounded-xl border flex items-center gap-1 text-[10px] font-semibold transition-all hover:text-rose-600 dark:hover:text-rose-400 cursor-pointer"
+                  className="h-8 w-8 sm:w-auto sm:px-2 rounded-xl border flex items-center justify-center gap-1 text-[10px] font-semibold transition-all hover:text-rose-600 dark:hover:text-rose-400 cursor-pointer"
                   style={{
                     background: 'var(--bg-surface)',
                     borderColor: 'var(--border-subtle)',
                     color: 'var(--text-muted)',
                   }}
                   title={`Hide ${buddyName} (re-enable anytime in Settings or Ctrl+K)`}
+                  aria-label={`Hide ${buddyName}`}
                 >
                   <EyeOff size={12} />
-                  <span className="hidden xs:inline">Hide</span>
+                  <span className="hidden sm:inline">Hide</span>
                 </button>
                 <button
                   type="button"
