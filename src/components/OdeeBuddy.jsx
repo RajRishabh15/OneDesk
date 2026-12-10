@@ -282,7 +282,7 @@ function buildRouteGuides({ isMobile, isTabletLayout, isTouch }) {
         {
           mood: 'excited',
           title: 'Pick your app theme',
-          body: 'Choose Notebook Light, Aurora, Ocean, Dark, or any other style to change the whole look of OneDesk.',
+          body: 'Choose Notebook Light, Sky Mint, Peach Bloom, Midnight, or any dark/light style to change the look of OneDesk.',
           targetSelector: '[data-odee-target="appearance-themes"], [data-odee-target="settings-themes-card"]',
         },
         ...(!isMobile
@@ -394,7 +394,7 @@ function getWorkspaceQuickPrompts(isMobile) {
       id: 'themes',
       label: 'Colors & Notebook look',
       mood: 'excited',
-      reply: 'Try Notebook Light or Dark for lined paper style, or pick from all 25 color themes!',
+      reply: 'Try Notebook Light or Dark for lined paper style, or pick from all 18 color themes!',
       actionLabel: 'Browse Themes',
       actionPath: '/settings/appearance',
     },
@@ -1733,14 +1733,14 @@ export default function OdeeBuddy() {
                   <div className="flex flex-wrap gap-1.5">
                     {(isAuthenticated
                       ? [
-                          'Change theme to Aurora',
+                          'Change theme to Sky Mint',
                           'Switch to Notebook Light',
                           'Summarize today',
                           'Add task Review slides',
                           ...(isMobileScreen ? ['Open Fun Zone'] : ['Turn off quotes']),
                         ]
                       : [
-                          'Change theme to Aurora',
+                          'Change theme to Sky Mint',
                           'Switch to Notebook Light',
                           'Rename yourself to Nova',
                           location.pathname.startsWith('/signup') ? 'Go to Sign In' : 'Go to Sign Up',
@@ -1822,7 +1822,7 @@ export default function OdeeBuddy() {
                   ref={aiInputRef}
                   value={aiInput}
                   onChange={(e) => setAiInput(e.target.value)}
-                  placeholder={isAuthenticated ? 'e.g. Change theme to Ocean…' : 'e.g. Switch to Notebook Light…'}
+                  placeholder={isAuthenticated ? 'e.g. Change theme to Sky Mint Dark…' : 'e.g. Switch to Notebook Light…'}
                   className="flex-1 min-w-0 rounded-xl px-3 py-2 text-xs outline-none border transition-all"
                   style={{
                     background: 'var(--bg-surface)',

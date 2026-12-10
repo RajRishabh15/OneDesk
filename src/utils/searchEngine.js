@@ -83,7 +83,7 @@ export const PAGE_ITEMS = [
   {
     id: 'page-appearance',
     label: 'Themes, Interaction & Appearance',
-    description: '25 bloom themes, hourly quote bar toggle, ambient waves & sensory physics',
+    description: '18 bloom themes, hourly quote bar toggle, ambient waves & sensory physics',
     keywords: ['appearance', 'themes', 'styles', 'colors', 'palettes', 'notebook style', 'dark mode', 'light mode', 'design', 'bloom', 'ripple', 'interaction', 'quotes', 'top bar'],
     icon: Palette,
     path: '/settings/appearance',
@@ -209,7 +209,7 @@ export const SETTINGS_ITEMS = [
   {
     id: 'appearance',
     label: 'Appearance & Bloom Themes',
-    description: '25 themes with circular bloom animations, notebook styles & light/dark pairs',
+    description: '18 themes with circular bloom animations, notebook styles & light/dark pairs',
     keywords: ['theme', 'dark', 'light', 'appearance', 'color', 'notebook', 'style', 'palette', 'mode', 'bloom', 'ripple', 'transition'],
     icon: Palette,
     path: '/settings/appearance',
@@ -305,13 +305,6 @@ export const THEME_SEARCH_KEYWORDS = {
   'aurora-ice-dark': ['aurora ice dark', 'dark aurora ice', 'arctic', 'cyan', 'dark'],
   'notebook-light': ['notebook', 'notebook light', 'journal', 'parchment', 'paper', 'writer', 'book', 'sepia', 'ruled paper', 'study', 'ivory'],
   'notebook-dark': ['notebook', 'notebook dark', 'journal', 'obsidian', 'brass', 'leather', 'dark notebook', 'dark journal', 'spine', 'vintage'],
-  aurora: ['aurora', 'green', 'emerald', 'mint', 'northern lights', 'forest', 'nature'],
-  ocean: ['ocean', 'blue', 'cyan', 'sea', 'water', 'aqua', 'marine', 'deep blue'],
-  rose: ['rose', 'rosé', 'pink', 'blush', 'red', 'cream', 'pastel', 'wine'],
-  amber: ['amber', 'ember', 'gold', 'orange', 'warm', 'honey', 'sunset', 'autumn'],
-  peacock: ['peacock', 'teal', 'turquoise', 'cyan', 'green', 'blue', 'sea', 'feather'],
-  lavender: ['lavender', 'violet', 'purple', 'lilac', 'plum', 'dream'],
-  babypink: ['baby pink', 'babypink', 'pink', 'pastel', 'cotton candy', 'sakura', 'sweet pink'],
 };
 
 /* ── Recent Searches Persistence ───────────────────────── */

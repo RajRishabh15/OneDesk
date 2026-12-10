@@ -488,7 +488,7 @@ export default function OdeeWelcomeModal({
 
                 <div className="flex flex-col gap-1.5 min-w-0 pointer-events-none">
                   {[
-                    { label: 'Theme → Aurora', activeAt: 0.08 },
+                    { label: 'Theme → Sky Mint', activeAt: 0.08 },
                     { label: '+ Task Review slides', activeAt: 0.36 },
                     { label: 'Schedule @ 4pm', activeAt: 0.65 },
                   ].map((chip) => {

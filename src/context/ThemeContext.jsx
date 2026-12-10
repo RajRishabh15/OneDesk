@@ -151,62 +151,6 @@ export const THEMES = [
     comingSoon: true,
     mode: 'dark',
   },
-  {
-    id: 'aurora',
-    name: 'Aurora',
-    description: 'Northern lights green',
-    preview: ['#030d0a', '#052e16', '#34d399'],
-    color: '#34d399',
-    mode: 'dark',
-  },
-  {
-    id: 'ocean',
-    name: 'Ocean',
-    description: 'Deep sea cyan blue',
-    preview: ['#030d18', '#0c2340', '#38bdf8'],
-    color: '#38bdf8',
-    mode: 'dark',
-  },
-  {
-    id: 'rose',
-    name: 'Rosé',
-    description: 'Soft pink & warm cream',
-    preview: ['#1a0a0f', '#4c0519', '#fb7185'],
-    color: '#fb7185',
-    mode: 'dark',
-  },
-  {
-    id: 'amber',
-    name: 'Ember',
-    description: 'Warm amber & gold',
-    preview: ['#1a0f00', '#451a03', '#fbbf24'],
-    color: '#fbbf24',
-    mode: 'dark',
-  },
-  {
-    id: 'peacock',
-    name: 'Peacock',
-    description: 'Teal blue-green blend',
-    preview: ['#021616', '#04322e', '#14b8a6'],
-    color: '#2dd4bf',
-    mode: 'dark',
-  },
-  {
-    id: 'lavender',
-    name: 'Lavender',
-    description: 'Ethereal violet & lilac',
-    preview: ['#0e0719', '#24103c', '#c084fc'],
-    color: '#c084fc',
-    mode: 'dark',
-  },
-  {
-    id: 'babypink',
-    name: 'Baby Pink',
-    description: 'Pastel cotton candy & sakura',
-    preview: ['#150610', '#36102a', '#f472b6'],
-    color: '#f472b6',
-    mode: 'dark',
-  },
 ];
 
 export function isLightThemeMode(themeId) {
@@ -231,7 +175,7 @@ export function ThemeProvider({ children }) {
   const [theme, setThemeState] = useState(() => {
     const saved = loadData(STORAGE_KEYS.THEME, 'dark');
     const themeObj = THEMES.find((t) => t.id === saved);
-    if (themeObj?.comingSoon) {
+    if (!themeObj || themeObj?.comingSoon) {
       saveData(STORAGE_KEYS.THEME, 'dark');
       return 'dark';
     }

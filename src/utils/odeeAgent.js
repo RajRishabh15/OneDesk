@@ -70,26 +70,6 @@ function findWorkspaceTheme(q) {
     paper: 'notebook-light',
     journal: 'notebook-light',
     'notebook dark': 'notebook-dark',
-    aurora: 'aurora',
-    green: 'aurora',
-    ocean: 'ocean',
-    blue: 'ocean',
-    sea: 'ocean',
-    rose: 'rose',
-    rosé: 'rose',
-    amber: 'amber',
-    ember: 'amber',
-    gold: 'amber',
-    orange: 'amber',
-    peacock: 'peacock',
-    teal: 'peacock',
-    lavender: 'lavender',
-    purple: 'lavender',
-    violet: 'lavender',
-    'baby pink': 'babypink',
-    babypink: 'babypink',
-    pink: 'babypink',
-    sakura: 'babypink',
   };
 
   // Match longer phrases first (e.g. "notebook light" before "light")
@@ -138,7 +118,7 @@ export async function executeOdeeCommand(rawInput, ctx) {
   } = ctx;
 
   if (!input) {
-    return { mood: 'curious', reply: 'Tell me what to do! Try "Change theme to Aurora" or "Add task Review slides".' };
+    return { mood: 'curious', reply: 'Tell me what to do! Try "Change theme to Sky Mint" or "Add task Review slides".' };
   }
 
   // 1. Random workspace theme
@@ -188,17 +168,17 @@ export async function executeOdeeCommand(rawInput, ctx) {
     }
   }
 
-  // 4. Change Workspace Theme ("change theme to ocean", "switch to notebook light", "dark mode", "set theme amber")
+  // 4. Change Workspace Theme ("change theme to sky mint", "switch to notebook light", "dark mode")
   if (
     /\b(theme|mode|appearance|palette|background)\b/.test(q) ||
-    /^(switch|change|set|make|use|apply)\s+(it\s+)?(to\s+)?(dark|light|midnight|daylight|(sky\s*mint|peach\s*bloom|cotton\s*candy|sunny\s*citrus|matcha\s*frost|pearl\s*rose|aurora\s*ice)(\s+dark)?|aurora|ocean|rose|rosé|amber|ember|peacock|lavender|babypink|baby pink|notebook(\s+light)?)/i.test(q)
+    /^(switch|change|set|make|use|apply)\s+(it\s+)?(to\s+)?(dark|light|midnight|daylight|(sky\s*mint|peach\s*bloom|cotton\s*candy|sunny\s*citrus|matcha\s*frost|pearl\s*rose|aurora\s*ice)(\s+dark)?|notebook(\s+light)?)/i.test(q)
   ) {
     const targetTheme = findWorkspaceTheme(q);
     if (targetTheme) {
       if (targetTheme.comingSoon) {
         return {
           mood: 'thinking',
-          reply: `${targetTheme.name} is still marked Coming Soon! Try Notebook Light, Sky Mint, Aurora, or Ocean instead.`,
+          reply: `${targetTheme.name} is still marked Coming Soon! Try Notebook Light, Sky Mint, Sky Mint Dark, or Midnight instead.`,
           ...(isAuthenticated ? { actionLabel: 'Open Themes', actionPath: '/settings/appearance' } : {}),
         };
       }
@@ -464,7 +444,7 @@ export async function executeOdeeCommand(rawInput, ctx) {
   return {
     mood: 'thinking',
     reply: isAuthenticated
-      ? `I can run actions right here! Try: "Change theme to Aurora", "Add task Review slides", "Schedule call at 4pm", "Take note Project idea", or "Summarize today".`
-      : `I can run actions right here! Try: "Change theme to Aurora", "Switch to Notebook Light", "Rename yourself to Nova", "Turn off waves", or "Go to Sign Up".`,
+      ? `I can run actions right here! Try: "Change theme to Sky Mint", "Add task Review slides", "Schedule call at 4pm", "Take note Project idea", or "Summarize today".`
+      : `I can run actions right here! Try: "Change theme to Sky Mint", "Switch to Notebook Light", "Rename yourself to Nova", "Turn off waves", or "Go to Sign Up".`,
   };
 }
