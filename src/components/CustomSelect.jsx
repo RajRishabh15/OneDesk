@@ -192,8 +192,8 @@ export default function CustomSelect({
               background: 'var(--bg-card-solid)',
               borderColor: 'var(--border-card)',
               boxShadow: '0 16px 40px rgba(0,0,0,0.34)',
-              backdropFilter: 'blur(36px)',
-              WebkitBackdropFilter: 'blur(36px)',
+              backdropFilter: 'blur(16px)',
+              WebkitBackdropFilter: 'blur(16px)',
             }}
           >
             {normalizedOptions.map((opt, idx) => {

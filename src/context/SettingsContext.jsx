@@ -16,6 +16,7 @@ const DEFAULT_SETTINGS = {
   odeeTheme: 'sky-mint',
   odeeShowLabel: true,
   odeeRestingMood: 'happy',
+  odeeScale: 100,
 };
 
 export function SettingsProvider({ children }) {

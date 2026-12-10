@@ -517,7 +517,7 @@ export default function TopNavPill() {
       {/* ── Global Dismiss Backdrop for Open Dropdowns ── */}
       {(profileOpen || notifOpen || searchOpen || searchRendered) && (
         <div
-          className="fixed inset-0 z-30 pointer-events-auto select-none cursor-default"
+          className="fixed inset-0 z-30 pointer-events-auto select-none cursor-default overlay-backdrop md:bg-transparent md:backdrop-blur-none animate-fade-in"
           aria-hidden="true"
           style={{ WebkitTapHighlightColor: 'transparent' }}
           onMouseDown={(e) => {
@@ -753,8 +753,8 @@ export default function TopNavPill() {
                   style={{
                     background: 'var(--bg-card-solid)',
                     borderColor: 'var(--border-card)',
-                    backdropFilter: 'blur(36px)',
-                    WebkitBackdropFilter: 'blur(36px)',
+                    backdropFilter: 'blur(16px)',
+                    WebkitBackdropFilter: 'blur(16px)',
                     boxShadow: '0 24px 60px rgba(0,0,0,0.65), inset 0 1px 0 rgba(255,255,255,0.1)',
                     pointerEvents: notifOpen ? 'auto' : 'none',
                   }}
@@ -819,7 +819,8 @@ export default function TopNavPill() {
                   style={{
                     background: 'var(--bg-card-solid)',
                     borderColor: 'var(--border-card)',
-                    backdropFilter: 'blur(32px)',
+                    backdropFilter: 'blur(16px)',
+                    WebkitBackdropFilter: 'blur(16px)',
                     boxShadow: '0 20px 50px rgba(0,0,0,0.6)',
                   }}
                 >
@@ -1361,8 +1362,8 @@ export default function TopNavPill() {
             style={{
               background: 'var(--bg-card-solid)',
               borderColor: 'var(--border-card)',
-              backdropFilter: 'blur(40px)',
-              WebkitBackdropFilter: 'blur(40px)',
+              backdropFilter: 'blur(16px)',
+              WebkitBackdropFilter: 'blur(16px)',
               boxShadow: isLight
                 ? '0 18px 42px rgba(15,23,42,0.14)'
                 : '0 24px 60px rgba(0,0,0,0.7), inset 0 1px 0 rgba(255,255,255,0.12)',
@@ -1400,8 +1401,8 @@ export default function TopNavPill() {
             style={{
               background: 'var(--bg-card-solid)',
               borderColor: 'var(--border-card)',
-              backdropFilter: 'blur(40px)',
-              WebkitBackdropFilter: 'blur(40px)',
+              backdropFilter: 'blur(16px)',
+              WebkitBackdropFilter: 'blur(16px)',
               boxShadow: isLight
                 ? '0 18px 42px rgba(15,23,42,0.14)'
                 : '0 24px 60px rgba(0,0,0,0.7), inset 0 1px 0 rgba(255,255,255,0.12)',
@@ -1430,8 +1431,8 @@ export default function TopNavPill() {
             style={{
               background: 'var(--bg-card-solid)',
               borderColor: 'var(--border-card)',
-              backdropFilter: 'blur(40px)',
-              WebkitBackdropFilter: 'blur(40px)',
+              backdropFilter: 'blur(16px)',
+              WebkitBackdropFilter: 'blur(16px)',
               boxShadow: isLight
                 ? '0 18px 42px rgba(15,23,42,0.14)'
                 : '0 24px 60px rgba(0,0,0,0.7), inset 0 1px 0 rgba(255,255,255,0.12)',

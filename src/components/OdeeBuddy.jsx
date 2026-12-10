@@ -499,9 +499,13 @@ const MOOD_LABELS = {
 };
 
 /* ── Odee Living Orb + Dynamic Faces (ChatGPT-Dots Inspired) ── */
-export function OdeeAvatar({ mood = 'happy', size = 'md', active = false, themeId = 'sky-mint' }) {
+export function OdeeAvatar({ mood = 'happy', size = 'md', scale = 1, active = false, themeId = 'sky-mint' }) {
   const orbWrapRef = useRef(null);
   const palette = getOdeeTheme(themeId);
+  const safeScale = Math.min(1.45, Math.max(0.75, Number(scale) || 1));
+  const useCustomPx = Math.abs(safeScale - 1) > 0.01;
+  const basePx = size === 'sm' ? 40 : size === 'lg' ? 76 : 60;
+  const scaledPx = Math.round(basePx * safeScale);
   const dim =
     size === 'sm'
       ? 'h-10 w-10'
@@ -584,7 +588,11 @@ export function OdeeAvatar({ mood = 'happy', size = 'md', active = false, themeI
   };
 
   return (
-    <div ref={orbWrapRef} className={`relative inline-flex items-center justify-center shrink-0 select-none ${dim}`}>
+    <div
+      ref={orbWrapRef}
+      className={`relative inline-flex items-center justify-center shrink-0 select-none ${useCustomPx ? '' : dim}`}
+      style={useCustomPx ? { width: `${scaledPx}px`, height: `${scaledPx}px` } : undefined}
+    >
       {/* ChatGPT-inspired orbiting energy dots ring */}
       <div
         className={`absolute ${dotOrbSize} pointer-events-none ${
@@ -799,14 +807,14 @@ function getDefaultPos(w, h, isAuth = false) {
     : { x: 20, y: Math.max(80, vh - 92) };
 }
 
-function clampPos(x, y, w, h) {
+function clampPos(x, y, w, h, orbFootprint = null) {
   const vw = typeof w === 'number' ? w : typeof window !== 'undefined' ? window.innerWidth : 1200;
   const vh = typeof h === 'number' ? h : typeof window !== 'undefined' ? window.innerHeight : 800;
   const isMobile = vw < 768;
-  const orbFootprint = isMobile ? 64 : 72;
-  const maxX = Math.max(10, vw - orbFootprint - 10);
+  const footprint = orbFootprint ?? (isMobile ? 64 : 72);
+  const maxX = Math.max(10, vw - footprint - 10);
   const minY = isMobile ? 64 : 16;
-  const maxY = Math.max(minY, vh - (isMobile ? 148 : 88));
+  const maxY = Math.max(minY, vh - footprint - (isMobile ? 84 : 16));
   return {
     x: Math.round(Math.min(Math.max(10, x), maxX)),
     y: Math.round(Math.min(Math.max(minY, y), maxY)),
@@ -895,6 +903,7 @@ export default function OdeeBuddy() {
   const buddyName = (settings?.odeeName || '').trim() || 'Odee';
   const buddyThemeId = settings?.odeeTheme || 'sky-mint';
   const buddyPalette = getOdeeTheme(buddyThemeId);
+  const odeeScale = Math.min(1.45, Math.max(0.75, (Number(settings?.odeeScale) || 100) / 100));
 
   useEffect(() => {
     greetingLatestRef.current = {
@@ -1440,10 +1449,11 @@ export default function OdeeBuddy() {
   }
 
   // Clamp non-destructively for current viewport so temporary resizes never permanently shift saved position
-  const renderPos = clampPos(pos.x, pos.y, viewport.w, viewport.h);
+  const baseOrbFootprint = viewport.w < 640 ? 64 : 72;
+  const orbFootprint = Math.round(baseOrbFootprint * odeeScale);
+  const renderPos = clampPos(pos.x, pos.y, viewport.w, viewport.h, orbFootprint);
 
   // Smart Responsive Popover Placement so expanded card NEVER clips on any viewport
-  const orbFootprint = viewport.w < 640 ? 64 : 72;
   const cardWidth = Math.min(Math.max(268, viewport.w - 24), 360);
 
   const safeTop = isMobileScreen ? 64 : 16;
@@ -1777,8 +1787,8 @@ export default function OdeeBuddy() {
                     maxHeight: 'min(76dvh, 560px)',
                     background: 'var(--bg-card-solid)',
                     borderColor: 'var(--border-card)',
-                    backdropFilter: 'blur(36px)',
-                    WebkitBackdropFilter: 'blur(36px)',
+                    backdropFilter: 'blur(16px)',
+                    WebkitBackdropFilter: 'blur(16px)',
                     boxShadow: isLightTheme
                       ? '0 18px 48px rgba(15,23,42,0.18), 0 -4px 20px rgba(0,0,0,0.08)'
                       : '0 24px 60px rgba(0,0,0,0.72), inset 0 1px 0 rgba(255,255,255,0.12)',
@@ -1791,8 +1801,8 @@ export default function OdeeBuddy() {
                     ...(openBelow ? { top: 'calc(100% + 10px)' } : { bottom: 'calc(100% + 10px)' }),
                     background: 'var(--bg-card-solid)',
                     borderColor: 'var(--border-card)',
-                    backdropFilter: 'blur(36px)',
-                    WebkitBackdropFilter: 'blur(36px)',
+                    backdropFilter: 'blur(16px)',
+                    WebkitBackdropFilter: 'blur(16px)',
                     boxShadow: isLightTheme
                       ? '0 20px 50px rgba(15,23,42,0.16), 0 0 0 1px var(--border-subtle)'
                       : '0 24px 60px rgba(0,0,0,0.62), inset 0 1px 0 rgba(255,255,255,0.1)',
@@ -2489,7 +2499,7 @@ export default function OdeeBuddy() {
             hasMovedDrag ? 'cursor-grabbing' : 'cursor-grab active:cursor-grabbing'
           } transition-transform duration-200 active:scale-95 hover:scale-105`}
         >
-          <OdeeAvatar mood={computedMood} size="md" active={open || hovered || hasMovedDrag} themeId={buddyThemeId} />
+          <OdeeAvatar mood={computedMood} size="md" scale={odeeScale} active={open || hovered || hasMovedDrag} themeId={buddyThemeId} />
           {showAskTag && (
             <span
               className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl border text-[11px] font-bold shadow-lg transition-all duration-300 opacity-95 group-hover:opacity-100 whitespace-nowrap pointer-events-none absolute top-1/2 -translate-y-1/2 animate-fade-in ${

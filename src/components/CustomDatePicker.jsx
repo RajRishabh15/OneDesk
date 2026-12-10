@@ -214,8 +214,8 @@ export default function CustomDatePicker({
         background: 'var(--bg-card-solid)',
         borderColor: 'var(--border-card)',
         boxShadow: '0 24px 60px rgba(0,0,0,0.36)',
-        backdropFilter: 'blur(36px)',
-        WebkitBackdropFilter: 'blur(36px)',
+        backdropFilter: 'blur(16px)',
+        WebkitBackdropFilter: 'blur(16px)',
         ...(coords.isMobile
           ? {}
           : {

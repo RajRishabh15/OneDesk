@@ -11,6 +11,9 @@ import {
   Smile,
   Palette,
   Film,
+  Minus,
+  Plus,
+  Maximize2,
 } from 'lucide-react';
 import { useSettings } from '../context/SettingsContext';
 import { OdeeAvatar } from '../components/OdeeBuddy';
@@ -34,6 +37,7 @@ export default function OdeeSettings() {
   const buddyThemeId = settings?.odeeTheme || 'sky-mint';
   const activePalette = getOdeeTheme(buddyThemeId);
   const restingMood = settings?.odeeRestingMood || 'happy';
+  const odeeScale = Math.min(145, Math.max(75, Number(settings?.odeeScale) || 100));
 
   const [nameInput, setNameInput] = useState(() => settings?.odeeName || 'Odee');
   const [nameSaved, setNameSaved] = useState(false);
@@ -134,7 +138,7 @@ export default function OdeeSettings() {
               className="cursor-pointer active:scale-90 transition-transform shrink-0 p-1"
               title="Tap preview to cycle moods"
             >
-              <OdeeAvatar mood={previewMood} size="lg" themeId={buddyThemeId} active />
+              <OdeeAvatar mood={previewMood} size="lg" scale={odeeScale / 100} themeId={buddyThemeId} active />
             </button>
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
@@ -458,6 +462,132 @@ export default function OdeeSettings() {
                     }
                   >
                     {m.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Floating Orb Size Adjuster */}
+          <div
+            className="p-3.5 sm:p-4 rounded-xl sm:rounded-2xl border space-y-3"
+            style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div
+                  className="w-8 h-8 rounded-xl border flex items-center justify-center shrink-0"
+                  style={{
+                    background: 'var(--bg-card-solid)',
+                    borderColor: 'var(--border-subtle)',
+                    color: 'var(--accent-color)',
+                  }}
+                >
+                  <Maximize2 size={14} />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-xs sm:text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>
+                    Floating Orb Size
+                  </p>
+                  <p className="text-[10px] sm:text-xs" style={{ color: 'var(--text-muted)' }}>
+                    Shrink or enlarge {currentBuddyName} across desktop &amp; mobile screens.
+                  </p>
+                </div>
+              </div>
+              <span
+                className="text-[11px] font-mono font-extrabold px-2.5 py-1 rounded-lg border shrink-0"
+                style={{
+                  background: 'var(--bg-card-solid)',
+                  borderColor: 'var(--border-card)',
+                  color: 'var(--accent-color)',
+                }}
+              >
+                {odeeScale}%
+              </span>
+            </div>
+
+            <div className="flex items-center gap-2.5">
+              <button
+                type="button"
+                disabled={odeeScale <= 75}
+                onClick={() => {
+                  if (playChime) playChime('pop');
+                  updateSetting('odeeScale', Math.max(75, odeeScale - 10));
+                }}
+                aria-label={`Decrease ${currentBuddyName} size`}
+                className="h-9 w-9 rounded-xl border flex items-center justify-center transition-all hover:brightness-110 active:scale-90 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed shrink-0"
+                style={{
+                  background: 'var(--bg-card-solid)',
+                  borderColor: 'var(--border-card)',
+                  color: 'var(--text-primary)',
+                }}
+              >
+                <Minus size={14} />
+              </button>
+
+              <input
+                type="range"
+                min={75}
+                max={145}
+                step={5}
+                value={odeeScale}
+                onChange={(e) => updateSetting('odeeScale', Number(e.target.value))}
+                aria-label={`${currentBuddyName} size slider`}
+                className="flex-1 min-w-0 accent-[var(--accent-color)] cursor-pointer h-2"
+              />
+
+              <button
+                type="button"
+                disabled={odeeScale >= 145}
+                onClick={() => {
+                  if (playChime) playChime('pop');
+                  updateSetting('odeeScale', Math.min(145, odeeScale + 10));
+                }}
+                aria-label={`Increase ${currentBuddyName} size`}
+                className="h-9 w-9 rounded-xl border flex items-center justify-center transition-all hover:brightness-110 active:scale-90 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed shrink-0"
+                style={{
+                  background: 'var(--bg-card-solid)',
+                  borderColor: 'var(--border-card)',
+                  color: 'var(--text-primary)',
+                }}
+              >
+                <Plus size={14} />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-4 gap-1.5">
+              {[
+                { label: 'Compact', val: 80 },
+                { label: 'Default', val: 100 },
+                { label: 'Comfy', val: 120 },
+                { label: 'Bold', val: 140 },
+              ].map((preset) => {
+                const active = odeeScale === preset.val;
+                return (
+                  <button
+                    key={preset.val}
+                    type="button"
+                    onClick={() => {
+                      if (playChime) playChime('pop');
+                      updateSetting('odeeScale', preset.val);
+                    }}
+                    className="py-1.5 px-2 min-h-[32px] rounded-xl border text-[11px] font-bold transition-all active:scale-95 cursor-pointer truncate"
+                    style={
+                      active
+                        ? {
+                            background: 'var(--accent-gradient)',
+                            borderColor: 'transparent',
+                            color: 'var(--accent-on-primary, #ffffff)',
+                            boxShadow: '0 2px 10px var(--accent-glow)',
+                          }
+                        : {
+                            background: 'var(--bg-card-solid)',
+                            borderColor: 'var(--border-subtle)',
+                            color: 'var(--text-muted)',
+                          }
+                    }
+                  >
+                    {preset.label}
                   </button>
                 );
               })}
