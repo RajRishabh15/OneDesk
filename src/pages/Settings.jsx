@@ -28,7 +28,8 @@ import { useTheme, THEMES } from '../context/ThemeContext';
 import { useAuth } from '../context/AuthContext';
 import { useData } from '../context/DataContext';
 import { useSettings } from '../context/SettingsContext';
-import { OdeeAvatar, getOdeeTheme } from '../components/OdeeBuddy';
+import { OdeeAvatar } from '../components/OdeeBuddy';
+import { getOdeeTheme } from '../utils/odeeThemes';
 import Toggle from '../components/Toggle';
 import Modal from '../components/Modal';
 

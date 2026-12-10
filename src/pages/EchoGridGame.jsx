@@ -37,6 +37,10 @@ const TILE_COLORS = [
   "#f472b6", // pink
 ];
 
+function pickRandomTile() {
+  return Math.floor(Math.random() * 9);
+}
+
 export default function EchoGridGame() {
   const navigate = useNavigate();
   const audioCtxRef = useRef(null);
@@ -175,7 +179,7 @@ export default function EchoGridGame() {
           // ignore
         }
       }
-      const nextTile = Math.floor(Math.random() * 9);
+      const nextTile = pickRandomTile();
       const nextSeq = [...sequence, nextTile];
       setSequence(nextSeq);
       const nextRoundT = setTimeout(() => {

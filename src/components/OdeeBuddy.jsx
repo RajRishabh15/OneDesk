@@ -22,13 +22,11 @@ import { useSettings } from '../context/SettingsContext';
 import { useTheme, isLightThemeMode } from '../context/ThemeContext';
 import { useOptionalData } from '../context/DataContext';
 import { useAuth } from '../context/AuthContext';
-import { ODEE_THEMES, getOdeeTheme } from '../utils/odeeThemes';
+import { getOdeeTheme } from '../utils/odeeThemes';
 import SlidingIndicator from './SlidingHighlight';
 import { executeOdeeCommand } from '../utils/odeeAgent';
 import OdeePointerOverlay from './OdeePointerOverlay';
 import OdeeWelcomeModal from './OdeeWelcomeModal';
-
-export { ODEE_THEMES, getOdeeTheme };
 
 /* ── Platform & Screen-Aware Guides + Full Tour Builder ───── */
 function buildRouteGuides({ isMobile, isTabletLayout, isTouch }) {
@@ -818,6 +816,12 @@ export default function OdeeBuddy() {
   const [manualMood, setManualMood] = useState(null);
   const [greetingBubble, setGreetingBubble] = useState(null); // { text, mood, active }
   const greetedSessionRef = useRef(false);
+  const greetingTimersRef = useRef([]);
+  const greetingLatestRef = useRef({
+    user,
+    buddyName: 'Odee',
+    soundEnabled: true,
+  });
   const orbRef = useRef(null);
   const cardRef = useRef(null);
   const tourNavTargetRef = useRef(null);
@@ -836,16 +840,62 @@ export default function OdeeBuddy() {
   const buddyThemeId = settings?.odeeTheme || 'sky-mint';
   const buddyPalette = getOdeeTheme(buddyThemeId);
 
+  useEffect(() => {
+    greetingLatestRef.current = {
+      user,
+      buddyName,
+      soundEnabled: settings?.soundEffects !== false,
+    };
+  }, [user, buddyName, settings?.soundEffects]);
+
+  // Unlock AudioContext on first user gesture so Odee's mood sounds can play
+  useEffect(() => {
+    function unlockAudio() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        if (!odeeAudioCtx) odeeAudioCtx = new AudioCtx();
+        if (odeeAudioCtx.state === 'suspended') {
+          odeeAudioCtx.resume().catch(() => {});
+        }
+      } catch {
+        // ignore audio unlock errors
+      }
+    }
+    window.addEventListener('pointerdown', unlockAudio, { passive: true, once: true });
+    window.addEventListener('keydown', unlockAudio, { passive: true, once: true });
+    return () => {
+      window.removeEventListener('pointerdown', unlockAudio);
+      window.removeEventListener('keydown', unlockAudio);
+    };
+  }, []);
+
+  // Cleanup greeting timers on unmount only
+  useEffect(() => {
+    return () => {
+      greetingTimersRef.current.forEach((id) => clearTimeout(id));
+      greetingTimersRef.current = [];
+    };
+  }, []);
+
   // Greeting sequence for new vs existing users
   useEffect(() => {
-    if (!isAuthenticated || !user?.uid || greetedSessionRef.current) return;
-    greetedSessionRef.current = true;
+    const uid = user?.uid;
+    if (!isAuthenticated || !uid) {
+      greetedSessionRef.current = false;
+      greetingTimersRef.current.forEach((id) => clearTimeout(id));
+      greetingTimersRef.current = [];
+      return;
+    }
+    if (greetedSessionRef.current) return;
 
-    const greetedKey = `onedesk_odee_greeted_${user.uid}`;
+    const greetedKey = `onedesk_odee_greeted_${uid}`;
     let hasGreetedBefore = false;
     try {
       hasGreetedBefore = localStorage.getItem(greetedKey) === '1';
-    } catch {}
+    } catch {
+      // ignore storage errors
+    }
 
     const createdMs = user.metadata?.creationTime ? Date.parse(user.metadata.creationTime) : 0;
     const lastSignInMs = user.metadata?.lastSignInTime ? Date.parse(user.metadata.lastSignInTime) : 0;
@@ -853,42 +903,53 @@ export default function OdeeBuddy() {
       createdMs > 0 && lastSignInMs > 0 && Math.abs(lastSignInMs - createdMs) < 120000;
     const isNewUser = !hasGreetedBefore && isFreshAccount;
 
-    try {
-      localStorage.setItem(greetedKey, '1');
-    } catch {}
-
     const rawName = (user.displayName || user.email?.split('@')[0] || 'friend').trim();
     const firstName = rawName.split(/\s+/)[0] || 'friend';
+    const currentBuddyName = greetingLatestRef.current.buddyName || 'Odee';
 
     const steps = isNewUser
       ? [
-          { text: `Hello ${firstName}!`, mood: 'excited', delay: 400 },
-          { text: 'Welcome to OneDesk!', mood: 'happy', delay: 2800 },
-          { text: `I'm ${buddyName}`, mood: 'wink', delay: 5400 },
-          { text: 'Ask me anything', mood: 'happy', delay: 7800 },
+          { text: `Hello ${firstName}!`, mood: 'excited', delay: 250 },
+          { text: 'Welcome to OneDesk!', mood: 'happy', delay: 2650 },
+          { text: `I'm ${currentBuddyName}`, mood: 'wink', delay: 5250 },
+          { text: 'Ask me anything', mood: 'happy', delay: 7650 },
         ]
       : [
-          { text: 'Welcome back!', mood: 'happy', delay: 400 },
-          { text: `I'm ${buddyName}`, mood: 'wink', delay: 2700 },
-          { text: 'Ask me anything', mood: 'happy', delay: 5100 },
+          { text: 'Welcome back!', mood: 'happy', delay: 250 },
+          { text: `I'm ${currentBuddyName}`, mood: 'wink', delay: 2550 },
+          { text: 'Ask me anything', mood: 'happy', delay: 4950 },
         ];
 
     const timers = steps.map((step, idx) =>
       setTimeout(() => {
+        if (idx === 0) {
+          greetedSessionRef.current = true;
+          try {
+            localStorage.setItem(greetedKey, '1');
+          } catch {
+            // ignore storage errors
+          }
+        }
         const isFinal = idx === steps.length - 1;
         setGreetingBubble({
           text: step.text,
           mood: step.mood,
           active: !isFinal,
         });
-        playOdeeMoodSound(step.mood, settings?.soundEffects !== false);
+        playOdeeMoodSound(step.mood, greetingLatestRef.current.soundEnabled);
       }, step.delay)
     );
 
+    greetingTimersRef.current = timers;
+
     return () => {
-      timers.forEach((id) => clearTimeout(id));
+      // Only cancel if the sequence hasn't started yet (e.g., StrictMode double-invoke)
+      if (!greetedSessionRef.current) {
+        timers.forEach((id) => clearTimeout(id));
+        greetingTimersRef.current = [];
+      }
     };
-  }, [isAuthenticated, user, buddyName, settings?.soundEffects]);
+  }, [isAuthenticated, user]);
 
   useEffect(() => {
     if (tab === 'assistant' && open) {
@@ -1027,15 +1088,8 @@ export default function OdeeBuddy() {
   }, [routeGuides, isAuthenticated]);
 
   // Keep indices safe if viewport switches between desktop & mobile mid-tour
-  useEffect(() => {
-    if (stepIdx >= guide.steps.length) setStepIdx(0);
-  }, [guide.steps.length, stepIdx]);
-
-  useEffect(() => {
-    if (tourIdx >= fullTourSteps.length) {
-      setTourIdx(Math.max(0, fullTourSteps.length - 1));
-    }
-  }, [fullTourSteps.length, tourIdx]);
+  const safeStepIdx = stepIdx < guide.steps.length ? stepIdx : 0;
+  const safeTourIdx = Math.min(tourIdx, Math.max(0, fullTourSteps.length - 1));
 
   // Keep tour alive when navigating automatically via Tour Next/Prev; reset if user leaves manually
   useEffect(() => {
@@ -1049,16 +1103,6 @@ export default function OdeeBuddy() {
     setManualMood(null);
     setTutorialActive(false);
   }, [location.pathname]);
-
-  // Turn off visual pointer when Odee window closes so reopening stays calm until "Get Tutorial" is clicked
-  useEffect(() => {
-    if (!open || !tutorialActive || tab !== 'guide') {
-      setMobileDock(null);
-    }
-    if (!open) {
-      setTutorialActive(false);
-    }
-  }, [open, tutorialActive, tab]);
 
   // Allow Ctrl+K Search or Settings to summon, reset, or replay Odee welcome via window events
   useEffect(() => {
@@ -1079,6 +1123,7 @@ export default function OdeeBuddy() {
         updateSetting?.('showOdee', true);
       }
       setOpen(false);
+      setTutorialActive(false);
       setWelcomeOpen(true);
       if (playChime) playChime('pop');
     }
@@ -1105,13 +1150,13 @@ export default function OdeeBuddy() {
 
   if (!visible) return null;
 
-  const rawStep = guide.steps[stepIdx] || guide.steps[0];
+  const rawStep = guide.steps[safeStepIdx] || guide.steps[0];
   const currentStep = {
     ...rawStep,
     title: rawStep.title.replace("Hey! I'm Odee", `Hey! I'm ${buddyName}`).replace("Hi, I'm Odee", `Hi, I'm ${buddyName}`),
   };
 
-  const rawTourStep = fullTourSteps[tourIdx] || fullTourSteps[0] || currentStep;
+  const rawTourStep = fullTourSteps[safeTourIdx] || fullTourSteps[0] || currentStep;
   const activeTourStep = {
     ...rawTourStep,
     title: rawTourStep.title.replace("Hey! I'm Odee", `Hey! I'm ${buddyName}`).replace("Hi, I'm Odee", `Hi, I'm ${buddyName}`),
@@ -1119,12 +1164,14 @@ export default function OdeeBuddy() {
 
   const activeVisualStep = tutorialActive ? activeTourStep : currentStep;
 
+  const effectiveGreetingBubble = isAuthenticated ? greetingBubble : null;
+
   const computedMood =
     hasMovedDrag
       ? 'curious'
       : manualMood ||
-        (greetingBubble?.active && !open
-          ? greetingBubble.mood
+        (effectiveGreetingBubble?.active && !open
+          ? effectiveGreetingBubble.mood
           : tab === 'assistant' && activePrompt
           ? activePrompt.mood
           : open
@@ -1132,6 +1179,11 @@ export default function OdeeBuddy() {
           : hovered
           ? 'excited'
           : settings?.odeeRestingMood || 'happy');
+
+  function closeOdee() {
+    setOpen(false);
+    setTutorialActive(false);
+  }
 
   function handleToggleOpen() {
     if (justDraggedRef.current) {
@@ -1144,7 +1196,11 @@ export default function OdeeBuddy() {
       setWelcomeOpen(true);
       return;
     }
-    setOpen((v) => !v);
+    if (open) {
+      closeOdee();
+    } else {
+      setOpen(true);
+    }
   }
 
   // Clamp non-destructively for current viewport so temporary resizes never permanently shift saved position
@@ -1168,10 +1224,11 @@ export default function OdeeBuddy() {
 
   const isLightTheme = isLightThemeMode(theme);
   const isTutorialCloud = Boolean(open && tab === 'guide' && tutorialActive);
+  const effectiveMobileDock = isTutorialCloud ? mobileDock : null;
 
   // On mobile & small screens during active tutorial pointing, dock Odee's face + thought cloud neatly at the
   // opposite screen edge so the highlighted UI element is never hidden behind Odee
-  const useSmartMobileDock = Boolean(isMobileScreen && isTutorialCloud && mobileDock && !hasMovedDrag);
+  const useSmartMobileDock = Boolean(isMobileScreen && isTutorialCloud && effectiveMobileDock && !hasMovedDrag);
   const cloudWidth = Math.min(272, Math.max(220, viewport.w - 86));
   const cloudLeftRel = Math.max(10 - renderPos.x, Math.min(renderPos.x + orbFootprint * 0.5 - cloudWidth * 0.5, viewport.w - cloudWidth - 10) - renderPos.x);
 
@@ -1195,14 +1252,14 @@ export default function OdeeBuddy() {
   }
 
   function handleTourNext() {
-    if (tourIdx >= fullTourSteps.length - 1) {
+    if (safeTourIdx >= fullTourSteps.length - 1) {
       if (playChime) playChime('success');
       setTutorialActive(false);
       setOpen(false);
       return;
     }
     if (playChime) playChime('pop');
-    const nextIdx = tourIdx + 1;
+    const nextIdx = safeTourIdx + 1;
     const nextStep = fullTourSteps[nextIdx];
     setTourIdx(nextIdx);
     setManualMood(null);
@@ -1213,9 +1270,9 @@ export default function OdeeBuddy() {
   }
 
   function handleTourPrev() {
-    if (tourIdx <= 0) return;
+    if (safeTourIdx <= 0) return;
     if (playChime) playChime('pop');
-    const prevIdx = tourIdx - 1;
+    const prevIdx = safeTourIdx - 1;
     const prevStep = fullTourSteps[prevIdx];
     setTourIdx(prevIdx);
     setManualMood(null);
@@ -1225,7 +1282,7 @@ export default function OdeeBuddy() {
     }
   }
 
-  const isLastTourStep = tourIdx >= fullTourSteps.length - 1;
+  const isLastTourStep = safeTourIdx >= fullTourSteps.length - 1;
 
   function renderThoughtCloudCard(extraClass = '') {
     const btnSolidBg = `color-mix(in srgb, var(--bg-card-solid) 75%, ${isLightTheme ? '#e4e8f0' : '#1b2238'})`;
@@ -1257,7 +1314,7 @@ export default function OdeeBuddy() {
               color: buddyPalette.dotColor,
             }}
           >
-            {tourIdx + 1}/{fullTourSteps.length}
+            {safeTourIdx + 1}/{fullTourSteps.length}
           </span>
         </div>
         <p
@@ -1270,7 +1327,7 @@ export default function OdeeBuddy() {
           <div className="flex items-center gap-1">
             <button
               type="button"
-              disabled={tourIdx <= 0}
+              disabled={safeTourIdx <= 0}
               onClick={handleTourPrev}
               className="h-6.5 px-2 rounded-lg border inline-flex items-center gap-0.5 text-[10px] font-bold transition-all hover:brightness-115 active:scale-90 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
               style={{
@@ -1427,7 +1484,7 @@ export default function OdeeBuddy() {
       <OdeePointerOverlay
         active={Boolean(open && tab === 'guide' && tutorialActive && activeTourStep?.targetSelector && !hasMovedDrag)}
         targetSelector={activeTourStep?.targetSelector}
-        stepKey={`tour-${tourIdx}`}
+        stepKey={`tour-${safeTourIdx}`}
         palette={buddyPalette}
         orbRef={orbRef}
         cardRef={cardRef}
@@ -1445,7 +1502,7 @@ export default function OdeeBuddy() {
         {open && !isTutorialCloud && isMobileScreen && (
           <div
             className="fixed inset-0 z-10 bg-black/40 backdrop-blur-[2px] pointer-events-auto animate-fade-in"
-            onClick={() => setOpen(false)}
+            onClick={closeOdee}
             aria-hidden="true"
           />
         )}
@@ -1504,7 +1561,7 @@ export default function OdeeBuddy() {
                   sheetTouchStartY.current = null;
                   if (diff > 55) {
                     if (playChime) playChime('pop');
-                    setOpen(false);
+                    closeOdee();
                   }
                 }}
               >
@@ -1530,7 +1587,7 @@ export default function OdeeBuddy() {
                       sheetTouchStartY.current = null;
                       if (diff > 55) {
                         if (playChime) playChime('pop');
-                        setOpen(false);
+                        closeOdee();
                       }
                     }
                   : undefined
@@ -1564,7 +1621,7 @@ export default function OdeeBuddy() {
                         data-no-drag="true"
                         onClick={() => {
                           if (playChime) playChime('pop');
-                          setOpen(false);
+                          closeOdee();
                           navigate('/settings/odee');
                         }}
                         className="p-1 rounded-md hover:bg-[var(--bg-surface)] transition-colors cursor-pointer shrink-0"
@@ -1600,7 +1657,7 @@ export default function OdeeBuddy() {
                   data-no-drag="true"
                   onClick={() => {
                     if (playChime) playChime('pop');
-                    setOpen(false);
+                    closeOdee();
                     setWelcomeOpen(true);
                   }}
                   className="h-8 w-8 rounded-xl border flex items-center justify-center transition-all hover:brightness-110 active:scale-90 cursor-pointer"
@@ -1619,7 +1676,7 @@ export default function OdeeBuddy() {
                   data-no-drag="true"
                   onClick={() => {
                     if (playChime) playChime('pop');
-                    setOpen(false);
+                    closeOdee();
                     updateSetting?.('showOdee', false);
                   }}
                   className="h-8 w-8 sm:w-auto sm:px-2 rounded-xl border flex items-center justify-center gap-1 text-[10px] font-semibold transition-all hover:text-rose-600 dark:hover:text-rose-400 cursor-pointer"
@@ -1637,7 +1694,7 @@ export default function OdeeBuddy() {
                 <button
                   type="button"
                   data-no-drag="true"
-                  onClick={() => setOpen(false)}
+                  onClick={closeOdee}
                   className="h-8 w-8 rounded-xl border flex items-center justify-center transition-all hover:brightness-110 active:scale-90 cursor-pointer"
                   style={{
                     background: 'var(--bg-surface)',
@@ -1719,7 +1776,7 @@ export default function OdeeBuddy() {
                         className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-lg shrink-0"
                         style={{ background: 'var(--bg-card-solid)', color: 'var(--accent-color)' }}
                       >
-                        {stepIdx + 1}/{guide.steps.length}
+                        {safeStepIdx + 1}/{guide.steps.length}
                       </span>
                     </div>
                     <p className="text-xs leading-relaxed" style={{ color: 'var(--text-muted)' }}>
@@ -1739,8 +1796,8 @@ export default function OdeeBuddy() {
                           }}
                           className="h-2 rounded-full transition-all cursor-pointer"
                           style={{
-                            width: idx === stepIdx ? '20px' : '8px',
-                            background: idx === stepIdx ? 'var(--accent-color)' : 'var(--border-card)',
+                            width: idx === safeStepIdx ? '20px' : '8px',
+                            background: idx === safeStepIdx ? 'var(--accent-color)' : 'var(--border-card)',
                           }}
                           aria-label={`Step ${idx + 1}`}
                         />
@@ -2059,7 +2116,7 @@ export default function OdeeBuddy() {
         useSmartMobileDock ? (
           <div
             className="fixed inset-x-2.5 z-20 flex items-end justify-center gap-1.5 pointer-events-none animate-odee-panel"
-            style={mobileDock === 'top' ? { top: '60px' } : { bottom: '86px' }}
+            style={effectiveMobileDock === 'top' ? { top: '60px' } : { bottom: '86px' }}
           >
             {/* Odee Living Face */}
             <button
@@ -2132,9 +2189,9 @@ export default function OdeeBuddy() {
           <OdeeAvatar mood={computedMood} size="md" active={open || hovered || hasMovedDrag} themeId={buddyThemeId} />
           {!open && !hasMovedDrag && settings?.odeeShowLabel !== false && (
             <span
-              key={greetingBubble?.text || 'default'}
+              key={effectiveGreetingBubble?.text || 'default'}
               className={`${
-                greetingBubble?.active ? 'inline-flex' : 'hidden xl:inline-flex'
+                effectiveGreetingBubble?.active ? 'inline-flex' : 'hidden xl:inline-flex'
               } items-center gap-1.5 px-2.5 py-1 rounded-xl border text-[11px] font-bold shadow-lg transition-all duration-300 opacity-95 group-hover:opacity-100 whitespace-nowrap pointer-events-none absolute top-1/2 -translate-y-1/2 animate-fade-in ${
                 preferRightAlign ? 'right-full mr-2' : 'left-full ml-2'
               }`}
@@ -2145,7 +2202,7 @@ export default function OdeeBuddy() {
               }}
             >
               <span className="h-1.5 w-1.5 rounded-full animate-pulse" style={{ background: buddyPalette.dotColor }} />
-              <span>{greetingBubble?.text || `Ask ${buddyName}`}</span>
+              <span>{effectiveGreetingBubble?.text || `Ask ${buddyName}`}</span>
             </span>
           )}
         </button>

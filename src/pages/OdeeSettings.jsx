@@ -13,7 +13,8 @@ import {
   Film,
 } from 'lucide-react';
 import { useSettings } from '../context/SettingsContext';
-import { OdeeAvatar, ODEE_THEMES, getOdeeTheme } from '../components/OdeeBuddy';
+import { OdeeAvatar } from '../components/OdeeBuddy';
+import { ODEE_THEMES, getOdeeTheme } from '../utils/odeeThemes';
 import Toggle from '../components/Toggle';
 
 const MOOD_PRESETS = [

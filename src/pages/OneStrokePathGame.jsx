@@ -1,4 +1,4 @@
-import { useState, useRef, useCallback, useEffect } from "react";
+import { useState, useRef, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   ArrowLeft,
@@ -197,11 +197,10 @@ export default function OneStrokePathGame() {
 
   const isSolved = usedEdges.size === level.edges.length;
 
-  useEffect(() => {
-    if (!isSolved) return;
+  const markSolved = useCallback((idx) => {
     setSolvedLevels((prev) => {
-      if (prev.includes(levelIdx)) return prev;
-      const next = [...prev, levelIdx];
+      if (prev.includes(idx)) return prev;
+      const next = [...prev, idx];
       try {
         localStorage.setItem("onedesk_funzone_onestroke_solved", JSON.stringify(next));
       } catch {
@@ -209,7 +208,7 @@ export default function OneStrokePathGame() {
       }
       return next;
     });
-  }, [isSolved, levelIdx]);
+  }, []);
 
   const hasEdge = useCallback(
     (a, b) => {
@@ -223,29 +222,31 @@ export default function OneStrokePathGame() {
     (nodeId) => {
       if (isSolved) return;
 
-      setPath((prev) => {
-        if (prev.length === 0) {
-          if (playChime) playChime("pop");
-          return [nodeId];
+      if (path.length === 0) {
+        if (playChime) playChime("pop");
+        setPath([nodeId]);
+        return;
+      }
+
+      const current = path[path.length - 1];
+      if (current === nodeId) return;
+      if (!hasEdge(current, nodeId)) return;
+
+      const k = edgeKey(current, nodeId);
+      for (let i = 0; i < path.length - 1; i++) {
+        if (edgeKey(path[i], path[i + 1]) === k) {
+          return; // already traversed
         }
-        const current = prev[prev.length - 1];
-        if (current === nodeId) return prev;
+      }
 
-        // Check if edge exists and hasn't been used yet
-        if (!hasEdge(current, nodeId)) return prev;
-
-        const k = edgeKey(current, nodeId);
-        for (let i = 0; i < prev.length - 1; i++) {
-          if (edgeKey(prev[i], prev[i + 1]) === k) {
-            return prev; // already traversed
-          }
-        }
-
-        const next = [...prev, nodeId];
-        return next;
-      });
+      if (playChime) playChime("pop");
+      const next = [...path, nodeId];
+      setPath(next);
+      if (next.length - 1 === level.edges.length) {
+        markSolved(levelIdx);
+      }
     },
-    [hasEdge, isSolved]
+    [hasEdge, isSolved, level.edges.length, levelIdx, markSolved, path, playChime]
   );
 
   const getSvgCoords = (e) => {
