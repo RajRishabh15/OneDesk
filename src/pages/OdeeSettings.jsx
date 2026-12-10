@@ -43,6 +43,18 @@ export default function OdeeSettings() {
     setNameInput(settings?.odeeName || 'Odee');
   }, [settings?.odeeName]);
 
+  useEffect(() => {
+    if (!nameSaved) return;
+    const t = setTimeout(() => setNameSaved(false), 2000);
+    return () => clearTimeout(t);
+  }, [nameSaved]);
+
+  useEffect(() => {
+    if (!posResetDone) return;
+    const t = setTimeout(() => setPosResetDone(false), 2000);
+    return () => clearTimeout(t);
+  }, [posResetDone]);
+
   function handleSaveName(e) {
     e.preventDefault();
     const cleaned = nameInput.trim() || 'Odee';
@@ -51,7 +63,6 @@ export default function OdeeSettings() {
     setPreviewMood('excited');
     setNameSaved(true);
     if (playChime) playChime('success');
-    setTimeout(() => setNameSaved(false), 2000);
   }
 
   return (
@@ -64,7 +75,7 @@ export default function OdeeSettings() {
             if (playChime) playChime('pop');
             navigate('/settings');
           }}
-          className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border text-xs font-semibold w-fit transition-all hover:scale-105 active:scale-95 cursor-pointer shadow-xs"
+          className="inline-flex items-center gap-2 px-3 py-1.5 min-h-[36px] rounded-xl border text-xs font-semibold w-fit transition-all hover:scale-105 active:scale-95 cursor-pointer shadow-xs"
           style={{
             background: 'var(--bg-card-solid)',
             borderColor: 'var(--border-subtle)',
@@ -90,7 +101,7 @@ export default function OdeeSettings() {
             style={{
               background: 'var(--bg-surface)',
               borderColor: 'var(--border-card)',
-              color: activePalette.dotColor,
+              color: 'var(--text-primary)',
             }}
           >
             <span
@@ -130,13 +141,14 @@ export default function OdeeSettings() {
                   Hey! I&rsquo;m {currentBuddyName}
                 </h2>
                 <span
-                  className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-lg border"
+                  className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-lg border"
                   style={{
                     background: `color-mix(in srgb, ${activePalette.dotColor} 15%, var(--bg-surface))`,
                     borderColor: `color-mix(in srgb, ${activePalette.dotColor} 40%, transparent)`,
-                    color: activePalette.dotColor,
+                    color: 'var(--text-primary)',
                   }}
                 >
+                  <span className="w-2 h-2 rounded-full shrink-0" style={{ background: activePalette.dotColor }} />
                   {MOOD_PRESETS.find((m) => m.id === previewMood)?.label || 'Cheerful'}
                 </span>
               </div>
@@ -173,13 +185,13 @@ export default function OdeeSettings() {
                   if (playChime) playChime('pop');
                   setPreviewMood(m.id);
                 }}
-                className="px-2.5 py-1 rounded-xl border text-[11px] font-bold transition-all active:scale-95 cursor-pointer"
+                className="px-2.5 py-1.5 min-h-[32px] rounded-xl border text-[11px] font-bold transition-all active:scale-95 cursor-pointer"
                 style={
                   active
                     ? {
-                        background: `color-mix(in srgb, ${activePalette.dotColor} 16%, var(--bg-surface))`,
+                        background: `color-mix(in srgb, ${activePalette.dotColor} 18%, var(--bg-surface))`,
                         borderColor: activePalette.dotColor,
-                        color: activePalette.dotColor,
+                        color: 'var(--text-primary)',
                       }
                     : {
                         background: 'var(--bg-surface)',
@@ -204,7 +216,7 @@ export default function OdeeSettings() {
               <Pencil size={13} style={{ color: 'var(--accent-color)' }} />
               <span>Companion Name</span>
             </label>
-            {nameSaved && <span className="text-[11px] font-bold text-emerald-400">✓ Name saved!</span>}
+            {nameSaved && <span className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400">✓ Name saved!</span>}
           </div>
 
           <form onSubmit={handleSaveName} className="flex flex-wrap sm:flex-nowrap items-center gap-2">
@@ -214,7 +226,7 @@ export default function OdeeSettings() {
               value={nameInput}
               onChange={(e) => setNameInput(e.target.value)}
               placeholder="e.g., Odee, Nova, Spark, Mochi…"
-              className="flex-1 min-w-[160px] rounded-xl px-3.5 py-2 text-xs sm:text-sm font-semibold outline-none border transition-all"
+              className="flex-1 min-w-[160px] rounded-xl px-3.5 py-2 text-base sm:text-sm font-semibold outline-none border transition-all"
               style={{
                 background: 'var(--bg-card-solid)',
                 borderColor: 'var(--border-card)',
@@ -224,7 +236,7 @@ export default function OdeeSettings() {
             <div className="flex items-center gap-2 shrink-0">
               <button
                 type="submit"
-                className="btn-glass-primary px-4 py-2 rounded-xl text-xs font-bold text-white cursor-pointer whitespace-nowrap"
+                className="btn-glass-primary px-4 py-2 min-h-[38px] rounded-xl text-xs font-bold cursor-pointer whitespace-nowrap"
               >
                 <Check size={13} />
                 <span>Save Name</span>
@@ -428,13 +440,13 @@ export default function OdeeSettings() {
                       updateSetting('odeeRestingMood', m.id);
                       setPreviewMood(m.id);
                     }}
-                    className="py-1.5 px-2 rounded-xl border text-[11px] font-bold transition-all active:scale-95 cursor-pointer truncate"
+                    className="py-2 px-2 min-h-[34px] rounded-xl border text-[11px] font-bold transition-all active:scale-95 cursor-pointer truncate"
                     style={
                       active
                         ? {
                             background: 'var(--accent-gradient)',
                             borderColor: 'transparent',
-                            color: '#ffffff',
+                            color: 'var(--accent-on-primary, #ffffff)',
                             boxShadow: '0 2px 10px var(--accent-glow)',
                           }
                         : {
@@ -458,9 +470,8 @@ export default function OdeeSettings() {
               onClick={() => {
                 window.dispatchEvent(new CustomEvent('onedesk:reset-odee-pos'));
                 setPosResetDone(true);
-                setTimeout(() => setPosResetDone(false), 2000);
               }}
-              className="btn-glass px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer whitespace-nowrap"
+              className="btn-glass px-4 py-2 min-h-[38px] rounded-xl text-xs font-semibold cursor-pointer whitespace-nowrap"
             >
               <RotateCcw size={13} />
               <span>{posResetDone ? '✓ Position Reset' : 'Reset Orb Position'}</span>
@@ -472,7 +483,7 @@ export default function OdeeSettings() {
                 onClick={() => {
                   window.dispatchEvent(new CustomEvent('onedesk:open-odee-welcome'));
                 }}
-                className="btn-glass px-3.5 py-2 rounded-xl text-xs font-semibold cursor-pointer whitespace-nowrap"
+                className="btn-glass px-3.5 py-2 min-h-[38px] rounded-xl text-xs font-semibold cursor-pointer whitespace-nowrap"
               >
                 <Film size={13} />
                 <span>Watch Intro</span>
@@ -483,7 +494,7 @@ export default function OdeeSettings() {
                 onClick={() => {
                   window.dispatchEvent(new CustomEvent('onedesk:open-odee'));
                 }}
-                className="btn-glass-primary px-4 py-2 rounded-xl text-xs font-bold text-white cursor-pointer whitespace-nowrap"
+                className="btn-glass-primary px-4 py-2 min-h-[38px] rounded-xl text-xs font-bold cursor-pointer whitespace-nowrap"
               >
                 <Eye size={13} />
                 <span>Summon {currentBuddyName}</span>

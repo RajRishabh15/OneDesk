@@ -1,4 +1,4 @@
-import { useMemo, useState, useEffect } from 'react';
+import { useMemo, useState, useEffect, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
 import {
   ChevronLeft,
@@ -67,12 +67,27 @@ function startOfWeek(d) {
   return c;
 }
 
+function getMonthGridDays(year, month) {
+  const firstDay = new Date(year, month, 1);
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const totalCells = Math.ceil((firstDay.getDay() + daysInMonth) / 7) * 7;
+  const gridStart = startOfWeek(firstDay);
+  return Array.from({ length: totalCells }, (_, i) => {
+    const d = new Date(gridStart);
+    d.setDate(d.getDate() + i);
+    return d;
+  });
+}
+
 function relativeDay(iso) {
+  if (!iso) return '';
+  const parsed = new Date(iso + 'T00:00:00');
+  if (Number.isNaN(parsed.getTime())) return iso;
   const today = localISO(new Date());
   const tomorrow = localISO(new Date(Date.now() + 86400000));
   if (iso === today) return 'Today';
   if (iso === tomorrow) return 'Tomorrow';
-  return new Date(iso + 'T00:00:00').toLocaleDateString(undefined, {
+  return parsed.toLocaleDateString(undefined, {
     weekday: 'short',
     month: 'short',
     day: 'numeric',
@@ -113,6 +128,7 @@ export default function CalendarPage() {
   const [editing, setEditing] = useState(null);
   const [form, setForm] = useState(emptyForm);
   const location = useLocation();
+  const routeTimerRef = useRef(null);
 
   useEffect(() => {
     if (location.state?.createEvent) {
@@ -120,15 +136,18 @@ export default function CalendarPage() {
       window.history.replaceState({}, '');
       setEditing(null);
       setForm({ ...emptyForm, title: prefill, date: localISO(new Date()) });
-      setTimeout(() => setModalOpen(true), 60);
+      clearTimeout(routeTimerRef.current);
+      routeTimerRef.current = setTimeout(() => setModalOpen(true), 60);
     } else if (location.state?.openEventId) {
       const target = events.find((ev) => ev.id === location.state.openEventId);
       window.history.replaceState({}, '');
       if (target) {
-        setTimeout(() => openEdit(target), 60);
+        clearTimeout(routeTimerRef.current);
+        routeTimerRef.current = setTimeout(() => openEdit(target), 60);
       }
     }
-  }, [location.state]);
+    return () => clearTimeout(routeTimerRef.current);
+  }, [location.state, events]);
 
   const today = localISO(new Date());
   const tomorrow = localISO(new Date(Date.now() + 86400000));
@@ -202,7 +221,7 @@ export default function CalendarPage() {
     setForm({
       title: event.title || '',
       date: event.date || selectedIso,
-      time: event.time || '09:00',
+      time: event.isTask ? (event.time || '') : (event.time || '09:00'),
       category: event.category || 'work',
       description: event.description || '',
       reminder: !!event.reminder,
@@ -219,8 +238,11 @@ export default function CalendarPage() {
 
   function handleSubmit(e) {
     e.preventDefault();
-    if (editing) updateEvent(editing.id, form);
-    else addEvent(form);
+    const cleanTitle = form.title.trim();
+    if (!cleanTitle || !form.date) return;
+    const payload = { ...form, title: cleanTitle };
+    if (editing) updateEvent(editing.id, payload);
+    else addEvent(payload);
     if (playChime) playChime('success');
     setModalOpen(false);
   }
@@ -535,6 +557,7 @@ export default function CalendarPage() {
             <AgendaView
               allItems={filteredItems}
               today={today}
+              selectedIso={selectedIso}
               onItemClick={openEdit}
               onQuickDelete={handleQuickDelete}
               onNewClick={openNew}
@@ -595,7 +618,7 @@ export default function CalendarPage() {
               disabled={editing?.isTask}
               onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))}
               placeholder="e.g., Team Standup, Product Launch…"
-              className="w-full rounded-2xl px-3.5 py-2 text-xs sm:text-sm outline-none border transition-all"
+              className="w-full rounded-2xl px-3.5 py-2 text-base sm:text-sm outline-none border transition-all"
               style={inputStyle}
             />
           </Field>
@@ -657,7 +680,7 @@ export default function CalendarPage() {
               onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
               rows={2}
               placeholder="Add details, Zoom link, or location…"
-              className="w-full rounded-2xl px-3.5 py-2 text-xs outline-none border transition-all resize-none leading-relaxed"
+              className="w-full rounded-2xl px-3.5 py-2 text-base sm:text-xs outline-none border transition-all resize-none leading-relaxed"
               style={inputStyle}
             />
           </Field>
@@ -778,7 +801,7 @@ function DayPlannerView({ cursor, today, itemsOn, onSlotClick, onItemClick, onQu
                   <span className="h-2 w-2 rounded-full shrink-0" style={{ background: meta.color }} />
                   <span className="truncate">{item.title}</span>
                   {item.priority && (
-                    <span className="text-[9px] font-mono uppercase px-1.5 py-0.5 rounded bg-black/15 shrink-0" style={{ color: meta.color }}>
+                    <span className="text-[9px] font-mono uppercase px-1.5 py-0.5 rounded shrink-0" style={{ background: 'var(--bg-card-solid)', color: meta.color }}>
                       {item.priority}
                     </span>
                   )}
@@ -786,7 +809,7 @@ function DayPlannerView({ cursor, today, itemsOn, onSlotClick, onItemClick, onQu
                     <button
                       type="button"
                       onClick={(e) => onQuickDelete(e, item)}
-                      className="opacity-100 md:opacity-0 md:group-hover:opacity-100 touch-always-visible p-0.5 rounded hover:text-rose-400 cursor-pointer shrink-0"
+                      className="opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 touch-always-visible p-1 rounded hover:text-rose-600 dark:hover:text-rose-400 cursor-pointer shrink-0"
                       aria-label="Delete event"
                     >
                       <Trash2 size={11} />
@@ -922,7 +945,7 @@ function DayPlannerView({ cursor, today, itemsOn, onSlotClick, onItemClick, onQu
                                     e.stopPropagation();
                                     onItemClick(item);
                                   }}
-                                  className="opacity-100 md:opacity-0 md:group-hover/item:opacity-100 touch-always-visible p-1 rounded-lg hover:bg-white/10 cursor-pointer shrink-0"
+                                  className="opacity-100 md:opacity-0 md:group-hover/item:opacity-100 md:group-focus-within/item:opacity-100 touch-always-visible p-1 rounded-lg hover:bg-[var(--bg-surface)] cursor-pointer shrink-0"
                                   aria-label="Edit event"
                                   style={{ color: 'var(--text-muted)' }}
                                 >
@@ -931,7 +954,7 @@ function DayPlannerView({ cursor, today, itemsOn, onSlotClick, onItemClick, onQu
                                 <button
                                   type="button"
                                   onClick={(e) => onQuickDelete(e, item)}
-                                  className="opacity-100 md:opacity-0 md:group-hover/item:opacity-100 touch-always-visible p-1 rounded-lg hover:bg-rose-500/15 hover:text-rose-400 cursor-pointer shrink-0"
+                                  className="opacity-100 md:opacity-0 md:group-hover/item:opacity-100 md:group-focus-within/item:opacity-100 touch-always-visible p-1 rounded-lg hover:bg-rose-500/15 hover:text-rose-600 dark:hover:text-rose-400 cursor-pointer shrink-0"
                                   aria-label="Delete event"
                                   style={{ color: 'var(--text-muted)' }}
                                 >
@@ -969,15 +992,19 @@ function DayPlannerView({ cursor, today, itemsOn, onSlotClick, onItemClick, onQu
 }
 
 /* ── VIEW 2: Clean Agenda Stream ─────────────────────────── */
-function AgendaView({ allItems, today, onItemClick, onQuickDelete, onNewClick, isNotebook }) {
-  const tomorrow = localISO(new Date(Date.now() + 86400000));
-  const weekLater = localISO(new Date(Date.now() + 7 * 86400000));
+function AgendaView({ allItems, today, selectedIso, onItemClick, onQuickDelete, onNewClick, isNotebook }) {
+  const anchorIso = selectedIso || today;
+  const anchorDate = new Date(anchorIso + 'T00:00:00');
+  const nextDayIso = localISO(new Date(anchorDate.getTime() + 86400000));
+  const weekLaterIso = localISO(new Date(anchorDate.getTime() + 7 * 86400000));
+  const anchorLabel = anchorIso === today ? 'Today' : relativeDay(anchorIso);
+  const nextLabel = anchorIso === today ? 'Tomorrow' : 'Next Day';
 
   const sections = [
-    { id: 'today',    title: 'Today',           items: allItems.filter((i) => i.date === today), accent: '#818cf8' },
-    { id: 'tomorrow', title: 'Tomorrow',        items: allItems.filter((i) => i.date === tomorrow), accent: '#38bdf8' },
-    { id: 'thisWeek', title: 'Later this week', items: allItems.filter((i) => i.date > tomorrow && i.date <= weekLater), accent: '#fbbf24' },
-    { id: 'upcoming', title: 'Upcoming',        items: allItems.filter((i) => i.date > weekLater), accent: 'var(--text-muted)' },
+    { id: 'selected', title: anchorLabel,       items: allItems.filter((i) => i.date === anchorIso), accent: '#818cf8' },
+    { id: 'next',     title: nextLabel,         items: allItems.filter((i) => i.date === nextDayIso), accent: '#38bdf8' },
+    { id: 'thisWeek', title: 'Later that week', items: allItems.filter((i) => i.date > nextDayIso && i.date <= weekLaterIso), accent: '#fbbf24' },
+    { id: 'upcoming', title: 'Upcoming',        items: allItems.filter((i) => i.date > weekLaterIso), accent: 'var(--text-muted)' },
   ];
 
   const totalActive = sections.reduce((acc, s) => acc + s.items.length, 0);
@@ -987,10 +1014,10 @@ function AgendaView({ allItems, today, onItemClick, onQuickDelete, onNewClick, i
       <Card className={`p-8 text-center${isNotebook ? ' nb-ruled' : ''}`} hover={false}>
         <EmptyState
           icon={CalendarDays}
-          title="No upcoming events or deadlines"
+          title={anchorIso === today ? 'No upcoming events or deadlines' : `Nothing planned from ${anchorLabel}`}
           description="Your schedule is clear! Tap below to create an event."
           actionLabel="Add new event"
-          onAction={() => onNewClick()}
+          onAction={() => onNewClick(anchorIso)}
         />
       </Card>
     );
@@ -1178,7 +1205,7 @@ function WeekView({ cursor, today, itemsOn, onDayClick, onItemClick, onQuickDele
                         <button
                           type="button"
                           onClick={(e) => onQuickDelete(e, item)}
-                          className="opacity-100 md:opacity-0 md:group-hover/wk:opacity-100 touch-always-visible p-1 rounded-lg hover:text-rose-400 cursor-pointer shrink-0 lg:hidden xl:inline-flex"
+                          className="opacity-100 md:opacity-0 md:group-hover/wk:opacity-100 md:group-focus-within/wk:opacity-100 touch-always-visible p-1 rounded-lg hover:text-rose-600 dark:hover:text-rose-400 cursor-pointer shrink-0 inline-flex"
                           style={{ color: 'var(--text-muted)' }}
                           aria-label="Delete event"
                         >
@@ -1201,12 +1228,7 @@ function WeekView({ cursor, today, itemsOn, onDayClick, onItemClick, onQuickDele
 function MonthView({ cursor, today, selectedIso, itemsOn, onSelectDay, onDayDoubleOrAdd, onItemClick, onQuickDelete, isNotebook }) {
   const year = cursor.getFullYear();
   const month = cursor.getMonth();
-  const gridStart = startOfWeek(new Date(year, month, 1));
-  const days = Array.from({ length: 35 }, (_, i) => {
-    const d = new Date(gridStart);
-    d.setDate(d.getDate() + i);
-    return d;
-  });
+  const days = getMonthGridDays(year, month);
 
   const selectedDayItems = itemsOn(selectedIso);
 
@@ -1235,8 +1257,15 @@ function MonthView({ cursor, today, selectedIso, itemsOn, onSelectDay, onDayDoub
                 key={iso}
                 onClick={() => onSelectDay(new Date(d))}
                 onDoubleClick={() => onDayDoubleOrAdd(iso)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    onSelectDay(new Date(d));
+                  }
+                }}
                 role="button"
                 tabIndex={0}
+                aria-label={d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}
                 className="min-h-[50px] sm:min-h-[96px] rounded-xl sm:rounded-2xl p-1 sm:p-2 text-left flex flex-col transition-all duration-150 relative group cursor-pointer active:scale-[0.98] min-w-0 overflow-hidden"
                 style={{
                   background: isSelected
@@ -1263,7 +1292,7 @@ function MonthView({ cursor, today, selectedIso, itemsOn, onSelectDay, onDayDoub
                     className="text-[10px] sm:text-[11px] font-bold inline-flex h-5 w-5 items-center justify-center rounded-lg leading-none shrink-0"
                     style={
                       isToday
-                        ? { background: 'var(--accent-gradient)', color: '#fff' }
+                        ? { background: 'var(--accent-gradient)', color: 'var(--accent-on-primary, #ffffff)' }
                         : { color: 'var(--text-primary)' }
                     }
                   >
@@ -1275,7 +1304,7 @@ function MonthView({ cursor, today, selectedIso, itemsOn, onSelectDay, onDayDoub
                       e.stopPropagation();
                       onDayDoubleOrAdd(iso);
                     }}
-                    className="hidden sm:flex opacity-70 md:opacity-0 md:group-hover:opacity-100 touch-always-visible h-5 w-5 rounded-lg items-center justify-center text-[11px] font-bold hover:bg-white/10 cursor-pointer shrink-0"
+                    className="hidden sm:flex opacity-70 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 touch-always-visible h-5 w-5 rounded-lg items-center justify-center text-[11px] font-bold hover:bg-[var(--bg-surface)] cursor-pointer shrink-0"
                     style={{ color: 'var(--text-muted)' }}
                     aria-label="Add event"
                   >
@@ -1351,7 +1380,7 @@ function MonthView({ cursor, today, selectedIso, itemsOn, onSelectDay, onDayDoub
           <button
             type="button"
             onClick={() => onDayDoubleOrAdd(selectedIso)}
-            className="btn-glass-primary px-3 py-1.5 rounded-xl text-xs font-bold text-white cursor-pointer active:scale-95 shrink-0 whitespace-nowrap"
+            className="btn-glass-primary px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer active:scale-95 shrink-0 whitespace-nowrap"
           >
             <Plus size={12} className="shrink-0" /> Add Event
           </button>
@@ -1457,12 +1486,7 @@ function DateJumpCard({
         d.setDate(d.getDate() + i);
         return d;
       })
-    : Array.from({ length: 35 }, (_, i) => {
-        const firstDay = new Date(year, month, 1);
-        const d = new Date(startOfWeek(firstDay));
-        d.setDate(d.getDate() + i);
-        return d;
-      });
+    : getMonthGridDays(year, month);
 
   function stepCalendar(dir) {
     const next = new Date(cursor);
@@ -1474,7 +1498,7 @@ function DateJumpCard({
   return (
     <Card className={`p-3.5 sm:p-4 overflow-hidden${isNotebook ? ' nb-brass-corner' : ''}`} hover={false}>
       {/* Calendar Card Header */}
-      <div className="flex items-center justify-between gap-2 mb-3 pb-2 border-b min-w-0" style={{ borderColor: 'var(--border-subtle)' }}>
+      <div className="flex flex-wrap items-center justify-between gap-1.5 sm:gap-2 mb-3 pb-2 border-b min-w-0" style={{ borderColor: 'var(--border-subtle)' }}>
         <div className="flex items-center gap-1.5 min-w-0">
           <CalendarDays size={14} className="shrink-0" style={{ color: 'var(--accent-color)' }} />
           <span className="text-xs sm:text-sm font-extrabold font-display min-w-0 truncate" style={{ color: 'var(--text-primary)' }}>
@@ -1552,6 +1576,7 @@ function DateJumpCard({
             <button
               key={iso}
               type="button"
+              aria-label={d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}
               onClick={() => onSelectDate(new Date(d))}
               className={`relative ${compact ? 'h-10' : 'h-8 sm:h-8'} w-full flex flex-col items-center justify-center rounded-xl text-[11px] font-bold transition-all active:scale-95 cursor-pointer`}
               style={{
@@ -1561,7 +1586,7 @@ function DateJumpCard({
                   ? 'color-mix(in srgb, var(--accent-color) 12%, var(--bg-surface))'
                   : 'transparent',
                 color: isSelected
-                  ? '#ffffff'
+                  ? 'var(--accent-on-primary, #ffffff)'
                   : isToday
                   ? 'var(--accent-color)'
                   : inCurrentMonth || compact
@@ -1581,7 +1606,7 @@ function DateJumpCard({
                       <span
                         key={idx}
                         className="h-1 w-1 rounded-full"
-                        style={{ background: isSelected ? '#ffffff' : meta.color }}
+                        style={{ background: isSelected ? 'var(--accent-on-primary, #ffffff)' : meta.color }}
                       />
                     );
                   })}
@@ -1611,8 +1636,12 @@ function DateJumpCard({
         <button
           type="button"
           onClick={onQuickSchedule}
-          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-[11px] font-bold text-white cursor-pointer active:scale-95 transition-all hover:brightness-110 shrink-0 whitespace-nowrap"
-          style={{ background: 'var(--accent-gradient)', boxShadow: '0 2px 10px var(--accent-glow)' }}
+          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-[11px] font-bold cursor-pointer active:scale-95 transition-all hover:brightness-110 shrink-0 whitespace-nowrap"
+          style={{
+            background: 'var(--accent-gradient)',
+            color: 'var(--accent-on-primary, #ffffff)',
+            boxShadow: '0 2px 10px var(--accent-glow)',
+          }}
         >
           <Plus size={12} className="shrink-0" />
           <span>Schedule</span>
@@ -1628,7 +1657,7 @@ function PrioritySpotlightCard({ spotlightItems, onItemClick, isNotebook }) {
     <Card className={`p-3.5 sm:p-4 overflow-hidden${isNotebook ? ' nb-brass-corner' : ''}`} hover={false}>
       <div className="flex items-center justify-between gap-2 mb-3 pb-2 border-b min-w-0" style={{ borderColor: 'var(--border-subtle)' }}>
         <div className="flex items-center gap-2 min-w-0">
-          <AlertCircle size={14} className="text-rose-400 shrink-0" />
+          <AlertCircle size={14} className="text-rose-600 dark:text-rose-400 shrink-0" />
           <h3 className="text-xs font-extrabold uppercase tracking-wider truncate" style={{ color: 'var(--text-primary)' }}>
             Priority Spotlight
           </h3>
@@ -1640,7 +1669,7 @@ function PrioritySpotlightCard({ spotlightItems, onItemClick, isNotebook }) {
 
       {spotlightItems.length === 0 ? (
         <div className="py-4 text-center">
-          <CheckCircle2 size={22} className="mx-auto text-emerald-400 mb-1.5 opacity-80" />
+          <CheckCircle2 size={22} className="mx-auto text-emerald-600 dark:text-emerald-400 mb-1.5 opacity-80" />
           <p className="text-xs font-semibold" style={{ color: 'var(--text-primary)' }}>All clear ahead</p>
           <p className="text-[11px]" style={{ color: 'var(--text-muted)' }}>No urgent events or deadlines.</p>
         </div>

@@ -119,6 +119,7 @@ export default function Notes() {
   const quickDescRef = useRef(null);
 
   const location = useLocation();
+  const routeTimerRef = useRef(null);
 
   useEffect(() => {
     if (location.state?.createNote) {
@@ -127,15 +128,18 @@ export default function Notes() {
       setEditing(null);
       setModalTab('write');
       setForm({ ...emptyForm, title: prefill });
-      setTimeout(() => setModalOpen(true), 60);
+      clearTimeout(routeTimerRef.current);
+      routeTimerRef.current = setTimeout(() => setModalOpen(true), 60);
     } else if (location.state?.openNoteId) {
       const target = notes.find((n) => n.id === location.state.openNoteId);
       window.history.replaceState({}, '');
       if (target) {
-        setTimeout(() => openEdit(target), 60);
+        clearTimeout(routeTimerRef.current);
+        routeTimerRef.current = setTimeout(() => openEdit(target), 60);
       }
     }
-  }, [location.state]);
+    return () => clearTimeout(routeTimerRef.current);
+  }, [location.state, notes]);
 
   function applyQuickTemplate(tpl) {
     if (playChime) playChime('pop');
@@ -286,14 +290,20 @@ export default function Notes() {
 
   function handleSubmit(e) {
     e.preventDefault();
+    if (!form.title.trim() && !form.description.trim()) return;
+    const uniqueTags = [
+      ...new Set(
+        form.tags
+          .split(',')
+          .map((t) => t.trim())
+          .filter(Boolean)
+      ),
+    ];
     const payload = {
       title: form.title.trim() || 'Untitled Note',
       description: form.description,
       category: form.category.trim() || 'General',
-      tags: form.tags
-        .split(',')
-        .map((t) => t.trim())
-        .filter(Boolean),
+      tags: uniqueTags,
       color: form.color,
     };
     if (editing) {
@@ -517,7 +527,7 @@ export default function Notes() {
                   }}
                   placeholder="Write thoughts, bullets, or '- [ ]' checklist tasks… (Ctrl+Enter to save)"
                   rows={3}
-                  className={`w-full rounded-2xl p-3 text-xs sm:text-sm outline-none border transition-all resize-none leading-relaxed${
+                  className={`w-full rounded-2xl p-3 pb-11 text-base sm:text-sm outline-none border transition-all resize-none leading-relaxed${
                     isNotebook ? ' nb-ruled nb-hand' : ''
                   }`}
                   style={{
@@ -804,13 +814,13 @@ export default function Notes() {
                       if (playChime) playChime('pop');
                       setActiveTag(isSelected ? '' : tag);
                     }}
-                    className="px-2 py-1 rounded-lg border text-[10px] font-mono font-semibold transition-all active:scale-95 cursor-pointer shrink-0 whitespace-nowrap"
+                    className="px-2.5 py-1 min-h-[28px] rounded-lg border text-[10px] font-mono font-semibold transition-all active:scale-95 cursor-pointer shrink-0 whitespace-nowrap"
                     style={
                       isSelected
                         ? {
                             background: 'var(--accent-gradient)',
                             borderColor: 'transparent',
-                            color: '#ffffff',
+                            color: 'var(--accent-on-primary, #ffffff)',
                           }
                         : {
                             background: 'var(--bg-surface)',
@@ -823,6 +833,29 @@ export default function Notes() {
                   </button>
                 );
               })}
+            </div>
+          )}
+
+          {/* Active Tag Indicator Banner (so tags outside top 8 can be cleared with 1 tap) */}
+          {activeTag && (
+            <div className="flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl border text-xs"
+              style={{
+                background: 'color-mix(in srgb, var(--accent-color) 10%, var(--bg-surface))',
+                borderColor: 'color-mix(in srgb, var(--accent-color) 32%, var(--border-subtle))',
+                color: 'var(--text-primary)',
+              }}
+            >
+              <span className="font-mono text-[11px] truncate">
+                Filtering by tag <strong style={{ color: 'var(--accent-color)' }}>#{activeTag}</strong>
+              </span>
+              <button
+                type="button"
+                onClick={() => setActiveTag('')}
+                className="text-[11px] font-bold hover:underline cursor-pointer shrink-0"
+                style={{ color: 'var(--accent-color)' }}
+              >
+                Clear tag
+              </button>
             </div>
           )}
         </div>
@@ -955,11 +988,10 @@ export default function Notes() {
                 Note Title
               </label>
               <input
-                required
                 value={form.title}
                 onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))}
                 placeholder="Give your note a title…"
-                className="w-full rounded-xl px-3.5 py-2.5 text-sm font-semibold outline-none border transition-all"
+                className="w-full rounded-xl px-3.5 py-2.5 text-base sm:text-sm font-semibold outline-none border transition-all"
                 style={{
                   background: 'var(--bg-surface)',
                   borderColor: 'var(--border-card)',
@@ -972,13 +1004,14 @@ export default function Notes() {
               <button
                 type="button"
                 onClick={() => setForm((f) => ({ ...f, pinned: !f.pinned }))}
-                className="h-[42px] px-3 rounded-xl border flex items-center gap-1.5 text-xs font-bold transition-all active:scale-95 cursor-pointer shrink-0"
+                className={`h-[42px] px-3 rounded-xl border flex items-center gap-1.5 text-xs font-bold transition-all active:scale-95 cursor-pointer shrink-0 ${
+                  form.pinned ? 'text-amber-600 dark:text-amber-400' : ''
+                }`}
                 style={
                   form.pinned
                     ? {
-                        background: 'rgba(251,191,36,0.16)',
-                        borderColor: 'rgba(251,191,36,0.48)',
-                        color: '#fbbf24',
+                        background: 'rgba(245,158,11,0.16)',
+                        borderColor: 'rgba(245,158,11,0.48)',
                       }
                     : {
                         background: 'var(--bg-surface)',
@@ -1108,7 +1141,7 @@ export default function Notes() {
                 onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
                 rows={5}
                 placeholder="Write your notes, thoughts, references, markdown, or '- [ ]' checklists here…"
-                className="w-full rounded-2xl p-3.5 text-xs sm:text-sm outline-none border transition-all resize-y min-h-[115px] max-h-[260px] custom-scrollbar leading-relaxed"
+                className="w-full rounded-2xl p-3.5 text-base sm:text-sm outline-none border transition-all resize-y min-h-[115px] max-h-[260px] custom-scrollbar leading-relaxed"
                 style={{
                   background: 'var(--bg-surface)',
                   borderColor: 'var(--border-card)',
@@ -1117,7 +1150,7 @@ export default function Notes() {
               />
             ) : (
               <div
-                className="w-full rounded-2xl p-3.5 text-xs sm:text-sm border min-h-[115px] max-h-[260px] overflow-y-auto custom-scrollbar space-y-1.5 leading-relaxed"
+                className="w-full rounded-2xl p-3.5 text-xs sm:text-sm border min-h-[115px] max-h-[260px] overflow-y-auto custom-scrollbar space-y-1.5 leading-relaxed break-words"
                 style={{
                   background: 'var(--bg-surface)',
                   borderColor: 'var(--border-card)',
@@ -1128,26 +1161,45 @@ export default function Notes() {
                   <p className="italic opacity-50">Nothing to preview yet…</p>
                 ) : (
                   form.description.split('\n').map((line, i) => {
+                    const renderInline = (str) =>
+                      str.split(/(\*\*[^*]+\*\*|\*[^*]+\*)/g).map((part, idx) => {
+                        if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
+                          return <strong key={idx} style={{ color: 'var(--text-primary)' }}>{part.slice(2, -2)}</strong>;
+                        }
+                        if (part.startsWith('*') && part.endsWith('*') && part.length > 2) {
+                          return <em key={idx}>{part.slice(1, -1)}</em>;
+                        }
+                        return part;
+                      });
+
                     const chk = line.match(/^\s*[-*]\s\[( |x|X)\]\s*(.*)$/);
                     if (chk) {
                       const done = chk[1].toLowerCase() === 'x';
                       return (
-                        <div key={i} className="flex items-center gap-2">
-                          <span style={{ color: done ? '#34d399' : 'var(--accent-color)' }}>
+                        <div key={i} className="flex items-start gap-2">
+                          <span className={done ? 'text-emerald-600 dark:text-emerald-400' : ''} style={!done ? { color: 'var(--accent-color)' } : undefined}>
                             {done ? '☑' : '☐'}
                           </span>
-                          <span className={done ? 'line-through opacity-50' : ''}>{chk[2]}</span>
+                          <span className={done ? 'line-through opacity-50' : ''}>{renderInline(chk[2])}</span>
                         </div>
                       );
                     }
                     if (line.startsWith('## ')) {
                       return (
                         <h4 key={i} className="font-display font-bold text-sm pt-1" style={{ color: 'var(--text-primary)' }}>
-                          {line.slice(3)}
+                          {renderInline(line.slice(3))}
                         </h4>
                       );
                     }
-                    return <p key={i}>{line || '\u00A0'}</p>;
+                    if (/^\s*[-*]\s+/.test(line)) {
+                      return (
+                        <div key={i} className="flex items-start gap-2 pl-1">
+                          <span className="opacity-60">•</span>
+                          <span>{renderInline(line.replace(/^\s*[-*]\s+/, ''))}</span>
+                        </div>
+                      );
+                    }
+                    return <p key={i}>{line ? renderInline(line) : '\u00A0'}</p>;
                   })
                 )}
               </div>
@@ -1167,7 +1219,7 @@ export default function Notes() {
                 value={form.category}
                 onChange={(e) => setForm((f) => ({ ...f, category: e.target.value }))}
                 placeholder="e.g., Personal, Work, Ideas..."
-                className="w-full rounded-xl px-3.5 py-2 text-xs sm:text-sm outline-none border transition-all mb-1.5"
+                className="w-full rounded-xl px-3.5 py-2 text-base sm:text-sm outline-none border transition-all mb-1.5"
                 style={{
                   background: 'var(--bg-surface)',
                   borderColor: 'var(--border-card)',
@@ -1180,11 +1232,11 @@ export default function Notes() {
                     key={cat}
                     type="button"
                     onClick={() => setForm((f) => ({ ...f, category: cat }))}
-                    className="text-[10px] font-semibold px-2.5 py-1 rounded-lg border transition-all shrink-0 cursor-pointer"
+                    className="text-[10px] font-semibold px-2.5 py-1 min-h-[28px] rounded-lg border transition-all shrink-0 cursor-pointer"
                     style={{
                       background: form.category === cat ? 'var(--accent-color)' : 'var(--bg-surface)',
                       borderColor: form.category === cat ? 'var(--accent-color)' : 'var(--border-subtle)',
-                      color: form.category === cat ? '#fff' : 'var(--text-muted)',
+                      color: form.category === cat ? 'var(--accent-on-primary, #ffffff)' : 'var(--text-muted)',
                     }}
                   >
                     {cat}
@@ -1204,7 +1256,7 @@ export default function Notes() {
                 value={form.tags}
                 onChange={(e) => setForm((f) => ({ ...f, tags: e.target.value }))}
                 placeholder="e.g., AI, study, urgent"
-                className="w-full rounded-xl px-3.5 py-2 text-xs sm:text-sm outline-none border transition-all"
+                className="w-full rounded-xl px-3.5 py-2 text-base sm:text-sm outline-none border transition-all"
                 style={{
                   background: 'var(--bg-surface)',
                   borderColor: 'var(--border-card)',
@@ -1265,11 +1317,10 @@ export default function Notes() {
               <button
                 type="button"
                 onClick={handleDeleteFromModal}
-                className="flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold transition-all hover:brightness-125 cursor-pointer shrink-0 whitespace-nowrap"
+                className="flex items-center gap-1.5 rounded-xl px-3.5 py-2 min-h-[36px] text-xs font-semibold transition-all hover:brightness-110 cursor-pointer shrink-0 whitespace-nowrap text-rose-600 dark:text-rose-400"
                 style={{
-                  background: 'rgba(251,113,133,0.12)',
-                  border: '1px solid rgba(251,113,133,0.32)',
-                  color: '#fb7185',
+                  background: 'rgba(244,63,94,0.12)',
+                  border: '1px solid rgba(244,63,94,0.32)',
                 }}
               >
                 <Trash2 size={13} /> Delete
@@ -1282,13 +1333,13 @@ export default function Notes() {
               <button
                 type="button"
                 onClick={() => setModalOpen(false)}
-                className="btn-glass rounded-xl px-4 py-2 text-xs font-semibold cursor-pointer whitespace-nowrap"
+                className="btn-glass rounded-xl px-4 py-2 min-h-[36px] text-xs font-semibold cursor-pointer whitespace-nowrap"
               >
                 Cancel
               </button>
               <button
                 type="submit"
-                className="btn-glass-primary rounded-xl px-5 py-2 text-xs font-bold text-white shadow-md active:scale-95 cursor-pointer whitespace-nowrap"
+                className="btn-glass-primary rounded-xl px-5 py-2 min-h-[36px] text-xs font-bold shadow-md active:scale-95 cursor-pointer whitespace-nowrap"
               >
                 {editing ? 'Save changes' : 'Add note'}
               </button>
@@ -1317,7 +1368,7 @@ export function LabeledInput({ label, value, onChange, placeholder = '', type = 
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
-        className="w-full rounded-xl px-3.5 py-2.5 text-xs sm:text-sm outline-none border transition-all"
+        className="w-full rounded-xl px-3.5 py-2.5 text-base sm:text-sm outline-none border transition-all"
         style={{
           background: 'var(--bg-surface)',
           borderColor: 'var(--border-card)',

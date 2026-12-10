@@ -15,6 +15,7 @@ const SHORTCUT_MAP = { d: '/', n: '/notes', t: '/tasks', c: '/calendar', s: '/se
 export default function AppLayout() {
   const navigate = useNavigate();
   const pendingG = useRef(false);
+  const gTimerRef = useRef(null);
   const { theme } = useTheme();
   const { glowLine, glowColor } = useThemeColors();
   const { settings, sendPushNotification } = useSettings();
@@ -22,20 +23,27 @@ export default function AppLayout() {
 
   useEffect(() => {
     function onKeyDown(e) {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
       const tag = document.activeElement?.tagName;
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || document.activeElement?.isContentEditable) return;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || document.activeElement?.isContentEditable) return;
+      if (document.querySelector('[role="dialog"][aria-modal="true"]')) return;
       if (e.key === 'g') {
         pendingG.current = true;
-        setTimeout(() => { pendingG.current = false; }, 800);
+        if (gTimerRef.current) clearTimeout(gTimerRef.current);
+        gTimerRef.current = setTimeout(() => { pendingG.current = false; }, 800);
         return;
       }
       if (pendingG.current && SHORTCUT_MAP[e.key]) {
         navigate(SHORTCUT_MAP[e.key]);
         pendingG.current = false;
+        if (gTimerRef.current) clearTimeout(gTimerRef.current);
       }
     }
     document.addEventListener('keydown', onKeyDown);
-    return () => document.removeEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('keydown', onKeyDown);
+      if (gTimerRef.current) clearTimeout(gTimerRef.current);
+    };
   }, [navigate]);
 
   // Automated Desktop Push Notification for Today's Deadlines
@@ -47,7 +55,8 @@ export default function AppLayout() {
     const alreadyNotified = sessionStorage.getItem('onedesk_notified_today');
     if (alreadyNotified) return;
 
-    const todayStr = new Date().toISOString().split('T')[0];
+    const now = new Date();
+    const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
     const dueToday = tasks.filter((t) => t.status !== 'Completed' && t.dueDate === todayStr);
 
     if (dueToday.length > 0) {
@@ -66,7 +75,7 @@ export default function AppLayout() {
 
   return (
     <div
-      className="relative min-h-screen overflow-x-hidden selection:bg-indigo-500/30 selection:text-white"
+      className="relative min-h-dvh overflow-x-clip selection:bg-[var(--accent-color)]/25 selection:text-[var(--text-primary)]"
       style={{ background: 'var(--bg-page)', color: 'var(--text-primary)' }}
     >
       {/* ── Full-screen edge-to-edge notebook background (ruled lines & graph grid) ── */}
@@ -121,8 +130,11 @@ export default function AppLayout() {
       {/* Odee Expressive Tutorial Buddy */}
       <OdeeBuddy />
 
-      {/* Announcements — Notebook Theme & Fun Zone (Responsive Flex Stack) */}
-      <div className="fixed z-[1200] pointer-events-none inset-x-3.5 bottom-[86px] flex flex-col items-center gap-3 md:inset-x-auto md:right-5 md:bottom-[88px] xl:bottom-5 md:items-end">
+      {/* Announcements — Notebook Theme & Fun Zone (Responsive Flex Stack with safe area, tucked below modals) */}
+      <div
+        className="fixed z-[45] pointer-events-none inset-x-3.5 flex flex-col items-center gap-3 md:inset-x-auto md:right-5 md:bottom-[88px] xl:bottom-5 md:items-end"
+        style={{ bottom: 'max(86px, calc(76px + env(safe-area-inset-bottom, 0px)))' }}
+      >
         <NotebookAnnouncement />
         <FunZoneAnnouncement />
       </div>

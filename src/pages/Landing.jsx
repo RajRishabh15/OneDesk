@@ -80,7 +80,7 @@ export default function Landing() {
       }}
     >
       {/* ── Top Leather/Stationery Header ─────────────────────── */}
-      <header className="relative z-30 w-full max-w-7xl mx-auto px-2.5 xs:px-4 sm:px-6 lg:px-8 pt-3 sm:pt-4">
+      <header className="relative z-30 w-full max-w-7xl mx-auto px-2.5 xs:px-4 sm:px-6 lg:px-8 pt-[max(0.75rem,env(safe-area-inset-top))] sm:pt-4">
         <nav className="flex items-center justify-between gap-2 sm:gap-4 px-2.5 xs:px-4 sm:px-6 py-2 sm:py-2.5 rounded-2xl sm:rounded-full border border-[#dcd4c5] shadow-xs backdrop-blur-md bg-[#faf7f0]/90">
           {/* Brand Logo & Notebook Edition Pill */}
           <Link
@@ -259,7 +259,7 @@ export default function Landing() {
             >
               <div>
                 {/* Notebook Index Tabs (protruding divider tabs) */}
-                <div className="flex items-end gap-1 xs:gap-1.5 sm:gap-2 mb-4 border-b border-[#e5ddcf] overflow-x-auto no-scrollbar">
+                <div className="flex items-end gap-1 xs:gap-1.5 sm:gap-2 mb-4 pt-1 border-b border-[#e5ddcf] overflow-x-auto no-scrollbar">
                   {[
                     {
                       id: 'tasks',
@@ -301,8 +301,8 @@ export default function Landing() {
                         key={tab.id}
                         type="button"
                         onClick={() => handleTabClick(tab.id)}
-                        className={`relative -mb-px flex items-center gap-1 xs:gap-1.5 sm:gap-2 px-2.5 xs:px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-t-xl sm:rounded-t-2xl text-[11px] xs:text-xs sm:text-[13px] font-bold border transition-all cursor-pointer touch-manipulation whitespace-nowrap ${active
-                            ? `${tab.activeBg} ${tab.activeBorder} ${tab.activeText} border-b-transparent shadow-xs z-10 scale-[1.01]`
+                        className={`relative -mb-px flex items-center gap-1 xs:gap-1.5 sm:gap-2 px-2.5 xs:px-3.5 sm:px-4 py-2 sm:py-2.5 min-h-[36px] rounded-t-xl sm:rounded-t-2xl text-[11px] xs:text-xs sm:text-[13px] font-bold border transition-all cursor-pointer touch-manipulation whitespace-nowrap ${active
+                            ? `${tab.activeBg} ${tab.activeBorder} ${tab.activeText} border-b-transparent shadow-xs z-10`
                             : 'bg-[#f0ebd8]/80 text-[#64748b] border-[#ded7cb] hover:bg-[#ede6d8] hover:text-[#1c1917]'
                           }`}
                       >
@@ -475,15 +475,15 @@ export default function Landing() {
               </div>
 
               {/* Bottom Notebook Tear-Off Perforation & Link */}
-              <div className="pt-3 border-t-2 border-dashed border-[#ded5c6] mt-4 flex items-center justify-between text-[10px] sm:text-[11px] text-[#78716c]">
+              <div className="pt-3 border-t-2 border-dashed border-[#ded5c6] mt-4 flex flex-wrap items-center justify-between gap-2 text-[10px] sm:text-[11px] text-[#78716c]">
                 <span className="font-mono">Interactive Live Preview</span>
                 <Link
                   to={user ? '/' : '/signup'}
                   onClick={() => playChime && playChime('pop')}
-                  className="font-bold flex items-center gap-1 text-[#1c1917] hover:text-amber-800 hover:underline touch-manipulation shrink-0"
+                  className="font-bold inline-flex items-center gap-1 min-h-[36px] text-[#1c1917] hover:text-amber-800 hover:underline touch-manipulation shrink-0"
                 >
                   <span>Try in your workspace</span>
-                  <ArrowRight size={11} className="text-amber-700" />
+                  <ArrowRight size={11} className="text-amber-700 shrink-0" />
                 </Link>
               </div>
             </div>
@@ -493,7 +493,7 @@ export default function Landing() {
       </main>
 
       {/* ── Notebook Footer ───────────────────────────────────── */}
-      <footer className="relative z-30 w-full max-w-7xl mx-auto px-3 xs:px-4 sm:px-6 lg:px-8 pb-3 sm:pb-4 pt-1 sm:pt-0">
+      <footer className="relative z-30 w-full max-w-7xl mx-auto px-3 xs:px-4 sm:px-6 lg:px-8 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:pb-4 pt-1 sm:pt-0">
         <div className="flex flex-col sm:flex-row items-center justify-between gap-2 px-4 py-2 sm:py-2.5 rounded-2xl sm:rounded-full border border-[#dcd4c5] text-[10px] sm:text-[11px] backdrop-blur-md bg-[#faf7f0]/80 text-[#78716c] text-center sm:text-left shadow-xs">
           <div className="flex items-center gap-1.5 sm:gap-2">
             <span>© 2026 OneDesk</span>
@@ -502,10 +502,10 @@ export default function Landing() {
           </div>
 
           <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 sm:gap-4 font-medium">
-            <Link to="/login" className="hover:text-[#1c1917] hover:underline transition-colors touch-manipulation py-0.5" onClick={() => playChime && playChime('pop')}>
+            <Link to="/login" className="hover:text-[#1c1917] hover:underline transition-colors touch-manipulation min-h-[36px] inline-flex items-center px-1" onClick={() => playChime && playChime('pop')}>
               Sign In
             </Link>
-            <Link to="/signup" className="hover:text-[#1c1917] hover:underline transition-colors touch-manipulation py-0.5" onClick={() => playChime && playChime('pop')}>
+            <Link to="/signup" className="hover:text-[#1c1917] hover:underline transition-colors touch-manipulation min-h-[36px] inline-flex items-center px-1" onClick={() => playChime && playChime('pop')}>
               Create Account
             </Link>
             <span className="hidden sm:inline">·</span>

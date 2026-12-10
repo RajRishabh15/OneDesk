@@ -49,11 +49,16 @@ export const THEME_FIBER_COLORS = {
 };
 
 export default function Login() {
-  const { login, authError, resetPassword } = useAuth();
+  const { login, authError, clearAuthError, resetPassword } = useAuth();
   const { playChime } = useSettings();
   const navigate = useNavigate();
   const [form, setForm] = useState({ email: '', password: '' });
   const [isLoading, setIsLoading] = useState(false);
+
+  // Clear stale auth errors from other auth routes on mount
+  useEffect(() => {
+    clearAuthError?.();
+  }, [clearAuthError]);
 
   // Forgot password modal states
   const [showForgotModal, setShowForgotModal] = useState(false);
@@ -122,11 +127,10 @@ export default function Login() {
 
           {authError && (
             <div
-              className="p-2 sm:p-2.5 rounded-xl border text-xs font-medium animate-fade-in flex items-start gap-2"
+              className="p-2 sm:p-2.5 rounded-xl border text-xs font-medium animate-fade-in flex items-start gap-2 text-rose-700 dark:text-rose-400"
               style={{
                 background: 'rgba(244,63,94,0.1)',
                 borderColor: 'rgba(244,63,94,0.25)',
-                color: '#fb7185',
               }}
             >
               <span>{authError}</span>
@@ -136,9 +140,10 @@ export default function Login() {
           <button
             type="submit"
             disabled={isLoading}
-            className="w-full flex items-center justify-center gap-2 rounded-xl sm:rounded-2xl text-white py-2.5 text-sm font-bold transition-all shadow-md hover:brightness-110 active:scale-[0.98] disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer mt-1"
+            className="w-full flex items-center justify-center gap-2 rounded-xl sm:rounded-2xl py-2.5 min-h-[42px] text-sm font-bold transition-all shadow-md hover:brightness-110 active:scale-[0.98] disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer mt-1"
             style={{
               background: 'var(--accent-gradient)',
+              color: 'var(--accent-on-primary, #ffffff)',
               boxShadow: '0 6px 20px var(--accent-glow)',
             }}
           >
@@ -278,7 +283,7 @@ export function AuthShell({ children, activeTab = 'login' }) {
 
   return (
     <div
-      className="relative flex min-h-[100dvh] flex-col items-center justify-center px-3 sm:px-6 pt-14 pb-16 sm:py-4 overflow-x-hidden transition-colors duration-500"
+      className="relative flex min-h-[100dvh] flex-col items-center justify-center px-3 sm:px-6 pt-[calc(3.75rem+env(safe-area-inset-top))] pb-[calc(5rem+env(safe-area-inset-bottom))] sm:py-14 overflow-x-hidden transition-colors duration-500"
       style={{
         background: 'var(--bg-page)',
         color: 'var(--text-primary)',
@@ -325,7 +330,7 @@ export function AuthShell({ children, activeTab = 'login' }) {
       {/* Dismissal backdrop to absorb outside clicks and prevent misclicks */}
       {infoOpen && (
         <div
-          className="fixed inset-0 z-30 pointer-events-auto select-none"
+          className="fixed inset-0 z-[1165] pointer-events-auto select-none"
           aria-hidden="true"
           style={{ WebkitTapHighlightColor: 'transparent' }}
           onMouseDown={(e) => {
@@ -353,7 +358,7 @@ export function AuthShell({ children, activeTab = 'login' }) {
       )}
 
       {/* Brand Pill & Circular App Info Button — Top Centralized on Mobile, Top-Left on Desktop */}
-      <div className="fixed top-3 sm:top-4 inset-x-0 sm:inset-x-auto sm:left-8 mx-auto sm:mx-0 w-fit z-30 pointer-events-auto flex items-center gap-2">
+      <div className={`fixed top-[max(0.75rem,env(safe-area-inset-top))] sm:top-4 inset-x-0 sm:inset-x-auto sm:left-8 mx-auto sm:mx-0 w-fit max-w-[calc(100vw-24px)] ${infoOpen ? 'z-[1170]' : 'z-30'} pointer-events-auto flex items-center gap-2`}>
         <Link
           to="/landing"
           onClick={() => playChime && playChime('pop')}
@@ -413,7 +418,7 @@ export function AuthShell({ children, activeTab = 'login' }) {
           {/* Gliding App Info Box — Symmetrically Centered on Mobile, Highlighted Accent Styling */}
           {infoOpen && (
             <div
-              className="fixed sm:absolute top-[56px] sm:top-full sm:mt-2.5 inset-x-3.5 sm:inset-x-auto sm:left-0 max-w-[340px] sm:w-[320px] mx-auto sm:mx-0 rounded-[22px] border-[1.5px] p-4 sm:p-5 backdrop-blur-2xl shadow-2xl select-none z-50 info-box-glide overflow-hidden"
+              className="fixed sm:absolute top-[calc(3.5rem+env(safe-area-inset-top))] sm:top-full sm:mt-2.5 inset-x-3.5 sm:inset-x-auto sm:left-0 max-w-[340px] sm:w-[320px] max-h-[calc(100dvh-84px)] overflow-y-auto mx-auto sm:mx-0 rounded-[22px] border-[1.5px] p-4 sm:p-5 backdrop-blur-2xl shadow-2xl select-none z-[1170] info-box-glide"
               style={{
                 background: 'var(--bg-card-solid)',
                 borderColor: 'color-mix(in srgb, var(--accent-color) 45%, var(--border-card))',
@@ -438,7 +443,7 @@ export function AuthShell({ children, activeTab = 'login' }) {
                     style={{
                       background: 'var(--accent-gradient)',
                       borderColor: 'color-mix(in srgb, var(--accent-color) 35%, transparent)',
-                      color: '#ffffff',
+                      color: 'var(--accent-on-primary, #ffffff)',
                     }}
                   >
                     <Info size={14} strokeWidth={2.4} />
@@ -471,7 +476,7 @@ export function AuthShell({ children, activeTab = 'login' }) {
                     setInfoOpen(false);
                     if (playChime) playChime('pop');
                   }}
-                  className="h-7 w-7 rounded-full flex items-center justify-center border transition-all active:scale-90 cursor-pointer"
+                  className="h-8 w-8 rounded-full flex items-center justify-center border transition-all active:scale-90 cursor-pointer shrink-0"
                   style={{
                     background: 'var(--bg-surface)',
                     borderColor: 'var(--border-subtle)',
@@ -536,15 +541,15 @@ export function AuthShell({ children, activeTab = 'login' }) {
                   }}
                 >
                   <div className="flex items-center gap-2" style={{ color: 'var(--text-muted)' }}>
-                    <Radio size={13} className="text-emerald-400" />
+                    <Radio size={13} className="text-emerald-600 dark:text-emerald-400" />
                     <span className="text-[11px] font-medium">Sync Status</span>
                   </div>
                   <div className="flex items-center gap-1.5">
                     <span className="relative flex h-2 w-2">
                       <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-                      <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-400" />
+                      <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
                     </span>
-                    <span className="text-[11px] font-semibold text-emerald-400">
+                    <span className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
                       Operational
                     </span>
                   </div>
@@ -586,8 +591,8 @@ export function AuthShell({ children, activeTab = 'login' }) {
                 >
                   Build #OD-4.12-1
                 </span>
-                <span className="font-medium text-emerald-400 flex items-center gap-1">
-                  <span className="inline-block w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                <span className="font-medium text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
+                  <span className="inline-block w-1.5 h-1.5 rounded-full bg-emerald-500" />
                   All Systems Normal
                 </span>
               </div>
@@ -598,13 +603,15 @@ export function AuthShell({ children, activeTab = 'login' }) {
 
 
       {/* Floating Theme Customizer Pill — Bottom Centralized on Mobile, Top-Right on Desktop */}
-      <div data-odee-target="auth-theme-pill" className="fixed bottom-3.5 sm:bottom-auto sm:top-4 inset-x-0 sm:inset-x-auto sm:right-8 mx-auto sm:mx-0 w-fit max-w-[calc(100vw-20px)] sm:max-w-none px-1 sm:px-0 z-30 pointer-events-auto">
+      <div data-odee-target="auth-theme-pill" className="fixed bottom-[max(0.875rem,env(safe-area-inset-bottom))] sm:bottom-auto sm:top-4 inset-x-0 sm:inset-x-auto sm:right-8 mx-auto sm:mx-0 w-fit max-w-[calc(100vw-20px)] sm:max-w-none px-1 sm:px-0 z-30 pointer-events-auto">
         <div
-          className="flex items-center gap-1.5 sm:gap-2 p-1.5 sm:px-3 sm:py-1.5 rounded-full border shadow-2xl backdrop-blur-xl transition-all max-w-full overflow-hidden"
+          className="flex items-center gap-1.5 sm:gap-2 px-2 py-1 sm:px-3 sm:py-1.5 rounded-full border shadow-2xl backdrop-blur-xl transition-all max-w-full overflow-hidden"
           style={{
             background: 'var(--bg-card-solid)',
             borderColor: 'var(--border-card, rgba(255,255,255,0.18))',
-            boxShadow: '0 8px 32px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.12)',
+            boxShadow: isLight
+              ? '0 8px 24px rgba(0,0,0,0.12)'
+              : '0 8px 32px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.12)',
           }}
         >
           {/* Palette label badge with circular icon border (icon always visible, text on sm+) */}
@@ -630,7 +637,7 @@ export function AuthShell({ children, activeTab = 'login' }) {
           </div>
 
           {/* Quick theme bubbles with responsive horizontal scrolling on small screens */}
-          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 px-0.5 max-w-full touch-pan-x">
+          <div className="flex items-center gap-1 overflow-x-auto no-scrollbar py-1.5 px-1 max-w-full touch-pan-x">
             {THEMES.map((t) => {
               const active = theme === t.id;
               const isWhite = isLightThemeMode(t.id);
@@ -658,7 +665,7 @@ export function AuthShell({ children, activeTab = 'login' }) {
                   type="button"
                   onClick={() => handleThemeChange(t.id)}
                   title={isLocked ? `${t.name} (Coming Soon)` : `${t.name}: ${t.description}`}
-                  className={`shrink-0 group relative flex items-center justify-center p-0.5 rounded-full transition-all duration-200 ${isLocked ? 'cursor-not-allowed opacity-80' : 'cursor-pointer hover:scale-115 active:scale-95'
+                  className={`shrink-0 group relative flex items-center justify-center p-1 min-w-[28px] min-h-[28px] rounded-full transition-all duration-200 ${isLocked ? 'cursor-not-allowed opacity-80' : 'cursor-pointer hover:scale-115 active:scale-95'
                     }`}
                   style={{
                     outline: 'none',
@@ -696,14 +703,15 @@ export function AuthShell({ children, activeTab = 'login' }) {
             type="button"
             onClick={handleToggleFibers}
             title={settings?.ghostFibers !== false ? 'Disable animated background' : 'Enable animated background'}
-            className="shrink-0 p-1 sm:p-1.5 rounded-full border transition-all ml-0.5 cursor-pointer"
+            aria-label={settings?.ghostFibers !== false ? 'Disable animated background' : 'Enable animated background'}
+            className="shrink-0 w-8 h-8 flex items-center justify-center rounded-full border transition-all ml-0.5 cursor-pointer"
             style={{
               background: settings?.ghostFibers !== false ? 'var(--bg-surface)' : 'transparent',
               borderColor: 'var(--border-subtle)',
               color: settings?.ghostFibers !== false ? 'var(--accent-color)' : 'var(--text-muted)',
             }}
           >
-            <Sparkles size={12} />
+            <Sparkles size={13} />
           </button>
         </div>
       </div>
@@ -712,10 +720,10 @@ export function AuthShell({ children, activeTab = 'login' }) {
       {toast && (
         <div
           key={toast.id}
-          className="sm:hidden fixed bottom-16 inset-x-0 mx-auto w-fit z-40 pointer-events-none animate-fade-in"
+          className="sm:hidden fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom))] inset-x-0 mx-auto w-fit max-w-[calc(100vw-24px)] z-40 pointer-events-none animate-fade-in"
         >
           <div
-            className="flex items-center gap-2 px-3.5 py-1.5 rounded-full border shadow-2xl backdrop-blur-xl text-xs font-semibold whitespace-nowrap"
+            className="flex items-center gap-2 px-3.5 py-1.5 rounded-full border shadow-2xl backdrop-blur-xl text-xs font-semibold max-w-full"
             style={{
               background: 'var(--bg-card-solid)',
               borderColor:
@@ -738,15 +746,17 @@ export function AuthShell({ children, activeTab = 'login' }) {
             {toast.type === 'theme' ? (
               <Palette
                 size={13}
+                className="shrink-0"
                 style={{ color: toast.isWhite ? 'var(--accent-color)' : toast.color }}
               />
             ) : (
               <Sparkles
                 size={13}
+                className="shrink-0"
                 style={{ color: toast.enabled ? 'var(--accent-color)' : 'var(--text-muted)' }}
               />
             )}
-            <span>{toast.text}</span>
+            <span className="truncate">{toast.text}</span>
             <span
               className="w-2 h-2 rounded-full shrink-0"
               style={{
@@ -820,22 +830,22 @@ export function AuthShell({ children, activeTab = 'login' }) {
           >
             <Link
               to="/login"
-              className={`py-1 sm:py-1.5 text-xs font-bold rounded-full text-center transition-all ${activeTab === 'login' ? 'shadow-md' : 'hover:text-[var(--text-primary)]'
+              className={`py-1.5 min-h-[34px] flex items-center justify-center text-xs font-bold rounded-full text-center transition-all ${activeTab === 'login' ? 'shadow-md' : 'hover:text-[var(--text-primary)]'
                 }`}
               style={{
                 background: activeTab === 'login' ? 'var(--accent-gradient)' : 'transparent',
-                color: activeTab === 'login' ? '#ffffff' : 'var(--text-muted)',
+                color: activeTab === 'login' ? 'var(--accent-on-primary, #ffffff)' : 'var(--text-muted)',
               }}
             >
               Sign in
             </Link>
             <Link
               to="/signup"
-              className={`py-1 sm:py-1.5 text-xs font-bold rounded-full text-center transition-all ${activeTab === 'signup' ? 'shadow-md' : 'hover:text-[var(--text-primary)]'
+              className={`py-1.5 min-h-[34px] flex items-center justify-center text-xs font-bold rounded-full text-center transition-all ${activeTab === 'signup' ? 'shadow-md' : 'hover:text-[var(--text-primary)]'
                 }`}
               style={{
                 background: activeTab === 'signup' ? 'var(--accent-gradient)' : 'transparent',
-                color: activeTab === 'signup' ? '#ffffff' : 'var(--text-muted)',
+                color: activeTab === 'signup' ? 'var(--accent-on-primary, #ffffff)' : 'var(--text-muted)',
               }}
             >
               Create account
@@ -870,7 +880,7 @@ export function Field({ icon: Icon, type = 'text', placeholder, value, onChange,
               type="button"
               data-odee-target="auth-forgot"
               onClick={onAction}
-              className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border text-[10px] sm:text-[11px] font-bold tracking-tight transition-all duration-200 shadow-sm hover:brightness-110 hover:scale-105 active:scale-95 cursor-pointer select-none"
+              className="inline-flex items-center gap-1 px-2.5 py-1 min-h-[28px] rounded-full border text-[10px] sm:text-[11px] font-bold tracking-tight transition-all duration-200 shadow-sm hover:brightness-110 hover:scale-105 active:scale-95 cursor-pointer select-none"
               style={{
                 background: 'var(--bg-surface)',
                 borderColor: 'var(--border-card)',
@@ -898,7 +908,7 @@ export function Field({ icon: Icon, type = 'text', placeholder, value, onChange,
           required={required}
           value={value}
           onChange={(e) => onChange(e.target.value)}
-          className={`w-full rounded-xl sm:rounded-2xl border py-2 sm:py-2.5 text-[14px] sm:text-sm font-medium outline-none transition-all ${Icon ? 'pl-9' : 'pl-3.5'
+          className={`w-full rounded-xl sm:rounded-2xl border py-2 sm:py-2.5 text-base sm:text-sm font-medium outline-none transition-all ${Icon ? 'pl-9' : 'pl-3.5'
             } ${isPassword ? 'pr-10' : 'pr-3.5'}`}
           style={{
             background: 'var(--bg-surface)',
@@ -1026,7 +1036,7 @@ export function GoogleAuthButton({ mode = 'login' }) {
       </button>
 
       {googleError && (
-        <div className="mt-2 p-2 rounded-xl border border-red-500/30 bg-red-500/10 text-red-400 text-xs text-center leading-relaxed">
+        <div className="mt-2 p-2 rounded-xl border border-rose-500/30 bg-rose-500/10 text-rose-700 dark:text-rose-400 text-xs text-center leading-relaxed">
           {googleError}
         </div>
       )}
@@ -1047,25 +1057,25 @@ export function ForgotPasswordModal({
 
   useEffect(() => {
     function handleKeyDown(e) {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape' && !isLoading) onClose();
     }
     document.addEventListener('keydown', handleKeyDown);
     return () => document.removeEventListener('keydown', handleKeyDown);
-  }, [onClose]);
+  }, [onClose, isLoading]);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-[1170] flex items-center justify-center p-4 overflow-y-auto" role="dialog" aria-modal="true" aria-label="Reset Password">
       {/* Blurred Backdrop */}
       <div
         className="fixed inset-0 bg-black/60 transition-opacity animate-fade-in"
         style={{ backdropFilter: 'blur(16px)', WebkitBackdropFilter: 'blur(16px)' }}
-        onClick={onClose}
+        onClick={() => { if (!isLoading) onClose(); }}
       />
 
       {/* Modal Dialog Card */}
       <div
         ref={modalRef}
-        className="relative w-full max-w-[390px] rounded-[24px] border p-5 sm:p-6 backdrop-blur-2xl shadow-2xl overflow-hidden animate-sheet-bounce z-10 select-none"
+        className="relative w-full max-w-[390px] max-h-[90dvh] overflow-y-auto rounded-[24px] border p-5 sm:p-6 backdrop-blur-2xl shadow-2xl animate-sheet-bounce z-10 select-none"
         style={{
           background: 'var(--bg-card-solid)',
           borderColor: 'var(--border-card)',
@@ -1105,10 +1115,12 @@ export function ForgotPasswordModal({
 
           <button
             type="button"
-            onClick={onClose}
-            className="p-1.5 rounded-lg border transition-all hover:bg-white/5 active:scale-95 cursor-pointer"
+            onClick={() => { if (!isLoading) onClose(); }}
+            disabled={isLoading}
+            className="p-2 rounded-xl border transition-all hover:bg-[var(--bg-surface)] active:scale-95 cursor-pointer disabled:opacity-50"
             style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-muted)' }}
             title="Close"
+            aria-label="Close modal"
           >
             <X size={15} />
           </button>
@@ -1118,11 +1130,10 @@ export function ForgotPasswordModal({
         {isSuccess ? (
           <div className="space-y-4 py-2 animate-fade-in text-center">
             <div
-              className="w-14 h-14 rounded-2xl mx-auto flex items-center justify-center border shadow-lg"
+              className="w-14 h-14 rounded-2xl mx-auto flex items-center justify-center border shadow-lg text-emerald-600 dark:text-emerald-400"
               style={{
                 background: 'rgba(16, 185, 129, 0.12)',
                 borderColor: 'rgba(16, 185, 129, 0.3)',
-                color: '#34d399',
               }}
             >
               <CheckCircle2 size={32} />
@@ -1133,7 +1144,7 @@ export function ForgotPasswordModal({
                 Password Reset Link Sent!
               </h4>
               <p className="text-xs leading-relaxed" style={{ color: 'var(--text-muted)' }}>
-                We've sent a password reset link to <strong style={{ color: 'var(--text-primary)' }}>{email}</strong>. Please check your inbox and spam/junk folder.
+                We've sent a password reset link to <strong className="break-all" style={{ color: 'var(--text-primary)' }}>{email}</strong>. Please check your inbox and spam/junk folder.
               </p>
             </div>
 
@@ -1152,9 +1163,10 @@ export function ForgotPasswordModal({
             <button
               type="button"
               onClick={onClose}
-              className="w-full py-2.5 rounded-xl sm:rounded-2xl text-white text-xs font-bold transition-all shadow-md active:scale-95 cursor-pointer mt-2"
+              className="w-full py-2.5 min-h-[40px] rounded-xl sm:rounded-2xl text-xs font-bold transition-all shadow-md active:scale-95 cursor-pointer mt-2"
               style={{
                 background: 'var(--accent-gradient)',
+                color: 'var(--accent-on-primary, #ffffff)',
                 boxShadow: '0 4px 16px var(--accent-glow)',
               }}
             >
@@ -1174,18 +1186,17 @@ export function ForgotPasswordModal({
               placeholder="name@gmail.com"
               required
               autoComplete="email"
-              autoFocus
+              autoFocus={typeof window !== 'undefined' && window.innerWidth >= 640}
               value={email}
               onChange={setEmail}
             />
 
             {error && (
               <div
-                className="p-2 sm:p-2.5 rounded-xl border text-xs font-medium animate-fade-in flex items-start gap-2"
+                className="p-2 sm:p-2.5 rounded-xl border text-xs font-medium animate-fade-in flex items-start gap-2 text-rose-700 dark:text-rose-400"
                 style={{
                   background: 'rgba(244,63,94,0.1)',
                   borderColor: 'rgba(244,63,94,0.25)',
-                  color: '#fb7185',
                 }}
               >
                 <span>{error}</span>
@@ -1197,7 +1208,7 @@ export function ForgotPasswordModal({
                 type="button"
                 onClick={onClose}
                 disabled={isLoading}
-                className="flex-1 py-2.5 rounded-xl sm:rounded-2xl border text-xs font-bold transition-all hover:bg-white/5 active:scale-95 cursor-pointer"
+                className="flex-1 py-2.5 min-h-[40px] rounded-xl sm:rounded-2xl border text-xs font-bold transition-all hover:brightness-95 active:scale-95 cursor-pointer"
                 style={{
                   borderColor: 'var(--border-card)',
                   color: 'var(--text-muted)',
@@ -1209,9 +1220,10 @@ export function ForgotPasswordModal({
               <button
                 type="submit"
                 disabled={isLoading || !email.trim()}
-                className="flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-xl sm:rounded-2xl text-white text-xs font-bold transition-all shadow-md active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                className="flex-1 flex items-center justify-center gap-1.5 py-2.5 min-h-[40px] rounded-xl sm:rounded-2xl text-xs font-bold transition-all shadow-md active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                 style={{
                   background: 'var(--accent-gradient)',
+                  color: 'var(--accent-on-primary, #ffffff)',
                   boxShadow: '0 4px 16px var(--accent-glow)',
                 }}
               >

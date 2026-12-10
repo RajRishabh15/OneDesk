@@ -55,7 +55,7 @@ const PRESET_AVATARS = [
 
 /* ─── Clean UI Card & Row Primitives ──────────────────────── */
 
-function SettingCard({ children, className = '' }) {
+function SettingCard({ icon, title, description, action, children, className = '' }) {
   return (
     <div
       className={`rounded-2xl sm:rounded-3xl border p-4 sm:p-6 md:p-7 backdrop-blur-2xl transition-all duration-200 relative overflow-hidden shadow-sm ${className}`}
@@ -71,6 +71,9 @@ function SettingCard({ children, className = '' }) {
           background: 'linear-gradient(90deg, transparent, rgba(255,255,255,0.12), transparent)',
         }}
       />
+      {(title || icon) && (
+        <SectionHeader icon={icon} title={title} description={description} action={action} />
+      )}
       {children}
     </div>
   );
@@ -112,21 +115,33 @@ function SettingRow({ icon: Icon, label, description, children, onClick, danger 
   return (
     <div
       onClick={onClick}
-      className={`group flex items-center justify-between gap-2.5 sm:gap-4 p-3 sm:p-4 rounded-xl sm:rounded-2xl border transition-all duration-150 ${onClick ? 'cursor-pointer hover:border-[var(--accent-color)] active:scale-[0.99] select-none' : ''
+      role={onClick ? 'button' : undefined}
+      tabIndex={onClick ? 0 : undefined}
+      onKeyDown={
+        onClick
+          ? (e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                onClick();
+              }
+            }
+          : undefined
+      }
+      className={`group flex flex-wrap sm:flex-nowrap items-center justify-between gap-2.5 sm:gap-4 p-3 sm:p-4 min-h-[44px] rounded-xl sm:rounded-2xl border transition-all duration-150 ${onClick ? 'cursor-pointer hover:border-[var(--accent-color)] active:scale-[0.99] select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-color)]' : ''
         }`}
       style={{
-        background: danger ? 'rgba(251,113,133,0.04)' : 'var(--bg-surface)',
-        borderColor: danger ? 'rgba(251,113,133,0.2)' : 'var(--border-subtle)',
+        background: danger ? 'rgba(244,63,94,0.05)' : 'var(--bg-surface)',
+        borderColor: danger ? 'rgba(244,63,94,0.22)' : 'var(--border-subtle)',
       }}
     >
       <div className="flex items-center gap-2.5 sm:gap-3.5 flex-1 min-w-0 pr-1">
         {Icon && (
           <div
-            className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl border flex items-center justify-center shrink-0 transition-colors"
+            className={`w-8 h-8 rounded-xl border flex items-center justify-center shrink-0 transition-colors ${danger ? 'text-rose-600 dark:text-rose-400' : ''}`}
             style={{
-              background: danger ? 'rgba(251,113,133,0.1)' : 'var(--bg-card-solid)',
-              borderColor: danger ? 'rgba(251,113,133,0.3)' : 'var(--border-subtle)',
-              color: danger ? '#fb7185' : 'var(--accent-color)',
+              background: danger ? 'rgba(244,63,94,0.1)' : 'var(--bg-card-solid)',
+              borderColor: danger ? 'rgba(244,63,94,0.3)' : 'var(--border-subtle)',
+              color: danger ? undefined : 'var(--accent-color)',
             }}
           >
             <Icon size={14} />
@@ -134,8 +149,8 @@ function SettingRow({ icon: Icon, label, description, children, onClick, danger 
         )}
         <div className="min-w-0 flex-1">
           <p
-            className="text-xs sm:text-sm font-semibold leading-snug truncate"
-            style={{ color: danger ? '#fb7185' : 'var(--text-primary)' }}
+            className={`text-xs sm:text-sm font-semibold leading-snug truncate ${danger ? 'text-rose-600 dark:text-rose-400' : ''}`}
+            style={{ color: danger ? undefined : 'var(--text-primary)' }}
           >
             {label}
           </p>
@@ -146,7 +161,7 @@ function SettingRow({ icon: Icon, label, description, children, onClick, danger 
           )}
         </div>
       </div>
-      <div className="shrink-0 flex items-center gap-1.5 sm:gap-2">{children}</div>
+      <div className="shrink-0 flex flex-wrap items-center justify-end gap-1.5 sm:gap-2">{children}</div>
     </div>
   );
 }
@@ -156,7 +171,7 @@ function SettingRow({ icon: Icon, label, description, children, onClick, danger 
 export default function Settings() {
   const { theme } = useTheme();
   const { user, updateProfile, logout, deleteAccount, changePassword } = useAuth();
-  const { notes, tasks, events, clearAll, addNote, addTask, addEvent } = useData();
+  const { clearAll } = useData();
   const {
     settings,
     updateSetting,
@@ -166,6 +181,9 @@ export default function Settings() {
   } = useSettings();
   const navigate = useNavigate();
   const photoFileRef = useRef(null);
+  const modalTimerRef = useRef(null);
+  const pwTimerRef = useRef(null);
+  const testTimerRef = useRef(null);
 
   // Edit Profile States
   const [editProfileOpen, setEditProfileOpen] = useState(false);
@@ -205,27 +223,42 @@ export default function Settings() {
 
   const location = useLocation();
 
+  useEffect(() => {
+    return () => {
+      clearTimeout(modalTimerRef.current);
+      clearTimeout(pwTimerRef.current);
+      clearTimeout(testTimerRef.current);
+    };
+  }, []);
+
   // Auto-open modal when navigated from global search with state
   useEffect(() => {
     const modal = location.state?.openModal;
     if (!modal) return;
-    // Clear state so refresh doesn't re-open
-    window.history.replaceState({}, '');
-    if (modal === 'editProfile') {
-      // Small delay so the page has rendered
-      setTimeout(() => handleOpenEditProfile(), 80);
-    } else if (modal === 'changePassword') {
-      setTimeout(() => {
+    // Clear route state safely via React Router
+    navigate('/settings', { replace: true, state: {} });
+    clearTimeout(modalTimerRef.current);
+    modalTimerRef.current = setTimeout(() => {
+      if (modal === 'editProfile') {
+        handleOpenEditProfile();
+      } else if (modal === 'changePassword') {
         setPasswordError('');
         setPasswordSuccess(false);
         setCurrentPassword('');
         setNewPassword('');
         setConfirmPassword('');
         setPasswordModalOpen(true);
-      }, 80);
-    }
+      } else if (modal === 'changelog') {
+        setChangelogModalOpen(true);
+      } else if (modal === 'deleteAccount') {
+        setDeleteError('');
+        setDeletePassword('');
+        setRequirePassword(false);
+        setDeleteModalOpen(true);
+      }
+    }, 80);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [location.state]);
 
   function handleOpenEditProfile() {
     setEditName(user?.name || user?.displayName || '');
@@ -313,13 +346,7 @@ export default function Settings() {
     setDeleteError('');
 
     try {
-      try {
-        await clearAll();
-      } catch (clearErr) {
-        console.warn('Workspace cleanup note:', clearErr);
-      }
-
-      const res = await deleteAccount(deletePassword);
+      const res = await deleteAccount(deletePassword, clearAll);
       if (!res.success) {
         if (res.requiresPassword) {
           setRequirePassword(true);
@@ -374,7 +401,8 @@ export default function Settings() {
 
     setPasswordSuccess(true);
     if (playChime) playChime('success');
-    setTimeout(() => {
+    clearTimeout(pwTimerRef.current);
+    pwTimerRef.current = setTimeout(() => {
       setPasswordModalOpen(false);
       setCurrentPassword('');
       setNewPassword('');
@@ -573,11 +601,20 @@ export default function Settings() {
       <SettingCard>
         <div
           data-odee-target="settings-odee-card"
+          role="button"
+          tabIndex={0}
           onClick={() => {
             if (playChime) playChime('pop');
             navigate('/settings/odee');
           }}
-          className="flex items-center justify-between gap-3 cursor-pointer select-none group active:scale-[0.99] transition-all p-0.5"
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              if (playChime) playChime('pop');
+              navigate('/settings/odee');
+            }
+          }}
+          className="flex items-center justify-between gap-3 cursor-pointer select-none group active:scale-[0.99] transition-all p-0.5 rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-color)]"
         >
           <div className="flex items-center gap-3 sm:gap-3.5 min-w-0">
             <div className="shrink-0 transition-transform group-hover:scale-105">
@@ -593,13 +630,17 @@ export default function Settings() {
                   {currentBuddyName} Tutorial Buddy
                 </h2>
                 <span
-                  className="text-[10px] font-bold px-2 py-0.5 rounded-lg border"
+                  className="inline-flex items-center gap-1.5 text-[10px] font-bold px-2 py-0.5 rounded-lg border"
                   style={{
                     background: 'var(--bg-surface)',
                     borderColor: 'var(--border-subtle)',
-                    color: currentBuddyTheme.dotColor,
+                    color: 'var(--text-primary)',
                   }}
                 >
+                  <span
+                    className="w-2 h-2 rounded-full shrink-0"
+                    style={{ background: currentBuddyTheme.dotColor }}
+                  />
                   {settings?.showOdee === false ? 'Hidden' : currentBuddyTheme.label}
                 </span>
               </div>
@@ -641,7 +682,7 @@ export default function Settings() {
               }
             }}
           >
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center justify-end gap-2">
               {settings?.reminderAlerts && (
                 <button
                   type="button"
@@ -652,10 +693,11 @@ export default function Settings() {
                     });
                     if (ok) {
                       setTestSent(true);
-                      setTimeout(() => setTestSent(false), 2500);
+                      clearTimeout(testTimerRef.current);
+                      testTimerRef.current = setTimeout(() => setTestSent(false), 2500);
                     }
                   }}
-                  className="px-2.5 py-1 text-[11px] font-bold rounded-lg border transition-all hover:brightness-110 active:scale-95 cursor-pointer"
+                  className="px-2.5 py-1 min-h-[32px] text-[11px] font-bold rounded-lg border transition-all hover:brightness-110 active:scale-95 cursor-pointer whitespace-nowrap"
                   style={{
                     background: 'var(--bg-surface)',
                     borderColor: 'var(--border-subtle)',
@@ -800,11 +842,10 @@ export default function Settings() {
           >
             <div className="flex items-start sm:items-center gap-3 min-w-0">
               <div
-                className="w-8 h-8 rounded-xl border flex items-center justify-center shrink-0"
+                className="w-8 h-8 rounded-xl border flex items-center justify-center shrink-0 text-rose-600 dark:text-rose-400"
                 style={{
                   background: 'rgba(244,63,94,0.08)',
                   borderColor: 'rgba(244,63,94,0.2)',
-                  color: '#fb7185',
                 }}
               >
                 <Trash2 size={15} />
@@ -827,7 +868,7 @@ export default function Settings() {
                   if (playChime) playChime('pop');
                 }
               }}
-              className="w-full sm:w-auto px-3.5 py-2 rounded-xl border text-xs font-semibold text-rose-400 hover:text-white hover:bg-rose-500/20 transition-all active:scale-95 cursor-pointer shrink-0 text-center"
+              className="w-full sm:w-auto px-3.5 py-2 min-h-[38px] rounded-xl border text-xs font-semibold text-rose-600 dark:text-rose-400 hover:text-white hover:bg-rose-600 transition-all active:scale-95 cursor-pointer shrink-0 text-center"
               style={{
                 background: 'rgba(244,63,94,0.08)',
                 borderColor: 'rgba(244,63,94,0.22)',
@@ -847,11 +888,10 @@ export default function Settings() {
           >
             <div className="flex items-start sm:items-center gap-3 min-w-0">
               <div
-                className="w-8 h-8 rounded-xl border flex items-center justify-center shrink-0"
+                className="w-8 h-8 rounded-xl border flex items-center justify-center shrink-0 text-rose-600 dark:text-rose-400"
                 style={{
                   background: 'rgba(244,63,94,0.08)',
                   borderColor: 'rgba(244,63,94,0.2)',
-                  color: '#fb7185',
                 }}
               >
                 <AlertTriangle size={15} />
@@ -874,7 +914,7 @@ export default function Settings() {
                 setRequirePassword(false);
                 setDeleteModalOpen(true);
               }}
-              className="w-full sm:w-auto px-3.5 py-2 rounded-xl border text-xs font-semibold text-rose-400 hover:text-white hover:bg-rose-600 transition-all active:scale-95 cursor-pointer shrink-0 text-center shadow-xs"
+              className="w-full sm:w-auto px-3.5 py-2 min-h-[38px] rounded-xl border text-xs font-semibold text-rose-600 dark:text-rose-400 hover:text-white hover:bg-rose-600 transition-all active:scale-95 cursor-pointer shrink-0 text-center shadow-xs"
               style={{
                 background: 'rgba(244,63,94,0.12)',
                 borderColor: 'rgba(244,63,94,0.3)',
@@ -1093,7 +1133,7 @@ export default function Settings() {
 
           {/* Error Message */}
           {editError && (
-            <div className="p-3 rounded-xl border bg-rose-500/10 border-rose-500/25 text-xs text-rose-400 font-medium">
+            <div className="p-3 rounded-xl border bg-rose-500/10 border-rose-500/25 text-xs text-rose-700 dark:text-rose-400 font-medium">
               {editError}
             </div>
           )}
@@ -1104,7 +1144,7 @@ export default function Settings() {
               type="button"
               disabled={editSaving}
               onClick={() => setEditProfileOpen(false)}
-              className="w-full sm:w-auto inline-flex items-center justify-center px-4 py-2.5 rounded-xl border text-xs font-semibold transition-all hover:brightness-110 active:scale-95 disabled:opacity-50 cursor-pointer"
+              className="w-full sm:w-auto inline-flex items-center justify-center px-4 py-2.5 min-h-[40px] rounded-xl border text-xs font-semibold transition-all hover:brightness-110 active:scale-95 disabled:opacity-50 cursor-pointer"
               style={{
                 background: 'var(--bg-surface)',
                 borderColor: 'var(--border-subtle)',
@@ -1116,9 +1156,10 @@ export default function Settings() {
             <button
               type="submit"
               disabled={editSaving}
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold text-white transition-all shadow-md active:scale-95 disabled:opacity-50 cursor-pointer"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 min-h-[40px] rounded-xl text-xs font-bold transition-all shadow-md active:scale-95 disabled:opacity-50 cursor-pointer"
               style={{
                 background: 'var(--accent-gradient)',
+                color: 'var(--accent-on-primary, #ffffff)',
                 boxShadow: '0 4px 14px var(--accent-glow)',
               }}
             >
@@ -1145,11 +1186,11 @@ export default function Settings() {
         title="Delete Account"
       >
         <div className="space-y-5">
-          <div className="flex items-start gap-3.5 p-3.5 rounded-2xl border bg-rose-500/10 border-rose-500/20 text-rose-300">
-            <AlertTriangle size={20} className="shrink-0 text-rose-400 mt-0.5" />
+          <div className="flex items-start gap-3.5 p-3.5 rounded-2xl border bg-rose-500/10 border-rose-500/25 text-rose-800 dark:text-rose-300">
+            <AlertTriangle size={20} className="shrink-0 text-rose-600 dark:text-rose-400 mt-0.5" />
             <div className="text-xs space-y-1">
-              <p className="font-bold text-rose-200">Warning: This action is permanent and irreversible</p>
-              <p className="text-rose-300/80 leading-relaxed">
+              <p className="font-bold text-rose-900 dark:text-rose-200">Warning: This action is permanent and irreversible</p>
+              <p className="opacity-90 leading-relaxed">
                 Deleting your account will permanently wipe your credentials, tasks, notes, calendar events, and custom preferences. You will be logged out completely.
               </p>
             </div>
@@ -1158,7 +1199,7 @@ export default function Settings() {
           <form onSubmit={handleDeleteAccount} className="space-y-4">
             <div>
               <label className="block text-[11px] font-bold uppercase tracking-wider mb-1.5" style={{ color: 'var(--text-muted)' }}>
-                Confirm with your password {requirePassword && <span className="text-rose-400 font-bold">*</span>}
+                Confirm with your password {requirePassword && <span className="text-rose-600 dark:text-rose-400 font-bold">*</span>}
               </label>
               <div className="relative">
                 <input
@@ -1170,18 +1211,18 @@ export default function Settings() {
                   }}
                   placeholder="Enter your account password"
                   required={requirePassword}
-                  className="w-full rounded-xl px-3.5 py-2.5 pr-10 text-sm outline-none border transition-all"
+                  className="w-full rounded-xl px-3.5 py-2.5 pr-10 text-base sm:text-sm outline-none border transition-all"
                   style={{
                     background: 'var(--bg-surface)',
                     borderColor: deleteError ? '#f43f5e' : 'var(--border-card)',
                     color: 'var(--text-primary)',
                   }}
-                  autoFocus
+                  autoFocus={typeof window !== 'undefined' && window.innerWidth >= 640}
                 />
                 <button
                   type="button"
                   onClick={() => setShowDeletePassword((v) => !v)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-stone-400 hover:text-white p-1"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--text-primary)] p-1 cursor-pointer"
                   tabIndex={-1}
                   aria-label="Toggle password visibility"
                 >
@@ -1189,22 +1230,22 @@ export default function Settings() {
                 </button>
               </div>
               <p className="text-[11px] mt-1.5" style={{ color: 'var(--text-muted)' }}>
-                Deleting account for <strong style={{ color: 'var(--text-primary)' }}>{user?.email}</strong>
+                Deleting account for <strong className="break-all" style={{ color: 'var(--text-primary)' }}>{user?.email}</strong>
               </p>
             </div>
 
             {deleteError && (
-              <div className="p-3 rounded-xl border bg-rose-500/10 border-rose-500/25 text-xs text-rose-400 font-medium">
+              <div className="p-3 rounded-xl border bg-rose-500/10 border-rose-500/25 text-xs text-rose-700 dark:text-rose-400 font-medium">
                 {deleteError}
               </div>
             )}
 
-            <div className="flex items-center justify-end gap-2.5 pt-2">
+            <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-2 sm:gap-2.5 pt-2">
               <button
                 type="button"
                 disabled={deleting}
                 onClick={() => setDeleteModalOpen(false)}
-                className="px-4 py-2.5 rounded-xl border text-xs font-semibold transition-all hover:brightness-110 active:scale-95 disabled:opacity-50 cursor-pointer"
+                className="w-full sm:w-auto px-4 py-2.5 min-h-[40px] rounded-xl border text-xs font-semibold transition-all hover:brightness-110 active:scale-95 disabled:opacity-50 cursor-pointer"
                 style={{
                   background: 'var(--bg-surface)',
                   borderColor: 'var(--border-subtle)',
@@ -1216,7 +1257,7 @@ export default function Settings() {
               <button
                 type="submit"
                 disabled={deleting}
-                className="flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold text-white bg-rose-600 hover:bg-rose-500 transition-all shadow-md active:scale-95 disabled:opacity-50 cursor-pointer"
+                className="w-full sm:w-auto flex items-center justify-center gap-2 px-5 py-2.5 min-h-[40px] rounded-xl text-xs font-bold text-white bg-rose-600 hover:bg-rose-500 transition-all shadow-md active:scale-95 disabled:opacity-50 cursor-pointer"
               >
                 {deleting ? (
                   <>
@@ -1246,7 +1287,7 @@ export default function Settings() {
             {/* Current Password */}
             <div>
               <label className="block text-[11px] font-bold uppercase tracking-wider mb-1.5" style={{ color: 'var(--text-muted)' }}>
-                Current Password <span className="text-rose-400">*</span>
+                Current Password <span className="text-rose-600 dark:text-rose-400">*</span>
               </label>
               <div className="relative">
                 <input
@@ -1258,8 +1299,8 @@ export default function Settings() {
                   }}
                   placeholder="Enter current password"
                   required
-                  autoFocus
-                  className="w-full rounded-xl px-3.5 py-2.5 pr-10 text-sm outline-none border transition-all"
+                  autoFocus={typeof window !== 'undefined' && window.innerWidth >= 640}
+                  className="w-full rounded-xl px-3.5 py-2.5 pr-10 text-base sm:text-sm outline-none border transition-all"
                   style={{
                     background: 'var(--bg-surface)',
                     borderColor: 'var(--border-card)',
@@ -1269,7 +1310,7 @@ export default function Settings() {
                 <button
                   type="button"
                   onClick={() => setShowCurrentPassword((v) => !v)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-stone-400 hover:text-white p-1 cursor-pointer"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--text-primary)] p-1 cursor-pointer"
                   tabIndex={-1}
                   aria-label="Toggle current password visibility"
                 >
@@ -1281,7 +1322,7 @@ export default function Settings() {
             {/* New Password */}
             <div>
               <label className="block text-[11px] font-bold uppercase tracking-wider mb-1.5" style={{ color: 'var(--text-muted)' }}>
-                New Password <span className="text-rose-400">*</span>
+                New Password <span className="text-rose-600 dark:text-rose-400">*</span>
               </label>
               <div className="relative">
                 <input
@@ -1294,7 +1335,7 @@ export default function Settings() {
                   placeholder="Minimum 6 characters"
                   minLength={6}
                   required
-                  className="w-full rounded-xl px-3.5 py-2.5 pr-10 text-sm outline-none border transition-all"
+                  className="w-full rounded-xl px-3.5 py-2.5 pr-10 text-base sm:text-sm outline-none border transition-all"
                   style={{
                     background: 'var(--bg-surface)',
                     borderColor: 'var(--border-card)',
@@ -1304,7 +1345,7 @@ export default function Settings() {
                 <button
                   type="button"
                   onClick={() => setShowNewPassword((v) => !v)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-stone-400 hover:text-white p-1 cursor-pointer"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--text-primary)] p-1 cursor-pointer"
                   tabIndex={-1}
                   aria-label="Toggle new password visibility"
                 >
@@ -1316,7 +1357,7 @@ export default function Settings() {
             {/* Confirm New Password */}
             <div>
               <label className="block text-[11px] font-bold uppercase tracking-wider mb-1.5" style={{ color: 'var(--text-muted)' }}>
-                Confirm New Password <span className="text-rose-400">*</span>
+                Confirm New Password <span className="text-rose-600 dark:text-rose-400">*</span>
               </label>
               <div className="relative">
                 <input
@@ -1328,7 +1369,7 @@ export default function Settings() {
                   }}
                   placeholder="Re-enter new password"
                   required
-                  className="w-full rounded-xl px-3.5 py-2.5 pr-10 text-sm outline-none border transition-all"
+                  className="w-full rounded-xl px-3.5 py-2.5 pr-10 text-base sm:text-sm outline-none border transition-all"
                   style={{
                     background: 'var(--bg-surface)',
                     borderColor: 'var(--border-card)',
@@ -1338,7 +1379,7 @@ export default function Settings() {
                 <button
                   type="button"
                   onClick={() => setShowConfirmPassword((v) => !v)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-stone-400 hover:text-white p-1 cursor-pointer"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--text-primary)] p-1 cursor-pointer"
                   tabIndex={-1}
                   aria-label="Toggle confirm password visibility"
                 >
@@ -1349,25 +1390,25 @@ export default function Settings() {
 
             {/* Error Message */}
             {passwordError && (
-              <div className="p-3 rounded-xl border bg-rose-500/10 border-rose-500/25 text-xs text-rose-400 font-medium animate-fade-in">
+              <div className="p-3 rounded-xl border bg-rose-500/10 border-rose-500/25 text-xs text-rose-700 dark:text-rose-400 font-medium animate-fade-in">
                 {passwordError}
               </div>
             )}
 
             {/* Success Message */}
             {passwordSuccess && (
-              <div className="p-3 rounded-xl border bg-emerald-500/10 border-emerald-500/25 text-xs text-emerald-400 font-medium flex items-center gap-2 animate-fade-in">
+              <div className="p-3 rounded-xl border bg-emerald-500/10 border-emerald-500/25 text-xs text-emerald-700 dark:text-emerald-400 font-medium flex items-center gap-2 animate-fade-in">
                 <Check size={14} className="shrink-0" />
                 <span>Password updated successfully!</span>
               </div>
             )}
 
-            <div className="flex items-center justify-end gap-2.5 pt-2">
+            <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-2 sm:gap-2.5 pt-2">
               <button
                 type="button"
                 disabled={passwordLoading}
                 onClick={() => setPasswordModalOpen(false)}
-                className="px-4 py-2.5 rounded-xl border text-xs font-semibold transition-all hover:brightness-110 active:scale-95 disabled:opacity-50 cursor-pointer"
+                className="w-full sm:w-auto px-4 py-2.5 min-h-[40px] rounded-xl border text-xs font-semibold transition-all hover:brightness-110 active:scale-95 disabled:opacity-50 cursor-pointer"
                 style={{
                   background: 'var(--bg-surface)',
                   borderColor: 'var(--border-subtle)',
@@ -1379,9 +1420,10 @@ export default function Settings() {
               <button
                 type="submit"
                 disabled={passwordLoading || passwordSuccess}
-                className="flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold text-white transition-all shadow-md active:scale-95 disabled:opacity-50 cursor-pointer"
+                className="w-full sm:w-auto flex items-center justify-center gap-2 px-5 py-2.5 min-h-[40px] rounded-xl text-xs font-bold transition-all shadow-md active:scale-95 disabled:opacity-50 cursor-pointer"
                 style={{
                   background: 'var(--accent-gradient)',
+                  color: 'var(--accent-on-primary, #ffffff)',
                   boxShadow: '0 4px 14px var(--accent-glow)',
                 }}
               >

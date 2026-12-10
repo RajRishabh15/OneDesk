@@ -84,7 +84,10 @@ export default function OdeeWelcomeModal({
   const lastSceneRef = useRef(-1);
   const mutedRef = useRef(muted);
   const touchStartRef = useRef(null);
-  mutedRef.current = muted;
+
+  useEffect(() => {
+    mutedRef.current = muted;
+  }, [muted]);
 
   const palette = getOdeeTheme(buddyThemeId);
   const c0 = palette?.swatch?.[0] || '#bae6fd';
@@ -102,10 +105,13 @@ export default function OdeeWelcomeModal({
   // Reset timeline whenever welcome modal opens freshly
   useEffect(() => {
     if (!open) return;
-    setElapsedMs(0);
-    setPlaying(true);
-    setPokeCount(0);
-    lastSceneRef.current = -1;
+    const rafId = requestAnimationFrame(() => {
+      setElapsedMs(0);
+      setPlaying(true);
+      setPokeCount(0);
+      lastSceneRef.current = -1;
+    });
+    return () => cancelAnimationFrame(rafId);
   }, [open]);
 
   // Smooth 60fps video clock

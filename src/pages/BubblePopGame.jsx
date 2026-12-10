@@ -185,7 +185,11 @@ export default function BubblePopGame() {
 
   useEffect(() => {
     try {
-      localStorage.setItem("onedesk_funzone_popped", String(totalPopped));
+      if (totalPopped > 0) {
+        localStorage.setItem("onedesk_funzone_popped", String(totalPopped));
+      } else {
+        localStorage.removeItem("onedesk_funzone_popped");
+      }
     } catch {}
   }, [totalPopped]);
 
@@ -264,6 +268,9 @@ export default function BubblePopGame() {
     setSheetsCleared(0);
     setScore(0);
     setLastCombo(0);
+    setZenGrid(createZenGrid());
+    setMatchGrid(createMatchGrid());
+    setHoverGroup(new Set());
     resetStopwatch();
     try {
       localStorage.removeItem("onedesk_funzone_popped");
@@ -380,14 +387,14 @@ export default function BubblePopGame() {
     <div className="max-w-3xl mx-auto space-y-4 sm:space-y-5 animate-fade-in select-none">
       {/* ── Top Back + Controls Row ─────────────────────────── */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
           <button
             type="button"
             onClick={() => {
               triggerSound("pop");
               navigate("/fun-zone");
             }}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-semibold transition-all hover:scale-105 active:scale-95 cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] rounded-xl border text-xs font-semibold transition-all hover:scale-105 active:scale-95 cursor-pointer shrink-0"
             style={{
               background: "var(--bg-card-solid)",
               borderColor: "var(--border-subtle)",
@@ -398,9 +405,9 @@ export default function BubblePopGame() {
             <span>Fun Zone</span>
           </button>
 
-          <div>
+          <div className="min-w-0">
             <h1
-              className="text-lg sm:text-xl font-extrabold font-display tracking-tight"
+              className="text-lg sm:text-xl font-extrabold font-display tracking-tight truncate"
               style={{ color: "var(--text-primary)" }}
             >
               {mode === "zen" ? "Zen Bubble Pop" : "Grid Clear"}
@@ -409,18 +416,18 @@ export default function BubblePopGame() {
         </div>
 
         {/* Mode Switcher + Sound */}
-        <div className="flex items-center gap-2 self-start sm:self-auto">
+        <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto w-full sm:w-auto">
           <div
-            className="inline-flex rounded-2xl p-1 border"
+            className="inline-flex rounded-2xl p-1 border max-w-full"
             style={{ background: "var(--bg-surface)", borderColor: "var(--border-subtle)" }}
           >
             <button
               type="button"
               onClick={() => handleModeSwitch("zen")}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer"
+              className="flex items-center gap-1.5 px-2.5 xs:px-3 py-1.5 min-h-[32px] rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap"
               style={
                 mode === "zen"
-                  ? { background: "var(--accent-gradient)", color: "#fff" }
+                  ? { background: "var(--accent-gradient)", color: "var(--accent-on-primary, #ffffff)" }
                   : { color: "var(--text-muted)" }
               }
             >
@@ -430,10 +437,10 @@ export default function BubblePopGame() {
             <button
               type="button"
               onClick={() => handleModeSwitch("match")}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer"
+              className="flex items-center gap-1.5 px-2.5 xs:px-3 py-1.5 min-h-[32px] rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap"
               style={
                 mode === "match"
-                  ? { background: "var(--accent-gradient)", color: "#fff" }
+                  ? { background: "var(--accent-gradient)", color: "var(--accent-on-primary, #ffffff)" }
                   : { color: "var(--text-muted)" }
               }
             >
@@ -445,13 +452,14 @@ export default function BubblePopGame() {
           <button
             type="button"
             onClick={handleResetStats}
-            className="inline-flex items-center gap-1.5 h-9 px-3 rounded-xl border text-xs font-semibold transition-all active:scale-95 cursor-pointer"
+            className={`inline-flex items-center gap-1.5 h-9 px-3 rounded-xl border text-xs font-semibold transition-all active:scale-95 cursor-pointer whitespace-nowrap ${
+              confirmResetStats ? "text-rose-700 dark:text-rose-400" : ""
+            }`}
             style={
               confirmResetStats
                 ? {
                     background: "rgba(244,63,94,0.16)",
                     borderColor: "rgba(244,63,94,0.45)",
-                    color: "#fb7185",
                   }
                 : {
                     background: "var(--bg-surface)",
@@ -512,7 +520,7 @@ export default function BubblePopGame() {
           className="rounded-2xl border p-3 flex items-center gap-2.5"
           style={{ background: "var(--bg-card)", borderColor: "var(--border-card)" }}
         >
-          <Award size={16} className="shrink-0 text-amber-400" />
+          <Award size={16} className="shrink-0 text-amber-600 dark:text-amber-400" />
           <div className="min-w-0">
             <p className="text-[10px] font-bold uppercase tracking-wider truncate" style={{ color: "var(--text-muted)" }}>
               Best Time
@@ -545,9 +553,9 @@ export default function BubblePopGame() {
           style={{ background: "var(--bg-card)", borderColor: "var(--border-card)" }}
         >
           {mode === "zen" ? (
-            <Zap size={16} className="shrink-0 text-emerald-400" />
+            <Zap size={16} className="shrink-0 text-emerald-600 dark:text-emerald-400" />
           ) : (
-            <Trophy size={16} className="shrink-0 text-emerald-400" />
+            <Trophy size={16} className="shrink-0 text-emerald-600 dark:text-emerald-400" />
           )}
           <div className="min-w-0">
             <p className="text-[10px] font-bold uppercase tracking-wider truncate" style={{ color: "var(--text-muted)" }}>
@@ -562,26 +570,26 @@ export default function BubblePopGame() {
 
       {/* ── Game Board Card ─────────────────────────────────── */}
       <div
-        className="rounded-3xl border p-4 sm:p-6 backdrop-blur-2xl"
+        className="rounded-3xl border p-3.5 sm:p-6 backdrop-blur-2xl"
         style={{ background: "var(--bg-card)", borderColor: "var(--border-card)" }}
       >
         {/* Board Toolbar */}
         <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
-          <div className="flex items-center gap-2 text-xs font-medium min-w-0" style={{ color: "var(--text-muted)" }}>
+          <div className="flex flex-wrap items-center gap-2 text-xs font-medium min-w-0" style={{ color: "var(--text-muted)" }}>
             {mode === "zen" ? (
               zenRemaining === 0 ? (
-                <span className="font-bold text-emerald-400">
+                <span className="font-bold text-emerald-600 dark:text-emerald-400">
                   Cleared in {formatStopwatch(elapsedMs)}!
                 </span>
               ) : (
                 "Pop your first bubble to start the stopwatch."
               )
             ) : matchCleared ? (
-              <span className="font-bold text-emerald-400">
+              <span className="font-bold text-emerald-600 dark:text-emerald-400">
                 Board cleared in {formatStopwatch(elapsedMs)}! +500 bonus!
               </span>
             ) : matchGameOver ? (
-              <span className="font-bold text-amber-400">No more matching pairs! Try a fresh board.</span>
+              <span className="font-bold text-amber-600 dark:text-amber-400">No more matching pairs! Try a fresh board.</span>
             ) : lastCombo >= 3 ? (
               <span className="font-bold" style={{ color: "var(--accent-color)" }}>
                 Nice! {lastCombo}-bubble combo (+{lastCombo * lastCombo * 10} pts)
@@ -591,7 +599,7 @@ export default function BubblePopGame() {
             )}
 
             {isNewRecord && (
-              <span className="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/40 shrink-0">
+              <span className="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/40 shrink-0">
                 New Time Record!
               </span>
             )}
@@ -600,7 +608,7 @@ export default function BubblePopGame() {
           <button
             type="button"
             onClick={mode === "zen" ? resetZen : resetMatch}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-semibold transition-all active:scale-95 cursor-pointer hover:brightness-110 shrink-0"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] rounded-xl border text-xs font-semibold transition-all active:scale-95 cursor-pointer hover:brightness-110 shrink-0"
             style={{
               background: "var(--bg-surface)",
               borderColor: "var(--border-subtle)",
@@ -614,12 +622,13 @@ export default function BubblePopGame() {
 
         {/* 6x6 Bubble Grid */}
         <div
-          className="grid grid-cols-6 gap-2 sm:gap-3 max-w-[380px] mx-auto p-3 sm:p-4 rounded-2xl border"
+          className="grid grid-cols-6 gap-1.5 xs:gap-2 sm:gap-3 w-full max-w-[380px] mx-auto p-2.5 xs:p-3 sm:p-4 rounded-2xl border"
           style={{
             background: "var(--bg-surface)",
             borderColor: "var(--border-subtle)",
           }}
           onMouseLeave={() => setHoverGroup(new Set())}
+          onTouchEnd={() => setHoverGroup(new Set())}
         >
           {mode === "zen"
             ? zenGrid.map((row, r) =>

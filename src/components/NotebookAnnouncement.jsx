@@ -1,6 +1,6 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { BookOpen, X, ArrowRight, Sparkles, Check } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { useTheme } from "../context/ThemeContext";
 import { useSettings } from "../context/SettingsContext";
 
@@ -13,45 +13,62 @@ export default function NotebookAnnouncement() {
   const { theme, setTheme } = useTheme();
   const { playChime } = useSettings();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const hideTimerRef = useRef(null);
+  const actionTimerRef = useRef(null);
+
+  const suppressAnnouncement = theme === "notebook-light" || pathname === "/appearance";
+
+  const dismiss = useCallback(() => {
+    setLeaving(true);
+    clearTimeout(hideTimerRef.current);
+    hideTimerRef.current = setTimeout(() => setVisible(false), 300);
+  }, []);
 
   // Show once per session
   useEffect(() => {
-    if (sessionStorage.getItem(SESSION_KEY)) return;
+    if (suppressAnnouncement || sessionStorage.getItem(SESSION_KEY)) return;
     const t = setTimeout(() => {
       setVisible(true);
       sessionStorage.setItem(SESSION_KEY, "1");
     }, 1200);
     return () => clearTimeout(t);
-  }, []);
+  }, [suppressAnnouncement]);
 
   // Auto-dismiss after 8s
   useEffect(() => {
     if (!visible) return;
     const t = setTimeout(() => dismiss(), 8000);
     return () => clearTimeout(t);
-  }, [visible]);
+  }, [visible, dismiss]);
 
-  function dismiss() {
-    setLeaving(true);
-    setTimeout(() => setVisible(false), 300);
-  }
+  useEffect(() => {
+    return () => {
+      clearTimeout(hideTimerRef.current);
+      clearTimeout(actionTimerRef.current);
+    };
+  }, []);
 
   function applyNotebookTheme() {
+    if (leaving) return;
     setTheme("notebook-light");
     if (playChime) playChime("success");
     setApplied(true);
-    setTimeout(() => {
+    clearTimeout(actionTimerRef.current);
+    actionTimerRef.current = setTimeout(() => {
       dismiss();
     }, 1200);
   }
 
   function goToAppearance() {
+    if (leaving) return;
     dismiss();
     if (playChime) playChime("pop");
-    setTimeout(() => navigate("/appearance"), 200);
+    clearTimeout(actionTimerRef.current);
+    actionTimerRef.current = setTimeout(() => navigate("/appearance"), 200);
   }
 
-  if (!visible) return null;
+  if (!visible || (suppressAnnouncement && !applied)) return null;
 
   const isCurrentNotebook = theme === "notebook-light";
 
@@ -66,7 +83,7 @@ export default function NotebookAnnouncement() {
           background: "var(--bg-card-solid)",
           border: "1.5px dashed var(--border-card)",
           borderRadius: "16px",
-          boxShadow: "0 14px 40px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.08)",
+          boxShadow: "0 14px 36px rgba(0,0,0,0.22), inset 0 1px 0 rgba(255,255,255,0.08)",
           backdropFilter: "blur(24px)",
           WebkitBackdropFilter: "blur(24px)",
           transition: "opacity 0.28s cubic-bezier(0.16, 1, 0.3, 1), transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)",
@@ -76,14 +93,15 @@ export default function NotebookAnnouncement() {
       >
         {/* Close Button */}
         <button
+          type="button"
           onClick={dismiss}
           aria-label="Dismiss"
           style={{
             position: "absolute",
-            top: 9,
-            right: 9,
-            width: 20,
-            height: 20,
+            top: 8,
+            right: 8,
+            width: 30,
+            height: 30,
             borderRadius: "50%",
             border: "1px solid var(--border-subtle)",
             background: "var(--bg-surface)",
@@ -94,11 +112,11 @@ export default function NotebookAnnouncement() {
             color: "var(--text-muted)",
           }}
         >
-          <X size={10} />
+          <X size={12} />
         </button>
 
         {/* Header Row */}
-        <div style={{ display: "flex", alignItems: "center", gap: 9, marginBottom: 6, paddingRight: 16 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 9, marginBottom: 6, paddingRight: 34 }}>
           <div
             style={{
               width: 28,
@@ -119,15 +137,15 @@ export default function NotebookAnnouncement() {
               Notebook Light Theme
             </p>
             <span
+              className="text-amber-700 dark:text-amber-400 shrink-0"
               style={{
                 fontSize: 9,
                 fontWeight: 800,
                 letterSpacing: "0.05em",
                 textTransform: "uppercase",
-                padding: "1px 5px",
+                padding: "1px 6px",
                 borderRadius: 999,
                 background: "rgba(217, 119, 6, 0.15)",
-                color: "#d97706",
                 border: "1px solid rgba(217, 119, 6, 0.3)",
               }}
             >
@@ -142,14 +160,16 @@ export default function NotebookAnnouncement() {
         </p>
 
         {/* Action Buttons */}
-        <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
           <button
+            type="button"
             onClick={applyNotebookTheme}
             className="nb-toast-btn-primary"
             style={{
               display: "inline-flex",
               alignItems: "center",
               gap: 5,
+              minHeight: 32,
               fontSize: 11,
               fontWeight: 700,
               color: "#ffffff",
@@ -176,12 +196,14 @@ export default function NotebookAnnouncement() {
           </button>
 
           <button
+            type="button"
             onClick={goToAppearance}
             className="nb-toast-btn"
             style={{
               display: "inline-flex",
               alignItems: "center",
               gap: 4,
+              minHeight: 32,
               fontSize: 11,
               fontWeight: 600,
               color: "var(--text-muted)",

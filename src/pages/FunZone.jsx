@@ -82,20 +82,20 @@ export default function FunZone() {
   return (
     <div className="max-w-4xl mx-auto space-y-5 sm:space-y-6 animate-fade-in select-none">
       {/* ── Header ──────────────────────────────────────────── */}
-      <div className="flex items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 sm:gap-4">
+        <div className="flex items-center gap-3 min-w-0">
           <div
-            className="h-12 w-12 rounded-2xl flex items-center justify-center shrink-0 border shadow-sm"
+            className="h-11 w-11 sm:h-12 sm:w-12 rounded-2xl flex items-center justify-center shrink-0 border shadow-sm"
             style={{
               background: "var(--bg-surface)",
               borderColor: "var(--border-card)",
               color: "var(--accent-color)",
             }}
           >
-            <Gamepad2 size={24} strokeWidth={2} />
+            <Gamepad2 size={22} strokeWidth={2} />
           </div>
-          <div>
-            <div className="flex items-center gap-2">
+          <div className="min-w-0">
+            <div className="flex items-center flex-wrap gap-2">
               <h1
                 className="text-xl sm:text-2xl md:text-3xl font-extrabold font-display tracking-tight"
                 style={{ color: "var(--text-primary)" }}
@@ -125,20 +125,23 @@ export default function FunZone() {
         type="button"
         data-odee-target="fun-bubble-card"
         onClick={openBubblePop}
-        className="w-full text-left rounded-3xl border p-5 sm:p-6 transition-all duration-200 hover:scale-[1.01] active:scale-[0.99] cursor-pointer group relative overflow-hidden"
+        className="w-full text-left rounded-3xl border p-4 sm:p-6 transition-all duration-200 hover:scale-[1.01] active:scale-[0.99] cursor-pointer group relative overflow-hidden"
         style={{
           background: "var(--bg-card)",
           borderColor: "var(--border-card)",
-          boxShadow: "0 12px 36px rgba(0,0,0,0.22)",
+          boxShadow: "0 10px 28px rgba(0,0,0,0.14)",
         }}
       >
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-start gap-4 min-w-0">
+          <div className="flex items-start gap-3.5 sm:gap-4 min-w-0">
             <div
-              className="h-14 w-14 rounded-2xl flex items-center justify-center shrink-0 text-white shadow-lg transition-transform duration-300 group-hover:scale-105 group-hover:rotate-3"
-              style={{ background: "var(--accent-gradient)" }}
+              className="h-12 w-12 sm:h-14 sm:w-14 rounded-2xl flex items-center justify-center shrink-0 shadow-lg transition-transform duration-300 group-hover:scale-105 group-hover:rotate-3"
+              style={{
+                background: "var(--accent-gradient)",
+                color: "var(--accent-on-primary, #ffffff)",
+              }}
             >
-              <CircleDot size={28} strokeWidth={2.2} />
+              <CircleDot size={26} strokeWidth={2.2} />
             </div>
             <div className="min-w-0 space-y-1">
               <div className="flex items-center gap-2 flex-wrap">
@@ -148,7 +151,7 @@ export default function FunZone() {
                 >
                   Zen Bubble Pop &amp; Grid Clear
                 </h2>
-                <span className="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
+                <span className="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30">
                   Playable
                 </span>
               </div>
@@ -157,7 +160,7 @@ export default function FunZone() {
               </p>
 
               {/* Personal Records Strip */}
-              <div data-odee-target="fun-records" className="flex flex-wrap items-center gap-3 pt-2 text-[11px] font-semibold">
+              <div data-odee-target="fun-records" className="flex flex-wrap items-center gap-x-3 gap-y-1.5 pt-2 text-[11px] font-semibold">
                 <span className="inline-flex items-center gap-1.5" style={{ color: "var(--text-primary)" }}>
                   <Timer size={12} style={{ color: "var(--accent-color)" }} />
                   Best Time:{" "}
@@ -166,11 +169,11 @@ export default function FunZone() {
                   </span>
                 </span>
                 <span className="inline-flex items-center gap-1.5" style={{ color: "var(--text-primary)" }}>
-                  <Sparkles size={12} className="text-amber-400" />
+                  <Sparkles size={12} className="text-amber-600 dark:text-amber-400" />
                   Popped: <span className="font-mono">{totalPopped}</span>
                 </span>
                 <span className="inline-flex items-center gap-1.5" style={{ color: "var(--text-primary)" }}>
-                  <Trophy size={12} className="text-emerald-400" />
+                  <Trophy size={12} className="text-emerald-600 dark:text-emerald-400" />
                   Best Score: <span className="font-mono">{bestScore}</span>
                 </span>
               </div>
@@ -178,8 +181,11 @@ export default function FunZone() {
           </div>
 
           <div
-            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold text-white shrink-0 shadow-md transition-transform group-hover:translate-x-0.5"
-            style={{ background: "var(--accent-gradient)" }}
+            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-[40px] rounded-xl text-xs font-bold shrink-0 shadow-md transition-transform group-hover:translate-x-0.5 w-full sm:w-auto"
+            style={{
+              background: "var(--accent-gradient)",
+              color: "var(--accent-on-primary, #ffffff)",
+            }}
           >
             <span>Play Now</span>
             <ArrowRight size={14} />

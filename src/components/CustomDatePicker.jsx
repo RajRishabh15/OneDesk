@@ -45,18 +45,20 @@ export default function CustomDatePicker({
     }
 
     const rect = containerRef.current.getBoundingClientRect();
-    const popoverWidth = 308;
+    const popoverWidth = Math.min(308, window.innerWidth - 24);
     const estHeight = 355;
     const spaceBelow = window.innerHeight - rect.bottom - 12;
     const spaceAbove = rect.top - 12;
 
     const placeBelow = spaceBelow >= estHeight || spaceBelow >= spaceAbove;
+    const availH = Math.max(160, (placeBelow ? spaceBelow : spaceAbove) - 8);
     const rawLeft = align === 'right' ? rect.right - popoverWidth : rect.left;
     const left = Math.min(Math.max(12, rawLeft), window.innerWidth - popoverWidth - 12);
 
     setCoords({
       isMobile: false,
       left,
+      maxHeight: Math.min(420, availH),
       top: placeBelow ? rect.bottom + 8 : null,
       bottom: placeBelow ? null : window.innerHeight - rect.top + 8,
     });
@@ -92,13 +94,11 @@ export default function CustomDatePicker({
     }
 
     if (open) {
-      document.addEventListener('mousedown', handleClickOutside);
-      document.addEventListener('touchstart', handleClickOutside);
+      document.addEventListener('pointerdown', handleClickOutside);
       document.addEventListener('keydown', handleKeyDown, true);
     }
     return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
-      document.removeEventListener('touchstart', handleClickOutside);
+      document.removeEventListener('pointerdown', handleClickOutside);
       document.removeEventListener('keydown', handleKeyDown, true);
     };
   }, [open]);
@@ -209,11 +209,11 @@ export default function CustomDatePicker({
       role="dialog"
       aria-label="Calendar picker"
       onClick={(e) => e.stopPropagation()}
-      className="rounded-2xl p-3.5 shadow-2xl border animate-fade-up w-[308px] max-w-[calc(100vw-24px)]"
+      className="rounded-2xl p-3.5 shadow-2xl border animate-fade-up w-[308px] max-w-[calc(100vw-24px)] max-h-[85dvh] overflow-y-auto custom-scrollbar"
       style={{
         background: 'var(--bg-card-solid)',
         borderColor: 'var(--border-card)',
-        boxShadow: '0 24px 60px rgba(0,0,0,0.72), 0 0 0 1px rgba(255,255,255,0.06)',
+        boxShadow: '0 24px 60px rgba(0,0,0,0.36)',
         backdropFilter: 'blur(36px)',
         WebkitBackdropFilter: 'blur(36px)',
         ...(coords.isMobile
@@ -222,6 +222,7 @@ export default function CustomDatePicker({
               position: 'fixed',
               zIndex: 90,
               left: `${coords.left}px`,
+              ...(coords.maxHeight ? { maxHeight: `${coords.maxHeight}px` } : {}),
               ...(coords.top !== null ? { top: `${coords.top}px` } : {}),
               ...(coords.bottom !== null ? { bottom: `${coords.bottom}px` } : {}),
             }),
@@ -306,7 +307,7 @@ export default function CustomDatePicker({
                     ? {
                         background: 'var(--accent-color)',
                         borderColor: 'var(--accent-color)',
-                        color: '#fff',
+                        color: 'var(--accent-on-primary, #ffffff)',
                       }
                     : {
                         background: 'var(--bg-surface)',
@@ -353,7 +354,7 @@ export default function CustomDatePicker({
                   className={[
                     'h-8 w-8 mx-auto rounded-xl flex items-center justify-center text-xs font-semibold transition-all cursor-pointer select-none active:scale-90',
                     isSelected
-                      ? 'text-white shadow-md font-bold scale-105'
+                      ? 'shadow-md font-bold scale-105'
                       : isToday
                       ? 'border'
                       : isCurrentMonth
@@ -362,7 +363,7 @@ export default function CustomDatePicker({
                   ].join(' ')}
                   style={
                     isSelected
-                      ? { background: 'var(--accent-color)' }
+                      ? { background: 'var(--accent-color)', color: 'var(--accent-on-primary, #ffffff)' }
                       : isToday
                       ? { borderColor: 'var(--accent-color)', color: 'var(--accent-color)', background: 'color-mix(in srgb, var(--accent-color) 12%, transparent)' }
                       : { color: isCurrentMonth ? 'var(--text-primary)' : 'var(--text-muted)' }
@@ -415,55 +416,58 @@ export default function CustomDatePicker({
   );
 
   return (
-    <div ref={containerRef} className={`relative w-full ${className}`}>
-      {/* Trigger Button */}
-      <button
-        type="button"
-        disabled={disabled}
-        onClick={() => !disabled && setOpen((prev) => !prev)}
-        className={[
-          'w-full rounded-2xl px-3 py-2 text-xs sm:text-sm outline-none border transition-all select-none',
-          'flex items-center justify-between gap-2 text-left cursor-pointer',
-          'hover:border-white/20 active:scale-[0.99]',
-          disabled ? 'opacity-50 cursor-not-allowed' : '',
-          open ? 'ring-2 ring-[var(--accent-glow)] border-[var(--accent-color)]' : '',
-        ].join(' ')}
-        style={{
-          background: 'var(--bg-surface)',
-          borderColor: open ? 'var(--accent-color)' : 'var(--border-card)',
-          color: 'var(--text-primary)',
-          ...style,
-        }}
-        aria-haspopup="dialog"
-        aria-expanded={open}
-      >
-        <span className="truncate">
-          {value ? (
-            <span className="font-medium" style={{ color: 'var(--text-primary)' }}>{formatDisplayDate(value)}</span>
-          ) : (
-            <span style={{ color: 'var(--text-muted)' }}>{placeholder}</span>
-          )}
-        </span>
+    <div ref={containerRef} className={`relative w-full min-w-0 ${className}`}>
+      {/* Trigger Row (separate sibling clear button for valid HTML & keyboard access) */}
+      <div className="relative flex items-center w-full">
+        <button
+          type="button"
+          disabled={disabled}
+          onClick={() => !disabled && setOpen((prev) => !prev)}
+          className={[
+            'w-full rounded-2xl px-3 py-2 text-sm outline-none border transition-all select-none',
+            'flex items-center justify-between gap-2 text-left cursor-pointer',
+            value && !required && !disabled ? 'pr-12' : 'pr-9',
+            'hover:border-[var(--accent-color)] active:scale-[0.99]',
+            disabled ? 'opacity-50 cursor-not-allowed' : '',
+            open ? 'ring-2 ring-[var(--accent-glow)] border-[var(--accent-color)]' : '',
+          ].join(' ')}
+          style={{
+            background: 'var(--bg-surface)',
+            borderColor: open ? 'var(--accent-color)' : 'var(--border-card)',
+            color: 'var(--text-primary)',
+            ...style,
+          }}
+          aria-haspopup="dialog"
+          aria-expanded={open}
+        >
+          <span className="truncate">
+            {value ? (
+              <span className="font-medium" style={{ color: 'var(--text-primary)' }}>{formatDisplayDate(value)}</span>
+            ) : (
+              <span style={{ color: 'var(--text-muted)' }}>{placeholder}</span>
+            )}
+          </span>
+        </button>
 
-        <div className="flex items-center gap-1 shrink-0">
-          {value && !required && !disabled && (
-            <span
-              role="button"
-              tabIndex={0}
-              onClick={handleClear}
-              className="p-0.5 rounded-full hover:bg-white/10 transition-all cursor-pointer"
-              style={{ color: 'var(--text-muted)' }}
-              title="Clear date"
-            >
-              <X size={12} />
-            </span>
-          )}
+        <div className="pointer-events-none absolute right-3 flex items-center gap-1">
           <CalendarIcon
             size={14}
             style={{ color: open ? 'var(--accent-color)' : 'var(--text-muted)' }}
           />
         </div>
-      </button>
+        {value && !required && !disabled && (
+          <button
+            type="button"
+            onClick={handleClear}
+            className="absolute right-7 p-1 rounded-full hover:bg-[var(--bg-card-hover)] transition-all cursor-pointer"
+            style={{ color: 'var(--text-muted)' }}
+            aria-label="Clear date"
+            title="Clear date"
+          >
+            <X size={12} />
+          </button>
+        )}
+      </div>
 
       {/* Portal Popover / Mobile Centered Sheet */}
       {open &&

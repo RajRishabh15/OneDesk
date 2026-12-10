@@ -87,42 +87,9 @@ const navLinks = [
   { to: '/calendar',  label: 'Schedule', icon: Calendar },
 ];
 
-const quickActions = [
-  {
-    title: 'New Task',
-    subtitle: 'Action item with priority & due date',
-    to: '/tasks',
-    icon: CheckSquare,
-    color: 'var(--accent-color)',
-    gradient: 'linear-gradient(135deg, rgba(99,102,241,0.22), rgba(139,92,246,0.12))',
-    border: 'rgba(99,102,241,0.3)',
-    glow: 'rgba(99,102,241,0.25)',
-  },
-  {
-    title: 'Quick Note',
-    subtitle: 'Capture ideas, drafts & markdown',
-    to: '/notes',
-    icon: FileText,
-    color: '#34d399',
-    gradient: 'linear-gradient(135deg, rgba(52,211,153,0.22), rgba(16,185,129,0.12))',
-    border: 'rgba(52,211,153,0.3)',
-    glow: 'rgba(52,211,153,0.25)',
-  },
-  {
-    title: 'Schedule Event',
-    subtitle: 'Block calendar meeting or milestone',
-    to: '/calendar',
-    icon: CalendarPlus,
-    color: '#fbbf24',
-    gradient: 'linear-gradient(135deg, rgba(251,191,36,0.22), rgba(245,158,11,0.12))',
-    border: 'rgba(251,191,36,0.3)',
-    glow: 'rgba(251,191,36,0.25)',
-  },
-];
-
 export default function TopNavPill() {
   const { user, logout } = useAuth();
-  const { tasks, notes, events, addTask } = useData();
+  const { tasks, notes, events } = useData();
   const { settings, toggleSetting, playChime } = useSettings();
   const { theme, setTheme } = useTheme();
   const navigate = useNavigate();
@@ -143,13 +110,21 @@ export default function TopNavPill() {
       const r1 = requestAnimationFrame(() => {
         const r2 = requestAnimationFrame(() => {
           setSearchAnimating(true);
-          desktopSearchInputRef.current?.focus();
+          if (window.innerWidth >= 768) {
+            desktopSearchInputRef.current?.focus();
+          } else {
+            mobileSearchInputRef.current?.focus();
+          }
         });
         return () => cancelAnimationFrame(r2);
       });
       return () => cancelAnimationFrame(r1);
     } else {
       setSearchAnimating(false);
+      if (typeof window !== 'undefined' && window.innerWidth < 768) {
+        setSearchRendered(false);
+        return;
+      }
       const timer = setTimeout(() => {
         setSearchRendered(false);
       }, 260);
@@ -159,7 +134,6 @@ export default function TopNavPill() {
   const [profileOpen, setProfileOpen]           = useState(false);
   const [notifOpen, setNotifOpen]               = useState(false);
   const [notifRendered, setNotifRendered]       = useState(false);
-  const [quickAddOpen, setQuickAddOpen]         = useState(false);
 
   /* ── Smooth Slide-Down (Open) & Slide-Up (Close) Notification Lifecycle ── */
   useEffect(() => {
@@ -180,16 +154,6 @@ export default function TopNavPill() {
     setMobileQuickSheetOpen(false);
   }, [location.pathname]);
 
-  useEffect(() => {
-    const onKeyDown = (e) => {
-      if (e.key === 'Escape' && mobileQuickSheetOpen) {
-        setMobileQuickSheetOpen(false);
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [mobileQuickSheetOpen]);
-
   const handleTouchStart = (e) => {
     touchStartY.current = e.touches[0].clientY;
   };
@@ -202,13 +166,8 @@ export default function TopNavPill() {
     }
   };
 
-  const [quickTaskTitle, setQuickTaskTitle]     = useState('');
-  const [quickTaskSuccess, setQuickTaskSuccess] = useState(false);
-  const [quickTaskSubmitting, setQuickTaskSubmitting] = useState(false);
-
   const desktopSearchBoxRef   = useRef(null);
   const desktopSearchInputRef = useRef(null);
-  const mobileSearchBoxRef    = useRef(null);
   const mobileSearchInputRef  = useRef(null);
   const profileRef            = useRef(null);
   const mobileProfileRef      = useRef(null);
@@ -217,33 +176,6 @@ export default function TopNavPill() {
   const mobileNotifRef        = useRef(null);
   const mobileNotifDropdownRef   = useRef(null);
   const mobileSearchDropdownRef  = useRef(null);
-  const quickAddRef           = useRef(null);
-
-  async function handleQuickInlineTask(e) {
-    e.preventDefault();
-    if (!quickTaskTitle.trim() || quickTaskSubmitting) return;
-    setQuickTaskSubmitting(true);
-    try {
-      const today = new Date().toISOString().split('T')[0];
-      await addTask({
-        title: quickTaskTitle.trim(),
-        priority: 'Medium',
-        status: 'Todo',
-        dueDate: today,
-      });
-      setQuickTaskTitle('');
-      setQuickTaskSuccess(true);
-      setTimeout(() => {
-        setQuickTaskSuccess(false);
-        setQuickAddOpen(false);
-        setMobileQuickSheetOpen(false);
-      }, 1200);
-    } catch (err) {
-      console.error(err);
-    } finally {
-      setQuickTaskSubmitting(false);
-    }
-  }
 
   async function handleLogout() {
     setProfileOpen(false);
@@ -259,12 +191,12 @@ export default function TopNavPill() {
     setProfileOpen(false);
     setNotifOpen(false);
     setSearchOpen(false);
-    setQuickAddOpen(false);
   }
 
-  /* ── Ctrl+K ── */
+  /* ── Ctrl+K & Escape ── */
   useEffect(() => {
     function onKey(e) {
+      if (document.querySelector('[role="dialog"][aria-modal="true"]')) return;
       if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
         e.preventDefault();
         setSearchOpen(true);
@@ -280,7 +212,6 @@ export default function TopNavPill() {
         setSearchOpen(false);
         setProfileOpen(false);
         setNotifOpen(false);
-        setQuickAddOpen(false);
         setMobileQuickSheetOpen(false);
       }
     }
@@ -551,12 +482,16 @@ export default function TopNavPill() {
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   }, [now]);
 
+  const tomorrowStr = useMemo(() => {
+    const d = new Date(now + 86400000);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }, [now]);
+
   const dueSoon = useMemo(() => {
-    const cutoff = now + 86400000;
     return tasks
-      .filter(t => t.status !== 'Completed' && t.dueDate && new Date(t.dueDate).getTime() <= cutoff)
+      .filter(t => t.status !== 'Completed' && t.dueDate && t.dueDate <= tomorrowStr)
       .sort((a, b) => (a.dueDate || '').localeCompare(b.dueDate || ''));
-  }, [tasks, now]);
+  }, [tasks, tomorrowStr]);
 
   const todayEvents = useMemo(() => {
     return events.filter(ev => ev.date === todayStr);
@@ -571,8 +506,8 @@ export default function TopNavPill() {
 
   return (
     <>
-      {/* ── Global Dismiss Backdrop for Open Dropdowns (Absorbs Dismissal Clicks, Prevents Misclicks / Overclicks) ── */}
-      {(profileOpen || notifOpen || searchOpen || searchRendered || quickAddOpen) && (
+      {/* ── Global Dismiss Backdrop for Open Dropdowns ── */}
+      {(profileOpen || notifOpen || searchOpen || searchRendered) && (
         <div
           className="fixed inset-0 z-30 pointer-events-auto select-none cursor-default"
           aria-hidden="true"
@@ -912,10 +847,8 @@ export default function TopNavPill() {
                         setProfileOpen(false);
                         navigate('/settings');
                       }}
-                      className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-xs font-semibold transition-all cursor-pointer"
+                      className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-xs font-semibold transition-all cursor-pointer hover:bg-[var(--bg-surface)]"
                       style={{ color: 'var(--text-primary)' }}
-                      onMouseEnter={e => e.currentTarget.style.background = 'var(--bg-surface)'}
-                      onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
                     >
                       <span
                         className="h-6 w-6 rounded-lg flex items-center justify-center shrink-0 border"
@@ -928,9 +861,7 @@ export default function TopNavPill() {
                     <button
                       type="button"
                       onClick={handleLogout}
-                      className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-xs font-semibold transition-all text-rose-400 cursor-pointer"
-                      onMouseEnter={e => e.currentTarget.style.background = 'rgba(251,113,133,0.08)'}
-                      onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
+                      className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-xs font-semibold transition-all text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 cursor-pointer"
                     >
                       <span
                         className="h-6 w-6 rounded-lg flex items-center justify-center shrink-0 border border-rose-500/30 bg-rose-500/10"
@@ -1195,7 +1126,7 @@ export default function TopNavPill() {
             <div
               ref={desktopSearchBoxRef}
               onClick={(e) => e.stopPropagation()}
-              className="absolute bottom-full mb-3 left-1/2 w-[520px] max-w-[calc(100vw-32px)] rounded-[24px] border p-4 space-y-3 z-50 max-h-[72vh] overflow-y-auto custom-scrollbar"
+              className="absolute bottom-full mb-3 left-1/2 w-[520px] max-w-[calc(100vw-32px)] rounded-[24px] border p-4 space-y-3 z-50 max-h-[min(65dvh,calc(100dvh-140px))] overflow-y-auto custom-scrollbar"
               style={{
                 background: 'var(--bg-card-solid)',
                 borderColor: 'var(--border-card)',
@@ -1210,8 +1141,8 @@ export default function TopNavPill() {
                   ? 'transform 0.36s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.28s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.36s ease'
                   : 'transform 0.24s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.20s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.24s ease',
                 boxShadow: searchAnimating
-                  ? '0 28px 70px rgba(0,0,0,0.7), 0 1px 0 rgba(255,255,255,0.08) inset'
-                  : '0 8px 20px rgba(0,0,0,0.3)',
+                  ? (isLight ? '0 22px 54px rgba(15,23,42,0.16)' : '0 28px 70px rgba(0,0,0,0.7), 0 1px 0 rgba(255,255,255,0.08) inset')
+                  : '0 8px 20px rgba(0,0,0,0.2)',
                 pointerEvents: searchAnimating ? 'auto' : 'none',
               }}
             >
@@ -1241,7 +1172,8 @@ export default function TopNavPill() {
                       setQuery('');
                       desktopSearchInputRef.current?.focus();
                     }}
-                    className="p-1 rounded-lg text-stone-400 hover:text-white transition-colors cursor-pointer"
+                    className="p-1 rounded-lg hover:bg-[var(--bg-card-hover)] transition-colors cursor-pointer"
+                    style={{ color: 'var(--text-muted)' }}
                     aria-label="Clear query"
                   >
                     <X size={14} />
@@ -1316,7 +1248,7 @@ export default function TopNavPill() {
                 <ArrowLeft size={16} />
               </button>
               <div
-                className="flex-1 flex items-center gap-2 px-3 h-9 rounded-xl border shadow-inner transition-all"
+                className="flex-1 min-w-0 flex items-center gap-2 px-3 h-9 rounded-xl border shadow-inner transition-all"
                 style={{
                   background: 'var(--bg-surface)',
                   borderColor: 'var(--border-card)',
@@ -1341,7 +1273,8 @@ export default function TopNavPill() {
                       setQuery('');
                       mobileSearchInputRef.current?.focus();
                     }}
-                    className="p-1 rounded-lg text-stone-400 hover:text-white transition-colors active:scale-90"
+                    className="p-1 rounded-lg hover:bg-[var(--bg-card-hover)] transition-colors active:scale-90 shrink-0"
+                    style={{ color: 'var(--text-muted)' }}
                     aria-label="Clear query"
                   >
                     <X size={12} />
@@ -1465,13 +1398,15 @@ export default function TopNavPill() {
             </>
           )}
         </div>
+      </header>
 
+      {/* Mobile Dropdown Popovers rendered outside <header> so z-50 stacking stays above content/banners */}
         {/* Mobile Notification Popover — FIXED and CENTERED within screen margins, NEVER clips! */}
         {notifRendered && (
           <div
             ref={mobileNotifDropdownRef}
             onClick={(e) => e.stopPropagation()}
-            className={`fixed inset-x-3.5 top-[64px] max-w-sm mx-auto rounded-2xl border p-4 z-50 overflow-hidden ${
+            className={`md:hidden fixed inset-x-3.5 top-[64px] max-w-sm mx-auto rounded-2xl border p-4 z-50 max-h-[calc(100dvh-84px)] overflow-y-auto custom-scrollbar ${
               notifOpen ? 'animate-notif-down' : 'animate-notif-up'
             }`}
             style={{
@@ -1479,7 +1414,9 @@ export default function TopNavPill() {
               borderColor: 'var(--border-card)',
               backdropFilter: 'blur(40px)',
               WebkitBackdropFilter: 'blur(40px)',
-              boxShadow: '0 24px 60px rgba(0,0,0,0.7), inset 0 1px 0 rgba(255,255,255,0.12)',
+              boxShadow: isLight
+                ? '0 18px 42px rgba(15,23,42,0.14)'
+                : '0 24px 60px rgba(0,0,0,0.7), inset 0 1px 0 rgba(255,255,255,0.12)',
               pointerEvents: notifOpen ? 'auto' : 'none',
             }}
           >
@@ -1510,13 +1447,15 @@ export default function TopNavPill() {
           <div
             ref={mobileSearchDropdownRef}
             onClick={(e) => e.stopPropagation()}
-            className="fixed inset-x-3.5 top-[62px] max-w-sm mx-auto rounded-2xl border shadow-2xl p-4 space-y-3 animate-menu-pop z-50 overflow-y-auto max-h-[72vh] custom-scrollbar"
+            className="md:hidden fixed inset-x-3.5 top-[62px] max-w-sm mx-auto rounded-2xl border shadow-2xl p-4 space-y-3 animate-menu-pop z-50 overflow-y-auto max-h-[min(64dvh,calc(100dvh-84px))] custom-scrollbar"
             style={{
               background: 'var(--bg-card-solid)',
               borderColor: 'var(--border-card)',
               backdropFilter: 'blur(40px)',
               WebkitBackdropFilter: 'blur(40px)',
-              boxShadow: '0 24px 60px rgba(0,0,0,0.7), inset 0 1px 0 rgba(255,255,255,0.12)',
+              boxShadow: isLight
+                ? '0 18px 42px rgba(15,23,42,0.14)'
+                : '0 24px 60px rgba(0,0,0,0.7), inset 0 1px 0 rgba(255,255,255,0.12)',
             }}
           >
             <SearchDropdownView
@@ -1538,13 +1477,15 @@ export default function TopNavPill() {
           <div
             ref={mobileProfileDropdownRef}
             onClick={(e) => e.stopPropagation()}
-            className="fixed right-3.5 top-[62px] w-64 rounded-2xl border shadow-2xl animate-menu-pop z-50 overflow-hidden"
+            className="md:hidden fixed right-3.5 top-[62px] w-64 max-w-[calc(100vw-28px)] rounded-2xl border shadow-2xl animate-menu-pop z-50 overflow-hidden"
             style={{
               background: 'var(--bg-card-solid)',
               borderColor: 'var(--border-card)',
               backdropFilter: 'blur(40px)',
               WebkitBackdropFilter: 'blur(40px)',
-              boxShadow: '0 24px 60px rgba(0,0,0,0.7), inset 0 1px 0 rgba(255,255,255,0.12)',
+              boxShadow: isLight
+                ? '0 18px 42px rgba(15,23,42,0.14)'
+                : '0 24px 60px rgba(0,0,0,0.7), inset 0 1px 0 rgba(255,255,255,0.12)',
             }}
           >
             <div
@@ -1579,10 +1520,8 @@ export default function TopNavPill() {
                   setProfileOpen(false);
                   navigate('/settings');
                 }}
-                className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold transition-all cursor-pointer active:scale-95"
+                className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold transition-all cursor-pointer active:scale-95 hover:bg-[var(--bg-surface)]"
                 style={{ color: 'var(--text-primary)' }}
-                onMouseEnter={e => e.currentTarget.style.background = 'var(--bg-surface)'}
-                onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
               >
                 <span
                   className="h-6 w-6 rounded-lg flex items-center justify-center shrink-0 border"
@@ -1595,9 +1534,7 @@ export default function TopNavPill() {
               <button
                 type="button"
                 onClick={handleLogout}
-                className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold transition-all text-rose-400 cursor-pointer active:scale-95"
-                onMouseEnter={e => e.currentTarget.style.background = 'rgba(251,113,133,0.08)'}
-                onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
+                className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold transition-all text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 cursor-pointer active:scale-95"
               >
                 <span className="h-6 w-6 rounded-lg flex items-center justify-center shrink-0 border border-rose-500/30 bg-rose-500/10">
                   <LogOut size={12} />
@@ -1607,7 +1544,6 @@ export default function TopNavPill() {
             </div>
           </div>
         )}
-      </header>
 
       {/* ════════════════════════════════════════════
           MOBILE BOTTOM BAR  (< md)
@@ -1640,7 +1576,7 @@ export default function TopNavPill() {
             {({ isActive }) => (
               <>
                 <div
-                  className="w-[52px] h-[32px] rounded-[16px] flex items-center justify-center transition-all duration-200 relative"
+                  className="w-11 xs:w-[52px] h-[32px] rounded-[16px] flex items-center justify-center transition-all duration-200 relative"
                   style={{
                     background: isActive
                       ? (isLight
@@ -1684,7 +1620,7 @@ export default function TopNavPill() {
             {({ isActive }) => (
               <>
                 <div
-                  className="w-[52px] h-[32px] rounded-[16px] flex items-center justify-center transition-all duration-200 relative"
+                  className="w-11 xs:w-[52px] h-[32px] rounded-[16px] flex items-center justify-center transition-all duration-200 relative"
                   style={{
                     background: isActive
                       ? (isLight
@@ -1731,7 +1667,7 @@ export default function TopNavPill() {
             aria-label="More actions"
           >
             <div
-              className="w-[52px] h-[32px] rounded-[16px] flex items-center justify-center transition-all duration-200 relative"
+              className="w-11 xs:w-[52px] h-[32px] rounded-[16px] flex items-center justify-center transition-all duration-200 relative"
               style={{
                 background: mobileQuickSheetOpen
                   ? (isLight
@@ -1773,7 +1709,7 @@ export default function TopNavPill() {
             {({ isActive }) => (
               <>
                 <div
-                  className="w-[52px] h-[32px] rounded-[16px] flex items-center justify-center transition-all duration-200 relative"
+                  className="w-11 xs:w-[52px] h-[32px] rounded-[16px] flex items-center justify-center transition-all duration-200 relative"
                   style={{
                     background: isActive
                       ? (isLight
@@ -1817,7 +1753,7 @@ export default function TopNavPill() {
             {({ isActive }) => (
               <>
                 <div
-                  className="w-[52px] h-[32px] rounded-[16px] flex items-center justify-center transition-all duration-200 relative"
+                  className="w-11 xs:w-[52px] h-[32px] rounded-[16px] flex items-center justify-center transition-all duration-200 relative"
                   style={{
                     background: isActive
                       ? (isLight
@@ -1885,7 +1821,7 @@ export default function TopNavPill() {
 
         {/* Sheet Panel — 100% Theme Adaptive Canvas with Butter-Smooth Slide Up & Down */}
         <div
-          className="relative w-full rounded-t-[32px] border-t border-x p-5 pt-3.5 sheet-panel-smooth z-10 max-h-[85vh] overflow-y-auto custom-scrollbar overflow-hidden"
+          className="relative w-full rounded-t-[32px] border-t border-x p-4 sm:p-5 pt-3.5 sheet-panel-smooth z-10 max-h-[85dvh] overflow-y-auto custom-scrollbar"
           onTouchStart={handleTouchStart}
           onTouchEnd={handleTouchEnd}
             style={{
@@ -1928,7 +1864,7 @@ export default function TopNavPill() {
               <button
                 type="button"
                 onClick={() => setMobileQuickSheetOpen(false)}
-                className="h-8 w-8 rounded-xl flex items-center justify-center border transition-all active:scale-90 cursor-pointer"
+                className="h-9 w-9 shrink-0 rounded-xl flex items-center justify-center border transition-all active:scale-90 cursor-pointer"
                 style={{
                   background: 'var(--bg-surface)',
                   borderColor: 'var(--border-subtle)',
@@ -1956,7 +1892,7 @@ export default function TopNavPill() {
                   borderColor: 'var(--border-card)',
                 }}
               >
-                <div className="flex items-center gap-3.5 min-w-0">
+                <div className="flex items-center gap-3 sm:gap-3.5 flex-1 min-w-0">
                   <div
                     className="h-11 w-11 rounded-[14px] flex items-center justify-center shrink-0 border transition-transform duration-200 group-hover:scale-105"
                     style={{
@@ -2008,7 +1944,7 @@ export default function TopNavPill() {
                   borderColor: 'var(--border-card)',
                 }}
               >
-                <div className="flex items-center gap-3.5 min-w-0">
+                <div className="flex items-center gap-3 sm:gap-3.5 flex-1 min-w-0">
                   <div
                     className="h-11 w-11 rounded-[14px] flex items-center justify-center shrink-0 border transition-transform duration-200 group-hover:scale-105"
                     style={{
@@ -2019,8 +1955,8 @@ export default function TopNavPill() {
                   >
                     <Palette size={20} strokeWidth={2.2} />
                   </div>
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                       <div
                         className="text-[15px] font-bold tracking-tight"
                         style={{ color: 'var(--text-primary)' }}
@@ -2028,7 +1964,7 @@ export default function TopNavPill() {
                         Themes
                       </div>
                       <span
-                        className="text-[10px] font-bold px-2.5 py-0.5 rounded-lg border uppercase tracking-wider transition-all"
+                        className="text-[10px] font-bold px-2 py-0.5 rounded-lg border uppercase tracking-wider transition-all truncate max-w-full"
                         style={{
                           background: 'var(--bg-card-solid)',
                           borderColor: 'var(--accent-color)',
@@ -2072,7 +2008,7 @@ export default function TopNavPill() {
                   borderColor: 'var(--border-card)',
                 }}
               >
-                <div className="flex items-center gap-3.5 min-w-0">
+                <div className="flex items-center gap-3 sm:gap-3.5 flex-1 min-w-0">
                   <div
                     className="h-11 w-11 rounded-[14px] flex items-center justify-center shrink-0 border transition-transform duration-200 group-hover:scale-105"
                     style={{
@@ -2924,7 +2860,7 @@ function NotificationPanel({ dueSoon, todayEvents, todayStr, onClose, onSelectTa
           </p>
         </div>
       ) : (
-        <div className="space-y-3 max-h-[52vh] overflow-y-auto custom-scrollbar pr-0.5">
+        <div className="space-y-3 max-h-[min(46dvh,calc(100dvh-230px))] overflow-y-auto custom-scrollbar pr-0.5">
           {/* Due / Overdue Tasks */}
           {dueSoon.length > 0 && (
             <div className="space-y-1.5">
@@ -2935,7 +2871,7 @@ function NotificationPanel({ dueSoon, todayEvents, todayStr, onClose, onSelectTa
                 {dueSoon.slice(0, 5).map((t) => {
                   const isOverdue = t.dueDate < todayStr;
                   const isToday = t.dueDate === todayStr;
-                  const statusColor = isOverdue ? '#f43f5e' : isToday ? '#f59e0b' : 'var(--accent-color)';
+                  const statusColor = isOverdue ? '#e11d48' : isToday ? '#d97706' : 'var(--accent-color)';
                   const statusLabel = isOverdue ? `Overdue (${t.dueDate})` : isToday ? 'Due Today' : `Due ${t.dueDate}`;
 
                   return (
@@ -3008,7 +2944,7 @@ function NotificationPanel({ dueSoon, todayEvents, todayStr, onClose, onSelectTa
       )}
 
       {/* Footer Quick Links (Squircle Action Buttons) */}
-      <div className="pt-2.5 border-t grid grid-cols-2 gap-2" style={{ borderColor: 'var(--border-subtle)' }}>
+      <div className="pt-2.5 border-t grid grid-cols-1 xs:grid-cols-2 gap-2" style={{ borderColor: 'var(--border-subtle)' }}>
         <button
           type="button"
           onClick={() => onSelectTask(null)}

@@ -19,35 +19,35 @@ const COLOR_ACCENTS = {
     glow: 'rgba(139, 92, 246, 0.16)',
     bar: 'linear-gradient(90deg, #8b5cf6, #6366f1)',
     badgeBg: 'rgba(139, 92, 246, 0.14)',
-    badgeText: '#a78bfa',
+    textClass: 'text-violet-700 dark:text-violet-300',
   },
   cyan: {
     border: 'rgba(56, 189, 248, 0.42)',
     glow: 'rgba(56, 189, 248, 0.16)',
     bar: 'linear-gradient(90deg, #0284c7, #38bdf8)',
     badgeBg: 'rgba(56, 189, 248, 0.14)',
-    badgeText: '#38bdf8',
+    textClass: 'text-sky-700 dark:text-sky-300',
   },
   green: {
     border: 'rgba(52, 211, 153, 0.42)',
     glow: 'rgba(52, 211, 153, 0.16)',
     bar: 'linear-gradient(90deg, #059669, #34d399)',
     badgeBg: 'rgba(52, 211, 153, 0.14)',
-    badgeText: '#34d399',
+    textClass: 'text-emerald-700 dark:text-emerald-300',
   },
   amber: {
     border: 'rgba(251, 191, 36, 0.42)',
     glow: 'rgba(251, 191, 36, 0.16)',
     bar: 'linear-gradient(90deg, #d97706, #fbbf24)',
     badgeBg: 'rgba(251, 191, 36, 0.14)',
-    badgeText: '#fbbf24',
+    textClass: 'text-amber-700 dark:text-amber-300',
   },
   rose: {
     border: 'rgba(251, 113, 133, 0.42)',
     glow: 'rgba(251, 113, 133, 0.16)',
     bar: 'linear-gradient(90deg, #e11d48, #fb7185)',
     badgeBg: 'rgba(251, 113, 133, 0.14)',
-    badgeText: '#fb7185',
+    textClass: 'text-rose-700 dark:text-rose-300',
   },
 };
 
@@ -115,10 +115,27 @@ export default function NoteCard({
     return { hasChecklist: total > 0, lines, checked, total };
   }, [note.description]);
 
-  function handleCopy(e) {
+  async function handleCopy(e) {
     e.stopPropagation();
     const text = `${note.title}\n\n${note.description || ''}`;
-    navigator.clipboard.writeText(text);
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(text);
+      } else {
+        throw new Error('Clipboard unavailable');
+      }
+    } catch {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+      } catch {}
+    }
     setCopied(true);
     setTimeout(() => setCopied(false), 1800);
   }
@@ -169,15 +186,14 @@ export default function NoteCard({
             <div className="flex flex-wrap items-center gap-1.5 mb-1.5">
               {note.category && (
                 <span
-                  className={`inline-flex items-center text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-lg border${
-                    isNotebook ? ' nb-stamp nb-stamp-memo' : ''
+                  className={`inline-flex items-center max-w-full truncate text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-lg border${
+                    isNotebook ? ' nb-stamp nb-stamp-memo' : ` ${accent.textClass}`
                   }`}
                   style={
                     isNotebook
                       ? {}
                       : {
                           background: accent.badgeBg,
-                          color: accent.badgeText,
                           borderColor: accent.border,
                         }
                   }
@@ -187,19 +203,21 @@ export default function NoteCard({
               )}
               {parsedBody.hasChecklist && (
                 <span
-                  className="inline-flex items-center gap-1 text-[10px] font-mono font-bold px-2 py-0.5 rounded-lg border"
+                  className={`inline-flex items-center gap-1 text-[10px] font-mono font-bold px-2 py-0.5 rounded-lg border ${
+                    parsedBody.checked === parsedBody.total ? 'text-emerald-600 dark:text-emerald-400' : ''
+                  }`}
                   style={{
                     background:
                       parsedBody.checked === parsedBody.total
-                        ? 'rgba(52,211,153,0.14)'
+                        ? 'rgba(16,185,129,0.14)'
                         : 'var(--bg-surface)',
                     borderColor:
                       parsedBody.checked === parsedBody.total
-                        ? 'rgba(52,211,153,0.35)'
+                        ? 'rgba(16,185,129,0.35)'
                         : 'var(--border-subtle)',
                     color:
                       parsedBody.checked === parsedBody.total
-                        ? '#34d399'
+                        ? undefined
                         : 'var(--text-muted)',
                   }}
                 >
@@ -228,10 +246,12 @@ export default function NoteCard({
             }}
             aria-label={note.pinned ? 'Unpin note' : 'Pin note'}
             title={note.pinned ? 'Unpin note' : 'Pin to top'}
-            className="h-8 w-8 flex items-center justify-center rounded-xl transition-all active:scale-90 cursor-pointer shrink-0 border"
+            className={`h-8 w-8 flex items-center justify-center rounded-xl transition-all active:scale-90 cursor-pointer shrink-0 border ${
+              note.pinned ? accent.textClass : ''
+            }`}
             style={{
               background: note.pinned ? accent.badgeBg : 'var(--bg-surface)',
-              color: note.pinned ? accent.badgeText : 'var(--text-muted)',
+              color: note.pinned ? undefined : 'var(--text-muted)',
               borderColor: note.pinned ? accent.border : 'var(--border-subtle)',
             }}
           >
@@ -254,11 +274,12 @@ export default function NoteCard({
                       e.stopPropagation();
                       onToggleChecklist?.(note, line.index);
                     }}
-                    className="w-full flex items-start gap-2 text-left py-0.5 px-1.5 -mx-1.5 rounded-lg hover:bg-white/[0.04] transition-colors cursor-pointer group/chk min-w-0"
+                    className="w-full flex items-start gap-2 text-left py-0.5 px-1.5 -mx-1.5 rounded-lg hover:bg-[var(--bg-surface)] transition-colors cursor-pointer group/chk min-w-0"
                   >
                     <span
-                      className="mt-0.5 shrink-0 transition-transform group-hover/chk:scale-110"
-                      style={{ color: line.isDone ? '#34d399' : accent.badgeText }}
+                      className={`mt-0.5 shrink-0 transition-transform group-hover/chk:scale-110 ${
+                        line.isDone ? 'text-emerald-600 dark:text-emerald-400' : accent.textClass
+                      }`}
                     >
                       {line.isDone ? <CheckSquare size={13} /> : <Square size={13} />}
                     </span>
@@ -284,7 +305,7 @@ export default function NoteCard({
           </div>
         ) : (
           <p
-            className={`whitespace-pre-line text-xs sm:text-sm ${
+            className={`whitespace-pre-line break-words text-xs sm:text-sm ${
               isList ? 'line-clamp-2' : 'line-clamp-4'
             } leading-relaxed font-sans mt-1.5${isNotebook ? ' nb-ruled px-1 pt-1' : ''}`}
             style={{ color: 'var(--text-muted)' }}
@@ -296,15 +317,15 @@ export default function NoteCard({
         {/* Clickable Tags */}
         {note.tags?.length > 0 && (
           <div className="flex flex-wrap gap-1.5 mt-3">
-            {note.tags.map((tag) => (
+            {note.tags.map((tag, idx) => (
               <button
-                key={tag}
+                key={`${tag}-${idx}`}
                 type="button"
                 onClick={(e) => {
                   e.stopPropagation();
                   onTagClick?.(tag);
                 }}
-                className="inline-flex items-center gap-1 rounded-lg px-2 py-0.5 text-[10px] font-mono font-semibold border transition-all hover:brightness-125 cursor-pointer"
+                className="inline-flex items-center gap-1 rounded-lg px-2 py-0.5 max-w-full truncate text-[10px] font-mono font-semibold border transition-all hover:brightness-110 cursor-pointer"
                 style={{
                   background: 'var(--bg-surface)',
                   borderColor: 'var(--border-subtle)',
@@ -312,7 +333,7 @@ export default function NoteCard({
                 }}
                 title={`Filter by #${tag}`}
               >
-                #{tag}
+                <span className="truncate">#{tag}</span>
               </button>
             ))}
           </div>
@@ -323,8 +344,8 @@ export default function NoteCard({
       <div
         className={`${
           isList
-            ? 'flex sm:flex-col items-center sm:items-end justify-between gap-2 pt-3 sm:pt-0 sm:pl-4 sm:border-l border-t sm:border-t-0 shrink-0'
-            : 'mt-4 pt-3 border-t flex items-center justify-between gap-2'
+            ? 'flex flex-wrap sm:flex-col items-center sm:items-end justify-between gap-2 pt-3 sm:pt-0 sm:pl-4 sm:border-l border-t sm:border-t-0 shrink-0'
+            : 'mt-4 pt-3 border-t flex flex-wrap items-center justify-between gap-2'
         }`}
         style={{ borderColor: 'var(--border-subtle)' }}
       >
@@ -340,11 +361,13 @@ export default function NoteCard({
             onClick={handleCopy}
             aria-label="Copy note content"
             title={copied ? 'Copied!' : 'Copy note'}
-            className="h-7 w-7 flex items-center justify-center rounded-lg border transition-all active:scale-90 cursor-pointer"
+            className={`h-8 w-8 flex items-center justify-center rounded-lg border transition-all active:scale-90 cursor-pointer ${
+              copied ? 'text-emerald-600 dark:text-emerald-400' : ''
+            }`}
             style={{
               background: 'var(--bg-surface)',
-              borderColor: copied ? 'rgba(52,211,153,0.45)' : 'var(--border-subtle)',
-              color: copied ? '#34d399' : 'var(--text-muted)',
+              borderColor: copied ? 'rgba(16,185,129,0.45)' : 'var(--border-subtle)',
+              color: copied ? undefined : 'var(--text-muted)',
             }}
           >
             {copied ? <Check size={12} /> : <Copy size={12} />}
@@ -358,7 +381,7 @@ export default function NoteCard({
               }}
               aria-label="Duplicate note"
               title="Duplicate note"
-              className="opacity-100 md:opacity-0 md:group-hover:opacity-100 touch-always-visible h-7 w-7 flex items-center justify-center rounded-lg border transition-all hover:text-[var(--text-primary)] active:scale-90 cursor-pointer"
+              className="opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 touch-always-visible h-8 w-8 flex items-center justify-center rounded-lg border transition-all hover:text-[var(--text-primary)] active:scale-90 cursor-pointer"
               style={{
                 background: 'var(--bg-surface)',
                 borderColor: 'var(--border-subtle)',
@@ -373,7 +396,7 @@ export default function NoteCard({
             onClick={handleExport}
             aria-label="Export note as text file"
             title="Download as .txt"
-            className="opacity-100 md:opacity-0 md:group-hover:opacity-100 touch-always-visible h-7 w-7 flex items-center justify-center rounded-lg border transition-all hover:text-[var(--text-primary)] active:scale-90 cursor-pointer"
+            className="opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 touch-always-visible h-8 w-8 flex items-center justify-center rounded-lg border transition-all hover:text-[var(--text-primary)] active:scale-90 cursor-pointer"
             style={{
               background: 'var(--bg-surface)',
               borderColor: 'var(--border-subtle)',
@@ -390,7 +413,7 @@ export default function NoteCard({
             }}
             aria-label="Edit note"
             title="Edit note"
-            className="opacity-100 md:opacity-0 md:group-hover:opacity-100 touch-always-visible h-7 w-7 flex items-center justify-center rounded-lg border transition-all hover:text-[var(--text-primary)] active:scale-90 cursor-pointer"
+            className="opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 touch-always-visible h-8 w-8 flex items-center justify-center rounded-lg border transition-all hover:text-[var(--text-primary)] active:scale-90 cursor-pointer"
             style={{
               background: 'var(--bg-surface)',
               borderColor: 'var(--border-subtle)',
@@ -407,7 +430,7 @@ export default function NoteCard({
             }}
             aria-label="Delete note"
             title="Delete note"
-            className="opacity-100 md:opacity-0 md:group-hover:opacity-100 touch-always-visible h-7 w-7 flex items-center justify-center rounded-lg border transition-all hover:bg-rose-500/15 hover:text-rose-400 active:scale-90 cursor-pointer"
+            className="opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 touch-always-visible h-8 w-8 flex items-center justify-center rounded-lg border transition-all hover:bg-rose-500/15 hover:text-rose-600 dark:hover:text-rose-400 active:scale-90 cursor-pointer"
             style={{
               background: 'var(--bg-surface)',
               borderColor: 'var(--border-subtle)',

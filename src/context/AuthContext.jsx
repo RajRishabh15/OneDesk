@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState } from 'react';
+import { createContext, useContext, useEffect, useState, useCallback } from 'react';
 import {
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
@@ -154,6 +154,7 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
   const [authError, setAuthError] = useState('');
+  const clearAuthError = useCallback(() => setAuthError(''), []);
 
   // Persist session across page refreshes and devices via Firebase's built-in
   // session management — no localStorage needed.
@@ -296,12 +297,15 @@ export function AuthProvider({ children }) {
     }
   }
 
-  async function deleteAccount(password = '') {
+  async function deleteAccount(password = '', onBeforeDelete = null) {
     setAuthError('');
     if (!auth.currentUser) return { success: false, error: 'No user signed in' };
 
     const currentUser = auth.currentUser;
     const uid = currentUser.uid;
+    const usesPasswordProvider = Boolean(
+      currentUser.providerData?.some((p) => p.providerId === 'password')
+    );
 
     try {
       if (password) {
@@ -314,6 +318,20 @@ export function AuthProvider({ children }) {
             requiresPassword: true,
             error: friendlyError(reauthErr.code),
           };
+        }
+      } else if (usesPasswordProvider) {
+        return {
+          success: false,
+          requiresPassword: true,
+          error: 'Please enter your password to confirm account deletion.',
+        };
+      }
+
+      if (typeof onBeforeDelete === 'function') {
+        try {
+          await onBeforeDelete();
+        } catch (clearErr) {
+          console.warn('Workspace cleanup note:', clearErr);
         }
       }
 
@@ -417,7 +435,7 @@ export function AuthProvider({ children }) {
   }
 
   return (
-    <AuthContext.Provider value={{ user, loading, authError, login, signup, logout, updateProfile, deleteAccount, changePassword, resetPassword, signInWithGoogle }}>
+    <AuthContext.Provider value={{ user, loading, authError, clearAuthError, login, signup, logout, updateProfile, deleteAccount, changePassword, resetPassword, signInWithGoogle }}>
       {children}
     </AuthContext.Provider>
   );

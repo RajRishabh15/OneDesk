@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
 import {
   Plus,
@@ -7,9 +7,6 @@ import {
   Rows3,
   Search,
   X,
-  Check,
-  Calendar,
-  Sparkles,
 } from 'lucide-react';
 import Modal from '../components/Modal';
 import TaskCard from '../components/TaskCard';
@@ -51,6 +48,7 @@ export default function Tasks() {
   const [form, setForm] = useState(emptyForm);
   const [dragId, setDragId] = useState(null);
   const location = useLocation();
+  const routeTimerRef = useRef(null);
 
   useEffect(() => {
     if (location.state?.createTask) {
@@ -58,15 +56,18 @@ export default function Tasks() {
       window.history.replaceState({}, '');
       setEditing(null);
       setForm({ ...emptyForm, title: prefill, dueDate: localToday() });
-      setTimeout(() => setModalOpen(true), 60);
+      clearTimeout(routeTimerRef.current);
+      routeTimerRef.current = setTimeout(() => setModalOpen(true), 60);
     } else if (location.state?.openTaskId) {
       const target = tasks.find((t) => t.id === location.state.openTaskId);
       window.history.replaceState({}, '');
       if (target) {
-        setTimeout(() => openEdit(target), 60);
+        clearTimeout(routeTimerRef.current);
+        routeTimerRef.current = setTimeout(() => openEdit(target), 60);
       }
     }
-  }, [location.state]);
+    return () => clearTimeout(routeTimerRef.current);
+  }, [location.state, tasks]);
 
   // Quick inline add state
   const [inlineTitle, setInlineTitle] = useState('');
@@ -164,7 +165,13 @@ export default function Tasks() {
   }
 
   const priorityColor =
-    inlinePriority === 'High' ? '#fb7185' : inlinePriority === 'Medium' ? '#fbbf24' : '#34d399';
+    inlinePriority === 'High' ? '#f43f5e' : inlinePriority === 'Medium' ? '#f59e0b' : '#10b981';
+  const priorityTextClass =
+    inlinePriority === 'High'
+      ? 'text-rose-600 dark:text-rose-400'
+      : inlinePriority === 'Medium'
+      ? 'text-amber-600 dark:text-amber-400'
+      : 'text-emerald-600 dark:text-emerald-400';
 
   return (
     <div className="space-y-4 sm:space-y-5 animate-fade-up max-w-5xl mx-auto pb-28 sm:pb-12 px-1 xs:px-2">
@@ -180,12 +187,12 @@ export default function Tasks() {
                 {new Date().toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })} ✦ Task Journal
               </div>
             )}
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <h1 className="font-display text-lg sm:text-2xl font-bold tracking-tight truncate" style={{ color: 'var(--text-primary)' }}>
                 Tasks
               </h1>
               <span
-                className="text-[10px] font-bold px-2 py-0.5 rounded-lg border transition-all"
+                className="text-[10px] font-bold px-2 py-0.5 rounded-lg border transition-all whitespace-nowrap"
                 style={{
                   color: 'var(--accent-color)',
                   borderColor: 'var(--border-card)',
@@ -197,11 +204,12 @@ export default function Tasks() {
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={openNew}
-              className="btn-glass-primary rounded-xl px-3.5 py-1.5 text-xs font-bold shrink-0 shadow-md flex items-center gap-1.5 active:scale-95 transition-transform"
+              aria-label="New task"
+              className="btn-glass-primary rounded-xl px-3 sm:px-3.5 py-2 min-h-[36px] text-xs font-bold shrink-0 shadow-md flex items-center gap-1.5 active:scale-95 transition-transform"
             >
               <Plus size={14} strokeWidth={2.5} />
               <span className="hidden xs:inline">New task</span>
@@ -233,11 +241,10 @@ export default function Tasks() {
           data-odee-target="tasks-priority"
           onClick={cycleInlinePriority}
           title={`Priority: ${inlinePriority} (tap to cycle)`}
-          className="h-7 sm:h-8 px-2.5 rounded-xl border text-[10px] font-bold shrink-0 flex items-center gap-1.5 active:scale-90 transition-all select-none touch-manipulation"
+          className={`h-8 sm:h-9 px-2.5 rounded-xl border text-[11px] font-bold shrink-0 flex items-center gap-1.5 active:scale-90 transition-all select-none touch-manipulation ${priorityTextClass}`}
           style={{
             background: `${priorityColor}18`,
             borderColor: `${priorityColor}45`,
-            color: priorityColor,
           }}
         >
           <span className="w-2 h-2 rounded-full" style={{ background: priorityColor }} />
@@ -250,7 +257,7 @@ export default function Tasks() {
           value={inlineTitle}
           onChange={(e) => setInlineTitle(e.target.value)}
           placeholder="Add a quick task..."
-          className="flex-1 min-w-0 text-xs sm:text-sm bg-transparent outline-none placeholder:text-[var(--text-muted)]"
+          className="flex-1 min-w-0 text-base sm:text-sm bg-transparent outline-none placeholder:text-[var(--text-muted)]"
           style={{ color: 'var(--text-primary)' }}
         />
 
@@ -259,7 +266,7 @@ export default function Tasks() {
           type="submit"
           disabled={!inlineTitle.trim()}
           aria-label="Add task"
-          className="h-7 w-7 sm:h-8 sm:w-8 rounded-xl btn-glass-primary flex items-center justify-center shrink-0 disabled:opacity-25 disabled:pointer-events-none active:scale-90 transition-transform shadow-xs"
+          className="h-8 w-8 sm:h-9 sm:w-9 rounded-xl btn-glass-primary flex items-center justify-center shrink-0 disabled:opacity-25 disabled:pointer-events-none active:scale-90 transition-transform shadow-xs"
         >
           <Plus size={15} strokeWidth={2.5} />
         </button>
@@ -283,7 +290,7 @@ export default function Tasks() {
                   if (playChime) playChime('pop');
                   setStatusFilter(tab.id);
                 }}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs transition-all duration-200 shrink-0 select-none active:scale-95 ${
+                className={`flex items-center gap-1.5 px-3 py-1.5 min-h-[34px] rounded-xl text-xs transition-all duration-200 shrink-0 select-none active:scale-95 ${
                   active ? 'font-bold' : 'font-medium opacity-80 hover:opacity-100'
                 }`}
                 style={{
@@ -296,7 +303,7 @@ export default function Tasks() {
                 <span
                   className="text-[9.5px] font-mono px-1.5 py-0.2 rounded-md"
                   style={{
-                    background: active ? 'var(--bg-surface)' : 'rgba(255,255,255,0.05)',
+                    background: active ? 'var(--bg-surface)' : 'var(--bg-card-solid)',
                     color: active ? 'var(--accent-color)' : 'var(--text-muted)',
                   }}
                 >
@@ -362,7 +369,7 @@ export default function Tasks() {
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Search tasks..."
-          className="w-full rounded-2xl py-1.5 pl-8 pr-7 text-xs outline-none border transition-all glass-card placeholder:text-[var(--text-muted)]"
+          className="w-full rounded-2xl py-2 pl-8 pr-9 text-base sm:text-xs outline-none border transition-all glass-card placeholder:text-[var(--text-muted)]"
           style={{
             color: 'var(--text-primary)',
             borderColor: 'var(--border-card)',
@@ -372,10 +379,11 @@ export default function Tasks() {
           <button
             type="button"
             onClick={() => setQuery('')}
-            className="absolute right-2 top-1/2 -translate-y-1/2 p-0.5 rounded-lg hover:bg-white/10"
+            aria-label="Clear search"
+            className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 rounded-lg hover:bg-[var(--bg-surface)] cursor-pointer"
             style={{ color: 'var(--text-muted)' }}
           >
-            <X size={11} />
+            <X size={12} />
           </button>
         )}
       </div>
@@ -396,7 +404,11 @@ export default function Tasks() {
           <EmptyState
             icon={CheckSquare}
             title="No matching tasks"
-            description={`No tasks match "${query}".`}
+            description={
+              query.trim()
+                ? `No tasks match "${query}".`
+                : `No ${statusFilter.toLowerCase()} tasks right now.`
+            }
             actionLabel="Reset filters"
             onAction={resetAllFilters}
           />
@@ -404,7 +416,7 @@ export default function Tasks() {
       ) : view === 'kanban' ? (
         <>
           {/* Mobile Devices: Always clean List View */}
-          <div data-odee-target="tasks-list" className={`md:hidden space-y-2${isNotebook ? ' nb-margin nb-ruled' : ''}`}>
+          <div data-odee-target="tasks-list" className={`md:hidden space-y-2${isNotebook ? ' nb-margin' : ''}`}>
             {filtered.map((task) => (
               <TaskCard
                 key={task.id}
@@ -420,7 +432,7 @@ export default function Tasks() {
           {/* Big Screen Devices Only: Interactive 3-Column Kanban Board */}
           <div data-odee-target="tasks-list" className="hidden md:grid gap-4 md:grid-cols-3">
             {columns.map((col) => {
-              const colTasks = tasks.filter((t) => t.status === col);
+              const colTasks = filtered.filter((t) => t.status === col);
               return (
                 <div
                   key={col}
@@ -487,7 +499,7 @@ export default function Tasks() {
         </>
       ) : (
         /* Standard Clean List View */
-        <div data-odee-target="tasks-list" className={`space-y-2${isNotebook ? ' nb-margin nb-ruled' : ''}`}>
+        <div data-odee-target="tasks-list" className={`space-y-2${isNotebook ? ' nb-margin' : ''}`}>
           {filtered.map((task) => (
             <TaskCard
               key={task.id}
@@ -515,11 +527,11 @@ export default function Tasks() {
             </label>
             <input
               required
-              autoFocus
+              autoFocus={typeof window !== 'undefined' && window.innerWidth >= 640}
               value={form.title}
               onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))}
               placeholder="What needs to be done…"
-              className="w-full rounded-2xl px-3.5 py-2 text-xs sm:text-sm outline-none border transition-all"
+              className="w-full rounded-2xl px-3.5 py-2 text-base sm:text-sm outline-none border transition-all"
               style={{
                 background: 'var(--bg-surface)',
                 borderColor: 'var(--border-card)',
@@ -535,9 +547,9 @@ export default function Tasks() {
             </label>
             <div className="grid grid-cols-3 gap-1.5">
               {[
-                { id: 'High', color: '#f43f5e', bg: 'rgba(244,63,94,0.14)' },
-                { id: 'Medium', color: '#f59e0b', bg: 'rgba(245,158,11,0.14)' },
-                { id: 'Low', color: '#10b981', bg: 'rgba(16,185,129,0.14)' },
+                { id: 'High', color: '#f43f5e', bg: 'rgba(244,63,94,0.14)', textClass: 'text-rose-600 dark:text-rose-400' },
+                { id: 'Medium', color: '#f59e0b', bg: 'rgba(245,158,11,0.14)', textClass: 'text-amber-600 dark:text-amber-400' },
+                { id: 'Low', color: '#10b981', bg: 'rgba(16,185,129,0.14)', textClass: 'text-emerald-600 dark:text-emerald-400' },
               ].map((p) => {
                 const active = form.priority === p.id;
                 return (
@@ -545,11 +557,13 @@ export default function Tasks() {
                     key={p.id}
                     type="button"
                     onClick={() => setForm((f) => ({ ...f, priority: p.id }))}
-                    className="flex items-center justify-center gap-1.5 rounded-xl py-1.5 px-2 text-xs font-semibold border transition-all active:scale-95 cursor-pointer"
+                    className={`flex items-center justify-center gap-1.5 rounded-xl py-2 px-2 text-xs font-semibold border transition-all active:scale-95 cursor-pointer ${
+                      active ? p.textClass : ''
+                    }`}
                     style={{
                       background: active ? p.bg : 'var(--bg-surface)',
                       borderColor: active ? p.color : 'var(--border-subtle)',
-                      color: active ? p.color : 'var(--text-muted)',
+                      color: active ? undefined : 'var(--text-muted)',
                     }}
                   >
                     <span className="h-1.5 w-1.5 rounded-full" style={{ background: p.color }} />
@@ -561,7 +575,7 @@ export default function Tasks() {
           </div>
 
           {/* Due Date & Status */}
-          <div className="grid grid-cols-2 gap-2.5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             <div>
               <label className="block text-[10px] font-bold uppercase tracking-wider mb-1" style={{ color: 'var(--text-muted)' }}>
                 Due date
@@ -591,18 +605,18 @@ export default function Tasks() {
             <label className="block text-[10px] font-bold uppercase tracking-wider mb-1" style={{ color: 'var(--text-muted)' }}>
               Category
             </label>
-            <input
-              value={form.category}
-              onChange={(e) => setForm((f) => ({ ...f, category: e.target.value }))}
-              placeholder="e.g. Work, Personal, Study"
-              className="w-full rounded-2xl px-3.5 py-2 text-xs outline-none border transition-all"
-              style={{
-                background: 'var(--bg-surface)',
-                borderColor: 'var(--border-card)',
-                color: 'var(--text-primary)',
-              }}
-            />
-          </div>
+              <input
+                value={form.category}
+                onChange={(e) => setForm((f) => ({ ...f, category: e.target.value }))}
+                placeholder="e.g. Work, Personal, Study"
+                className="w-full rounded-2xl px-3.5 py-2 text-base sm:text-xs outline-none border transition-all"
+                style={{
+                  background: 'var(--bg-surface)',
+                  borderColor: 'var(--border-card)',
+                  color: 'var(--text-primary)',
+                }}
+              />
+            </div>
 
           {/* Description */}
           <div>
@@ -614,7 +628,7 @@ export default function Tasks() {
               onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
               rows={2}
               placeholder="Extra context, links, or sub-items…"
-              className="w-full rounded-2xl px-3.5 py-2 text-xs outline-none border transition-all resize-none leading-relaxed"
+              className="w-full rounded-2xl px-3.5 py-2 text-base sm:text-xs outline-none border transition-all resize-none leading-relaxed"
               style={{
                 background: 'var(--bg-surface)',
                 borderColor: 'var(--border-card)',
@@ -631,13 +645,13 @@ export default function Tasks() {
             <button
               type="button"
               onClick={() => setModalOpen(false)}
-              className="btn-glass rounded-xl px-4 py-1.5 text-xs font-semibold cursor-pointer"
+              className="btn-glass rounded-xl px-4 py-2 min-h-[36px] text-xs font-semibold cursor-pointer"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="btn-glass-primary rounded-xl px-5 py-1.5 text-xs font-bold shadow-md cursor-pointer"
+              className="btn-glass-primary rounded-xl px-5 py-2 min-h-[36px] text-xs font-bold shadow-md cursor-pointer"
             >
               {editing ? 'Save changes' : 'Add task'}
             </button>

@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { useTheme, THEMES, isLightThemeMode } from '../context/ThemeContext';
 import { useSettings } from '../context/SettingsContext';
+import Toggle from '../components/Toggle';
 
 export default function Appearance() {
   const { theme, setTheme } = useTheme();
@@ -181,7 +182,7 @@ export default function Appearance() {
                         {t.name}
                       </p>
                       {isLocked && (
-                        <span className="shrink-0 px-1.5 py-0.5 rounded-md text-[8px] sm:text-[9px] font-extrabold bg-amber-500/15 text-amber-400 border border-amber-500/25 tracking-wide uppercase">
+                        <span className="shrink-0 px-1.5 py-0.5 rounded-md text-[8px] sm:text-[9px] font-extrabold bg-amber-500/15 text-amber-700 dark:text-amber-400 border border-amber-500/25 tracking-wide uppercase">
                           Soon
                         </span>
                       )}
@@ -194,13 +195,14 @@ export default function Appearance() {
                   <div
                     className={`w-4 h-4 sm:w-5 sm:h-5 rounded-full flex items-center justify-center shrink-0 border transition-all ${
                       isLocked
-                        ? 'border-amber-500/30 bg-amber-500/10 text-amber-400'
+                        ? 'border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-400'
                         : active
-                        ? 'border-transparent text-white'
+                        ? 'border-transparent'
                         : 'border-[var(--border-subtle)] opacity-30'
                     }`}
                     style={{
                       background: isLocked ? 'rgba(245, 158, 11, 0.12)' : active ? 'var(--accent-gradient)' : 'transparent',
+                      color: !isLocked && active ? 'var(--accent-on-primary, #ffffff)' : undefined,
                     }}
                   >
                     {isLocked ? (
@@ -248,8 +250,16 @@ export default function Appearance() {
         <div className="space-y-3">
           {/* Ambient Background Waves */}
           <div
+            role="button"
+            tabIndex={0}
             onClick={() => handleToggleSetting('ghostFibers')}
-            className="flex items-center justify-between gap-3 p-3.5 sm:p-4 rounded-xl sm:rounded-2xl border transition-all cursor-pointer hover:border-[var(--accent-color)] active:scale-[0.99]"
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                handleToggleSetting('ghostFibers');
+              }
+            }}
+            className="flex items-center justify-between gap-3 p-3.5 sm:p-4 rounded-xl sm:rounded-2xl border transition-all cursor-pointer hover:border-[var(--accent-color)] active:scale-[0.99] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-color)]"
             style={{
               background: 'var(--bg-surface)',
               borderColor: 'var(--border-subtle)',
@@ -285,8 +295,16 @@ export default function Appearance() {
 
           {/* Sound & Audio Feedback */}
           <div
+            role="button"
+            tabIndex={0}
             onClick={() => handleToggleSetting('soundEffects')}
-            className="flex items-center justify-between gap-3 p-3.5 sm:p-4 rounded-xl sm:rounded-2xl border transition-all cursor-pointer hover:border-[var(--accent-color)] active:scale-[0.99]"
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                handleToggleSetting('soundEffects');
+              }
+            }}
+            className="flex items-center justify-between gap-3 p-3.5 sm:p-4 rounded-xl sm:rounded-2xl border transition-all cursor-pointer hover:border-[var(--accent-color)] active:scale-[0.99] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-color)]"
             style={{
               background: 'var(--bg-surface)',
               borderColor: 'var(--border-subtle)',
@@ -340,8 +358,16 @@ export default function Appearance() {
 
           {/* Tactile Spring Physics */}
           <div
+            role="button"
+            tabIndex={0}
             onClick={() => handleToggleSetting('bouncyAnimations')}
-            className="flex items-center justify-between gap-3 p-3.5 sm:p-4 rounded-xl sm:rounded-2xl border transition-all cursor-pointer hover:border-[var(--accent-color)] active:scale-[0.99]"
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                handleToggleSetting('bouncyAnimations');
+              }
+            }}
+            className="flex items-center justify-between gap-3 p-3.5 sm:p-4 rounded-xl sm:rounded-2xl border transition-all cursor-pointer hover:border-[var(--accent-color)] active:scale-[0.99] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-color)]"
             style={{
               background: 'var(--bg-surface)',
               borderColor: 'var(--border-subtle)',
@@ -377,8 +403,16 @@ export default function Appearance() {
 
           {/* Due Task Badges */}
           <div
+            role="button"
+            tabIndex={0}
             onClick={() => handleToggleSetting('dueTaskBadges')}
-            className="flex items-center justify-between gap-3 p-3.5 sm:p-4 rounded-xl sm:rounded-2xl border transition-all cursor-pointer hover:border-[var(--accent-color)] active:scale-[0.99]"
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                handleToggleSetting('dueTaskBadges');
+              }
+            }}
+            className="flex items-center justify-between gap-3 p-3.5 sm:p-4 rounded-xl sm:rounded-2xl border transition-all cursor-pointer hover:border-[var(--accent-color)] active:scale-[0.99] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-color)]"
             style={{
               background: 'var(--bg-surface)',
               borderColor: 'var(--border-subtle)',
@@ -415,8 +449,16 @@ export default function Appearance() {
           {/* Hourly Quote Top Bar */}
           <div
             data-odee-target="settings-quotes-toggle"
+            role="button"
+            tabIndex={0}
             onClick={() => handleToggleSetting('topBarQuotes')}
-            className="flex items-center justify-between gap-3 p-3.5 sm:p-4 rounded-xl sm:rounded-2xl border transition-all cursor-pointer hover:border-[var(--accent-color)] active:scale-[0.99]"
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                handleToggleSetting('topBarQuotes');
+              }
+            }}
+            className="flex items-center justify-between gap-3 p-3.5 sm:p-4 rounded-xl sm:rounded-2xl border transition-all cursor-pointer hover:border-[var(--accent-color)] active:scale-[0.99] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-color)]"
             style={{
               background: 'var(--bg-surface)',
               borderColor: 'var(--border-subtle)',
@@ -453,8 +495,16 @@ export default function Appearance() {
           {/* Odee Tutorial Buddy */}
           <div
             data-odee-target="settings-odee-toggle"
+            role="button"
+            tabIndex={0}
             onClick={() => handleToggleSetting('showOdee')}
-            className="flex items-center justify-between gap-3 p-3.5 sm:p-4 rounded-xl sm:rounded-2xl border transition-all cursor-pointer hover:border-[var(--accent-color)] active:scale-[0.99]"
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                handleToggleSetting('showOdee');
+              }
+            }}
+            className="flex items-center justify-between gap-3 p-3.5 sm:p-4 rounded-xl sm:rounded-2xl border transition-all cursor-pointer hover:border-[var(--accent-color)] active:scale-[0.99] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-color)]"
             style={{
               background: 'var(--bg-surface)',
               borderColor: 'var(--border-subtle)',
@@ -490,32 +540,5 @@ export default function Appearance() {
         </div>
       </div>
     </div>
-  );
-}
-
-function Toggle({ on, onToggle, label }) {
-  return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={on}
-      aria-label={label}
-      onClick={(e) => {
-        e.stopPropagation();
-        onToggle();
-      }}
-      className={`relative inline-flex h-5 w-9 sm:h-6 sm:w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
-        on ? 'bg-indigo-600' : 'bg-stone-300 dark:bg-stone-700'
-      }`}
-      style={{
-        background: on ? 'var(--accent-gradient)' : undefined,
-      }}
-    >
-      <span
-        className={`pointer-events-none inline-block h-4 w-4 sm:h-5 sm:w-5 transform rounded-full bg-white shadow-md ring-0 transition duration-200 ease-in-out ${
-          on ? 'translate-x-4 sm:translate-x-5' : 'translate-x-0'
-        }`}
-      />
-    </button>
   );
 }

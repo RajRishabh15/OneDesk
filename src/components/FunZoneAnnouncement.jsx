@@ -1,6 +1,6 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { Gamepad2, X, ArrowRight } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { useSettings } from "../context/SettingsContext";
 
 const SESSION_KEY = "onedesk_funzone_announced";
@@ -10,42 +10,59 @@ export default function FunZoneAnnouncement() {
   const [leaving, setLeaving] = useState(false);
   const { playChime } = useSettings();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const hideTimerRef = useRef(null);
+  const navTimerRef = useRef(null);
+
+  const isOnTargetRoute = pathname.startsWith("/fun-zone");
+
+  const dismiss = useCallback(() => {
+    setLeaving(true);
+    clearTimeout(hideTimerRef.current);
+    hideTimerRef.current = setTimeout(() => setVisible(false), 300);
+  }, []);
 
   // Show once per session
   useEffect(() => {
-    if (sessionStorage.getItem(SESSION_KEY)) return;
+    if (isOnTargetRoute || sessionStorage.getItem(SESSION_KEY)) return;
     const t = setTimeout(() => {
       setVisible(true);
       sessionStorage.setItem(SESSION_KEY, "1");
     }, 1800);
     return () => clearTimeout(t);
-  }, []);
+  }, [isOnTargetRoute]);
 
   // Auto-dismiss after 8s
   useEffect(() => {
     if (!visible) return;
     const t = setTimeout(() => dismiss(), 8000);
     return () => clearTimeout(t);
-  }, [visible]);
+  }, [visible, dismiss]);
 
-  function dismiss() {
-    setLeaving(true);
-    setTimeout(() => setVisible(false), 300);
-  }
+  useEffect(() => {
+    return () => {
+      clearTimeout(hideTimerRef.current);
+      clearTimeout(navTimerRef.current);
+    };
+  }, []);
 
   function goToBubblePop() {
+    if (leaving) return;
     dismiss();
     if (playChime) playChime("pop");
-    setTimeout(() => navigate("/fun-zone/bubble-pop"), 200);
+    clearTimeout(navTimerRef.current);
+    navTimerRef.current = setTimeout(() => navigate("/fun-zone/bubble-pop"), 200);
   }
 
   function goToFunZone() {
+    if (leaving) return;
     dismiss();
     if (playChime) playChime("pop");
-    setTimeout(() => navigate("/fun-zone"), 200);
+    clearTimeout(navTimerRef.current);
+    navTimerRef.current = setTimeout(() => navigate("/fun-zone"), 200);
   }
 
-  if (!visible) return null;
+  if (!visible || isOnTargetRoute) return null;
 
   return (
     <>
@@ -58,7 +75,7 @@ export default function FunZoneAnnouncement() {
           background: "var(--bg-card-solid)",
           border: "1px solid var(--border-card)",
           borderRadius: "16px",
-          boxShadow: "0 14px 40px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.08)",
+          boxShadow: "0 14px 36px rgba(0,0,0,0.22), inset 0 1px 0 rgba(255,255,255,0.08)",
           backdropFilter: "blur(24px)",
           WebkitBackdropFilter: "blur(24px)",
           transition: "opacity 0.28s cubic-bezier(0.16, 1, 0.3, 1), transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)",
@@ -68,14 +85,15 @@ export default function FunZoneAnnouncement() {
       >
         {/* Close Button */}
         <button
+          type="button"
           onClick={dismiss}
           aria-label="Dismiss"
           style={{
             position: "absolute",
-            top: 9,
-            right: 9,
-            width: 20,
-            height: 20,
+            top: 8,
+            right: 8,
+            width: 30,
+            height: 30,
             borderRadius: "50%",
             border: "1px solid var(--border-subtle)",
             background: "var(--bg-surface)",
@@ -86,11 +104,11 @@ export default function FunZoneAnnouncement() {
             color: "var(--text-muted)",
           }}
         >
-          <X size={10} />
+          <X size={12} />
         </button>
 
         {/* Header Row */}
-        <div style={{ display: "flex", alignItems: "center", gap: 9, marginBottom: 6, paddingRight: 16 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 9, marginBottom: 6, paddingRight: 34 }}>
           <div
             style={{
               width: 28,
@@ -111,15 +129,15 @@ export default function FunZoneAnnouncement() {
               Zen Bubble Pop
             </p>
             <span
+              className="text-emerald-700 dark:text-emerald-400 shrink-0"
               style={{
                 fontSize: 9,
                 fontWeight: 800,
                 letterSpacing: "0.05em",
                 textTransform: "uppercase",
-                padding: "1px 5px",
+                padding: "1px 6px",
                 borderRadius: 999,
-                background: "rgba(16, 185, 129, 0.16)",
-                color: "#34d399",
+                background: "rgba(16, 185, 129, 0.14)",
                 border: "1px solid rgba(16, 185, 129, 0.35)",
               }}
             >
@@ -134,17 +152,19 @@ export default function FunZoneAnnouncement() {
         </p>
 
         {/* Action Buttons */}
-        <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
           <button
+            type="button"
             onClick={goToBubblePop}
             className="fz-toast-btn-primary"
             style={{
               display: "inline-flex",
               alignItems: "center",
               gap: 5,
+              minHeight: 32,
               fontSize: 11,
               fontWeight: 700,
-              color: "#ffffff",
+              color: "var(--accent-on-primary, #ffffff)",
               background: "var(--accent-gradient)",
               border: "1px solid transparent",
               borderRadius: 999,
@@ -158,12 +178,14 @@ export default function FunZoneAnnouncement() {
           </button>
 
           <button
+            type="button"
             onClick={goToFunZone}
             className="fz-toast-btn"
             style={{
               display: "inline-flex",
               alignItems: "center",
               gap: 4,
+              minHeight: 32,
               fontSize: 11,
               fontWeight: 600,
               color: "var(--text-muted)",

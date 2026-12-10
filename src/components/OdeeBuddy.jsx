@@ -685,10 +685,13 @@ function getPosStorageKey(w) {
   return w < 768 ? 'onedesk_odee_pos_mobile' : 'onedesk_odee_pos_desktop';
 }
 
-function getDefaultPos(w, h) {
+function getDefaultPos(w, h, isAuth = false) {
   const vw = typeof w === 'number' ? w : typeof window !== 'undefined' ? window.innerWidth : 1200;
   const vh = typeof h === 'number' ? h : typeof window !== 'undefined' ? window.innerHeight : 800;
   const isMobile = vw < 768;
+  if (isAuth && isMobile) {
+    return { x: Math.max(12, vw - 70), y: 66 };
+  }
   return isMobile
     ? { x: Math.max(12, vw - 76), y: Math.max(76, vh - 152) }
     : { x: 20, y: Math.max(80, vh - 92) };
@@ -708,7 +711,7 @@ function clampPos(x, y, w, h) {
   };
 }
 
-function loadSavedPos(w, h) {
+function loadSavedPos(w, h, isAuth = false) {
   try {
     const key = getPosStorageKey(w);
     const saved = localStorage.getItem(key) || localStorage.getItem(ODEE_POS_KEY);
@@ -719,7 +722,7 @@ function loadSavedPos(w, h) {
       }
     }
   } catch {}
-  return getDefaultPos(w, h);
+  return getDefaultPos(w, h, isAuth);
 }
 
 export default function OdeeBuddy() {
@@ -780,7 +783,7 @@ export default function OdeeBuddy() {
     h: typeof window !== 'undefined' ? window.innerHeight : 800,
   }));
 
-  const [pos, setPos] = useState(() => loadSavedPos(viewport.w, viewport.h));
+  const [pos, setPos] = useState(() => loadSavedPos(viewport.w, viewport.h, !isAuthenticated));
   const wasMobileRef = useRef(viewport.w < 768);
 
   const [isDragging, setIsDragging] = useState(false);
@@ -788,7 +791,10 @@ export default function OdeeBuddy() {
   const dragRef = useRef({ active: false, moved: false, startX: 0, startY: 0, originX: 0, originY: 0 });
   const justDraggedRef = useRef(false);
   const latestPosRef = useRef(pos);
-  latestPosRef.current = pos;
+
+  useEffect(() => {
+    latestPosRef.current = pos;
+  }, [pos]);
 
   const visible = settings?.showOdee !== false;
 
@@ -801,12 +807,12 @@ export default function OdeeBuddy() {
       setViewport({ w: vw, h: vh });
       if (nowMobile !== wasMobileRef.current) {
         wasMobileRef.current = nowMobile;
-        setPos(loadSavedPos(vw, vh));
+        setPos(loadSavedPos(vw, vh, !isAuthenticated));
       }
     }
     window.addEventListener('resize', onResize);
     return () => window.removeEventListener('resize', onResize);
-  }, []);
+  }, [isAuthenticated]);
 
   // Drag move & drop lifecycle (mouse + touch)
   useEffect(() => {
