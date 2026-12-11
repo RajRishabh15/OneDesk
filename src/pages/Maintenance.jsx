@@ -147,7 +147,7 @@ export default function Maintenance() {
             className="text-xs sm:text-sm leading-relaxed mb-6"
             style={{ color: 'var(--text-muted, rgba(245,243,255,0.6))' }}
           >
-            OneDesk is temporarily offline while we perform planned system upgrades and speed enhancements. All your workspaces, notes, and tasks remain fully safe and encrypted.
+            OneDesk is temporarily offline while we perform planned system upgrades and speed enhancements. All your workspaces, notes, and tasks remain fully safe and encrypted. We're sorry for the inconvenience caused.
           </p>
 
           {/* Live Component Status Grid */}
@@ -162,7 +162,7 @@ export default function Maintenance() {
               className="text-[10px] font-bold uppercase tracking-wider px-1 flex items-center justify-between"
               style={{ color: 'var(--text-muted)' }}
             >
-              <span>System Upgrade Status</span>
+              <span>System Maintenance Status</span>
               <span className="text-amber-400 flex items-center gap-1">
                 <Radio size={11} className="animate-pulse" /> Live
               </span>
@@ -175,7 +175,7 @@ export default function Maintenance() {
               </div>
               <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-amber-400">
                 <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse" />
-                Upgrading
+                Optimising
               </span>
             </div>
 
@@ -186,7 +186,7 @@ export default function Maintenance() {
               </div>
               <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-amber-400">
                 <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse" />
-                Optimizing
+                Upgrading
               </span>
             </div>
 
@@ -224,7 +224,7 @@ export default function Maintenance() {
           >
             <Clock size={13} className="text-amber-400 shrink-0" />
             <span>
-              Expected back: <strong className="text-white font-semibold">11:00 PM today</strong>
+              Expected back: <strong className="text-white font-semibold">11:00 PM Tomorrow.</strong>
             </span>
           </div>
         </div>
@@ -234,7 +234,7 @@ export default function Maintenance() {
           className="text-center text-[10px] mt-6 tracking-widest uppercase"
           style={{ color: 'var(--text-muted, rgba(245,243,255,0.4))', opacity: 0.6 }}
         >
-          OneDesk Cloud OS · Maintenance Protocol
+          OneDesk · Maintenance Protocol
         </p>
       </div>
 
@@ -287,7 +287,7 @@ export default function Maintenance() {
               style={{ color: 'var(--text-muted, rgba(245,243,255,0.7))' }}
             >
               Our developer is actively rolling out improvements and database optimizations. We're on schedule to be back online by{' '}
-              <strong className="text-white font-semibold">11:00 PM today</strong>.
+              <strong className="text-white font-semibold">11:00 PM Tomorrow</strong>.
             </p>
 
             {/* Confirmation Button */}
@@ -348,7 +348,7 @@ export function SystemInfoButton() {
       gain.connect(ctx.destination);
       osc.start();
       osc.stop(ctx.currentTime + 0.08);
-    } catch (e) {}
+    } catch (e) { }
   }
 
   function handleToggle() {
@@ -370,9 +370,8 @@ export function SystemInfoButton() {
         onClick={handleToggle}
         title="System Information & Version Details"
         aria-label="System information"
-        className={`flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 rounded-full border shadow-xl backdrop-blur-xl transition-all duration-200 cursor-pointer ${
-          isOpen ? 'scale-110 shadow-2xl' : 'hover:scale-105 active:scale-95'
-        }`}
+        className={`flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 rounded-full border shadow-xl backdrop-blur-xl transition-all duration-200 cursor-pointer ${isOpen ? 'scale-110 shadow-2xl' : 'hover:scale-105 active:scale-95'
+          }`}
         style={{
           background: 'var(--bg-card-solid, #0d0a1b)',
           borderColor: isOpen ? 'var(--accent-color, #818cf8)' : 'var(--border-card, rgba(255,255,255,0.12))',
@@ -421,7 +420,7 @@ export function SystemInfoButton() {
                   System Information
                 </h3>
                 <p className="text-[10px]" style={{ color: 'var(--text-muted, rgba(245,243,255,0.6))' }}>
-                  OneDesk Workspace OS
+                  OneDesk Workspace
                 </p>
               </div>
             </div>
@@ -456,7 +455,7 @@ export function SystemInfoButton() {
               <span
                 className="text-[11px] font-bold font-mono px-2 py-0.5 rounded-full border border-white/10 bg-white/5 text-white"
               >
-                v2.4.0
+                v3.12
               </span>
             </div>
 
@@ -513,7 +512,7 @@ export function SystemInfoButton() {
                 <span className="text-[11px] font-medium">Last Updated</span>
               </div>
               <span className="text-[11px] font-semibold text-white">
-                25 Sep 2026
+                03 Dec 2026
               </span>
             </div>
           </div>
