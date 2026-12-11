@@ -1,4 +1,4 @@
-# 📓 OneDesk — The Unified Life & Work Notebook
+# 📓 OneDesk — Personal Workspace & Productivity OS
 
 <div align="center">
 
@@ -9,104 +9,109 @@
 ![TailwindCSS](https://img.shields.io/badge/Tailwind_CSS-v4.3-38bdf8?style=for-the-badge&logo=tailwindcss)
 ![Firebase](https://img.shields.io/badge/Firebase-Auth_%26_Sync-ffca28?style=for-the-badge&logo=firebase)
 
-**One quiet, personal workspace for everything you think, plan & create.**
+**One calm, tactile workspace for everything you think, plan, and finish.**
 
-[Features](#-key-features) • [Design System](#-notebook-design-system) • [Tech Stack](#-technology-stack) • [Getting Started](#-getting-started) • [Keyboard Shortcuts](#-keyboard-shortcuts)
-
----
+[Features](#-key-features) • [Odee Buddy](#-odee-tutorial-buddy--smart-helper) • [Themes](#-themes--notebook-design-system) • [Tech Stack](#-technology-stack) • [Getting Started](#-getting-started) • [Project Structure](#-project-structure)
 
 </div>
 
+---
+
 ## 📖 Overview
 
-**OneDesk (v3.0)** is an all-in-one personal operating system designed to eliminate context switching between fragmented productivity apps. Built with an editorial stationery and notebook design language, OneDesk unifies daily task execution, fluid markdown notes, hourly timeline scheduling, ambient sensory dynamics, and cloud data portability into a single cohesive workspace.
+**OneDesk (v4.12)** unifies tasks, markdown notes, an hourly & monthly calendar, quick break-time arcade games, and an interactive floating companion into one cohesive web workspace built for both desktop and mobile devices. With Firebase Auth & Firestore cloud sync (plus local fallback), buttery spring animations, touch-swipe gestures, and customizable light, dark, pastel, and notebook stationery themes, everything stays organized without app-switching clutter.
 
 ---
 
 ## ✨ Key Features
 
-### 🌟 Editorial Landing Page & Stationery Canvas
-- **Stationery Hero**: Interactive dual-page notebook canvas previewing real-time tasks, legal pad notes, and daily agenda timelines.
-- **Interactive Demos**: Live interactive checklist with ink strike-throughs and auto-saving legal pad notes.
-- **Smooth Navigation**: Instant transitions into authentication and workspace views.
+### 🤖 Odee Tutorial Buddy & Smart Helper
+- **Living Expressive Companion**: A draggable floating orb with real-time cursor-tracking eyes, six moods (`Cheerful`, `Excited`, `Thinking`, `Curious`, `Playful`, `Chill`), and matching synthesized Web Audio chimes.
+- **Friendly Arrival Greetings**: Welcomes existing users back with smooth transitioning thought-cloud messages and greets new users by name on first sign-up.
+- **Ask & Help Commands**: Ask Odee naturally to switch themes, add tasks, schedule events, summarize your day, navigate pages, toggle quotes, or rename itself.
+- **Step-by-Step Interactive Tour**: Pointed color-matched arrows and thought clouds walk desktop and mobile users through every screen based on their actual viewport, paired with a replayable interactive intro reel (`OdeeWelcomeModal`).
+- **Dedicated Settings (`/settings/odee`)**: Rename your companion, pick bright pastel orb palettes, adjust resting expression, toggle the `Ask Odee` pill (auto-hides on mobile after first open), resize the orb (`75%–145%`), or reset its screen position.
 
-### ⚡ Focus Dashboard & Workspace Intelligence
-- **Time-Aware Typewriter Greeting**: Dynamic hero greeting adapting automatically throughout the day (`Good morning`, `Good afternoon`, `Good evening`).
-- **Glanceable Intelligence**: Instant telemetry on your immediate Focus Task, Next Calendar Event, and Today's Completion Progress.
-- **Real-Time Scratchpad**: Fast, frictionless scratchpad with automatic localStorage persistence and one-click *"Save as Note"* export.
-- **Quick-Add Actions**: Add tasks and schedule events with inline priority selectors and frosted glass dialogs.
+### 👆 Fluid Animations & Mobile Touch Gestures
+- **Springy Liquid Tab Highlights**: Shared `SlidingIndicator` uses underdamped spring physics with velocity-based stretch and rebound across navigation docks, view switches, and tab strips.
+- **Interactive Finger-Scrubbing**: Drag your finger or pointer straight across segmented tabs or the mobile bottom dock (`Home | Tasks | Planner | Notes`) to glide across options and switch on release.
+- **Full-Page Mobile Swiping**: Swipe horizontally across workspace screens on phones to move smoothly between **Home**, **Tasks**, **Planner**, and **Notes**, and swipe down on Odee's mobile bottom sheet to tuck it away.
+- **Unified Light Overlays**: Modals, pickers, sheets, and mobile dropdowns share a clean, low-intensity backdrop blur (`.overlay-backdrop`).
 
-### 📅 Schedule & Planner (Calendar)
-- **Hourly Timeline Planner**: 16-hour daily view (07:00–22:00) featuring a real-time glowing **`NOW`** time indicator line.
-- **Chronological Agenda Stream**: Time-sorted feed grouping events into *Today*, *Tomorrow*, *Later This Week*, and *Upcoming Horizon*.
-- **7-Day Week Horizon**: Clean weekly overview with single-click day event creation.
-- **Panoramic 42-Day Month Matrix**: Full monthly calendar matrix with compact mobile indicators and detailed desktop event chips.
-- **Unified Timeline**: Task deadlines automatically synchronize alongside calendar meetings and milestones.
+### ⚡ Focus Dashboard & Quick Actions
+- **Time-Aware Typewriter Greeting**: Dynamic greeting (`Good morning`, `Good afternoon`, `Good evening`) paired with your immediate **Focus Task**, **Next Event**, and daily completion progress.
+- **Real-Time Scratchpad**: Instant scratchpad with automatic persistence, quick *Save as Note*, and one-tap recent notes switching.
 
-### ✅ Tasks & Kanban Execution Board
-- **Dual View Modes**: Switch seamlessly between compact List View and interactive Drag-and-Drop Kanban Board (`Todo`, `In Progress`, `Completed`).
-- **Tactile Checkboxes**: Circular checkbox toggles with smooth animated ink strikethrough effects.
-- **Smart Filtering & Sorting**: Filter by status, priority (`High`, `Medium`, `Low`), category, or search query; sort by due date, priority weight, or title.
-- **Inline Quick Task Bar**: Capture tasks on the fly with responsive priority chips.
+### 📅 Calendar & Planner (`/calendar`)
+- **Four View Modes**: Switch effortlessly between **Day** (hourly timeline `07:00–22:00` with live `NOW` line), **Agenda**, **Week**, and **Month**.
+- **Mobile-First Layout**: Places the mini calendar right at the top on smaller screens with a collapsible single-row **Strip** mode and squircle navigation controls.
+- **Custom Date & Time Pickers**: Viewport-aware theme-native pickers (`CustomDatePicker`, `CustomTimePicker`) with quick presets, month/year jump, and interactive steppers.
+- **Synced Task Deadlines**: Tasks with due dates appear right alongside scheduled calendar events.
 
-### 📝 Notes & Ideas Vault
-- **Quick Note Expander**: Instant brainstorming box with category suggestion pills (`Personal`, `Work`, `Ideas`, `Study`, `Projects`, `Journal`).
-- **Rich Markdown Formatting**: In-editor formatting toolbar for **Bold**, *Italic*, Bullet Lists, and Checklists.
-- **Washi Tape Pinboard**: Pin high-priority notes with realistic colored washi tape strips.
-- **Direct Export**: One-click `.txt` file export and clipboard copy.
+### ✅ Tasks & Kanban Board (`/tasks`)
+- **List & Kanban Views**: Toggle between structured list rows and a drag-and-drop 3-column Kanban board (`Todo`, `In Progress`, `Completed`).
+- **Touch-Ready Controls**: Edit and delete buttons remain accessible on touchscreens with tactile animated checkboxes and squircle priority pills.
+- **Filters & Sorting**: Filter by status or search query, categorize items (`Work`, `Personal`, `Focus`, `Design`), and sort by priority, due date, or title.
 
-### 🎮 Fun Zone Hub & Arcade
-- **Teaser Portal**: Dedicated relaxation hub designed for quick mental breaks between deep work sessions.
-- **Planned Features**: Daily quests, brain workout mini-games, streak rewards, and challenge leaderboards.
+### 📝 Notes & Checklists (`/notes`)
+- **Quick Note Starters**: Launch ready-to-fill templates for **Checklist**, **Daily Log**, **Meeting**, or **Idea**.
+- **Interactive Card Checklists**: `- [ ]` lines turn into live checkboxes you can check off directly on note cards.
+- **Command Strip**: Search notes, filter pinned items (`Washi Tape`), sort notes, toggle grid/list layout, or export notes as `.txt` / copy to clipboard.
 
-### 🎨 Themes & Ambient Sensory Engine
-- **Handcrafted Themes**:
-  - 📜 **Notebook Light**: Warm parchment paper, 28px ruled horizontal lines, vertical graph grid, red left margin, wire-O rings, brass corners, and handwriting typography.
-  - 🌌 **Midnight**: Deep indigo fluid glassmorphism (default dark).
-  - ☀️ **Daylight**: Clean stone light mode.
-  - 🌲 **Aurora**: Emerald green forest aesthetic.
-  - 🌊 **Ocean**: Deep sea cyan.
-  - 🌹 **Rosé**: Warm blush & cream.
-  - 🔥 **Ember**: Warm amber & gold.
-  - 🔒 *Coming Soon*: Peacock, Lavender, Baby Pink, and Notebook Dark.
-- **GhostFibers Ambient Canvas**: Real-time WebGL ambient wave background with customizable speed, glow, and theme-reactive fiber lighting.
-- **Tactile Audio Chimes**: Gentle audio feedback for actions, successes, and warnings.
+### 🎮 Fun Zone Arcade (`/fun-zone`)
+- **Zen Bubble Pop (`/fun-zone/bubble-pop`)**: Pop soothing bubbles with a live precision stopwatch, fastest-time/best-score records, and stats reset.
+- **One-Stroke Path (`/fun-zone/one-stroke`)**: Single-line path puzzles on dedicated stages with an interactive how-to-play guide.
+- **Echo Grid (`/fun-zone/echo-grid`)**: Visual memory sequence rounds with progressive levels and personal best tracking.
+- **Upcoming Mini-Games**: Previews for *2048*, *Neon Snake*, *Typing Sprint*, and *Reaction Speed*.
 
-### 🔒 Security, Profile & Data Portability
-- **Self-Service Credentials**: Change password directly in settings and recover accounts via secure email password reset.
-- **Curated Avatar Gallery**: Select from curated Unsplash nature & automotive photography or upload custom photos with automatic in-browser canvas resizing.
-- **Desktop Push Notifications**: Native browser deadline alerts notifying you of tasks due today.
-- **JSON Backup Vault**: Full export and import of your notes, tasks, and calendar events.
+### 🔍 Global Search (`Ctrl+K`) & Top Navigation Bar
+- **Dynamic Command Palette (`searchEngine.js`)**: Fuzzy-ranked results across pages, tasks, notes, calendar events, themes, Odee settings, Fun Zone games, quick actions, and recent searches.
+- **Hourly Quotes & Split Pill Mode**: Top nav bar refreshes with an hourly quote; disabling quotes in Settings smoothly splits the top bar into two floating pills.
+
+### 🔒 Security, Profile & Data Portability (`/settings`)
+- **Authentication**: Email/password sign-in with genuine domain validation, Google OAuth sign-in, password reset, and in-app password updates.
+- **Profile & Alerts**: Curated or custom uploaded avatars (resized automatically in-browser), desktop due-task notifications, and notification center popover.
+- **Backup & Danger Zone**: Full JSON workspace export/import plus self-service permanent account & cloud data deletion.
 
 ---
 
-## 🎨 Notebook Design System
+## 🎨 Themes & Notebook Design System
 
-OneDesk includes an authentic notebook stationery design system loaded via CSS custom properties and utility classes:
+OneDesk ships **18 themes** powered by CSS custom properties and circular GPU **View Transitions** (`ThemeContext.jsx`):
+
+| Style | Available Themes |
+| :--- | :--- |
+| **Core** | `Midnight` (default dark), `Daylight` (light) |
+| **Bright Pastel Light** | `Sky Mint`, `Peach Bloom`, `Cotton Candy`, `Sunny Citrus`, `Matcha Frost`, `Pearl Rose`, `Aurora Ice` |
+| **Matching Dark** | `Sky Mint Dark`, `Peach Bloom Dark`, `Cotton Candy Dark`, `Sunny Citrus Dark`, `Matcha Frost Dark`, `Pearl Rose Dark`, `Aurora Ice Dark` |
+| **Notebook Stationery** | `Notebook Light` (warm ruled paper), `Notebook Dark` (amber-on-charcoal ruled paper) |
+
+<details>
+<summary>Notebook stationery CSS utilities (<code>src/index.css</code>)</summary>
 
 | Element | Class / Utility | Description |
 | :--- | :--- | :--- |
 | **Ruled Paper** | `.nb-page-bg`, `.nb-ruled` | Continuous 28px horizontal lines with vertical graph grid and dot matrix |
-| **Red Margin** | `.nb-margin` | Vertical left margin rule adapting from 56px (desktop) to 24px (mobile) |
-| **Wire Binder** | `.nb-wire-binder`, `.nb-wire-ring` | Spiral ring coils with metallic shine and drop shadows |
-| **Bookmark Ribbon** | `.nb-ribbon-bookmark` | Silk bookmark ribbon with angled tail drape |
-| **Brass Corners** | `.nb-brass-corner` | Metallic corner protectors on cards and modal dialogs |
-| **Washi Tape** | `.nb-washi`, `.nb-washi-rose`, `.nb-washi-green` | Textured tape strips pinning notes and task cards |
-| **Ink Stamps** | `.nb-stamp`, `.nb-stamp-done`, `.nb-stamp-high` | Monospace angled rubber ink stamps for status tags |
-| **Dog-Ear Fold** | `.nb-dog-ear` | Subtle page corner fold with interactive hover expansion |
-| **Handwriting Font** | `.nb-hand`, `font-handwriting` | Natural cursive typography powered by Google Fonts `Caveat` |
+| **Red Margin** | `.nb-margin` | Vertical left margin rule adapting cleanly from desktop to mobile |
+| **Wire Binder** | `.nb-wire-binder`, `.nb-wire-ring` | Spiral ring coils with metallic highlights |
+| **Bookmark & Clips** | `.nb-ribbon-bookmark`, `.nb-paperclip` | Top bookmark ribbon and paperclip accents |
+| **Brass Corners** | `.nb-brass-corner` | Corner protectors on notebook cards and modals |
+| **Washi Tape & Stamps** | `.nb-washi`, `.nb-stamp` | Decorative tape pins and monospace angled ink stamps |
+| **Handwriting Font** | `.nb-hand`, `font-handwriting` | Cursive typography via `Caveat` |
+
+</details>
 
 ---
 
 ## 🛠️ Technology Stack
 
-- **Core & Framework**: [React 19](https://react.dev/) + [Vite 8](https://vite.dev/)
-- **Styling & Design**: [Tailwind CSS v4](https://tailwindcss.com/) (`@tailwindcss/vite`) + Custom Glassmorphism & Notebook Design System
+- **Core**: [React 19](https://react.dev/) + [Vite 8](https://vite.dev/)
+- **Styling**: [Tailwind CSS v4](https://tailwindcss.com/) (`@tailwindcss/vite`) + Custom Theme & Notebook Tokens
 - **Routing**: [React Router v7](https://reactrouter.com/) (`react-router-dom`)
-- **Backend & Realtime Sync**: [Firebase 12](https://firebase.google.com/) (Authentication & Firestore Cloud Sync) + LocalStorage Fallback
-- **Ambient Graphics**: [OGL](https://github.com/oframe/ogl) (High-performance WebGL Canvas for GhostFibers)
-- **Data Visualization**: [Recharts](https://recharts.org/)
-- **Icons**: [Lucide React](https://lucide.dev/)
+- **Backend & Sync**: [Firebase 12](https://firebase.google.com/) (Authentication & Firestore) + LocalStorage Persistence
+- **Ambient WebGL**: [OGL](https://github.com/oframe/ogl) (`GhostFibers` background shader canvas)
+- **Charts & Icons**: [Recharts](https://recharts.org/) & [Lucide React](https://lucide.dev/)
+- **Linting**: [Oxlint](https://oxc.rs/)
 - **Typography**: Plus Jakarta Sans, Newsreader, JetBrains Mono, Caveat
 
 ---
@@ -114,90 +119,89 @@ OneDesk includes an authentic notebook stationery design system loaded via CSS c
 ## 🚀 Getting Started
 
 ### Prerequisites
-- **Node.js** (v18.0.0 or higher recommended)
-- **npm** or **pnpm** / **yarn**
+- **Node.js** `v18+` recommended
+- **npm**
 
-### Installation
+### Installation & Scripts
 
-1. **Clone the repository**:
-   ```bash
-   git clone https://github.com/RajRishabh15/OneDesk.git
-   cd OneDesk
-   ```
+```bash
+# 1. Clone the repository
+git clone https://github.com/RajRishabh15/OneDesk.git
+cd OneDesk
 
-2. **Install dependencies**:
-   ```bash
-   npm install
-   ```
+# 2. Install dependencies
+npm install
 
-3. **Start the local development server**:
-   ```bash
-   npm run dev
-   ```
-   Open [http://localhost:5173](http://localhost:5173) in your browser.
+# 3. Start local dev server (http://localhost:5173)
+npm run dev
 
-4. **Production Build**:
-   ```bash
-   npm run build
-   npm run preview
-   ```
+# 4. Lint & build for production
+npm run lint
+npm run build
+npm run preview
+```
 
 ---
 
 ## ⌨️ Keyboard Shortcuts
 
-OneDesk includes quick two-key navigation chords for fast workspace navigation:
-
-| Key Chord | Destination / Action |
+| Key Chord / Shortcut | Action |
 | :--- | :--- |
-| `g` then `d` | Jump to **Dashboard** (`/`) |
-| `g` then `t` | Jump to **Tasks Board** (`/tasks`) |
-| `g` then `n` | Jump to **Notes & Ideas** (`/notes`) |
-| `g` then `c` | Jump to **Schedule / Calendar** (`/calendar`) |
-| `g` then `s` | Jump to **Settings** (`/settings`) |
 | `Ctrl` + `K` or `⌘` + `K` | Open **Global Search** |
-| `Escape` | Close modals and dropdown drawers |
+| `g` then `d` | Jump to **Dashboard** (`/`) |
+| `g` then `t` | Jump to **Tasks** (`/tasks`) |
+| `g` then `n` | Jump to **Notes** (`/notes`) |
+| `g` then `c` | Jump to **Calendar** (`/calendar`) |
+| `g` then `s` | Jump to **Settings** (`/settings`) |
+| `Escape` | Close active modals, search, and dropdowns |
 
 ---
 
 ## 📁 Project Structure
 
-```
-r:/lifeos/
-├── public/                 # Static public assets
+```text
+lifeos/
+├── public/                     # Favicon & SVG icon sprites
 ├── src/
-│   ├── components/         # Reusable UI components & modals
-│   │   ├── AppLayout.jsx           # Main shell, background layers & shortcuts
-│   │   ├── TopNavPill.jsx          # Top navigation pill & mobile dock
-│   │   ├── Modal.jsx               # Notebook & glassmorphism dialog modal
-│   │   ├── TaskCard.jsx            # Task card with washi tape & checkboxes
-│   │   ├── NoteCard.jsx            # Pinned note card with markdown support
-│   │   ├── GhostFibers.jsx         # WebGL fluid ambient background canvas
-│   │   ├── NotebookAnnouncement.jsx# Notebook Light theme notification toast
-│   │   ├── FunZoneAnnouncement.jsx # FunZone teaser announcement toast
-│   │   └── CustomDatePicker.jsx    # Custom date/time picker primitives
-│   ├── pages/              # Application views
-│   │   ├── Landing.jsx             # Editorial stationery landing page
-│   │   ├── Dashboard.jsx           # Focus dashboard & typewriter greeting
-│   │   ├── Tasks.jsx               # Task checklist & drag-and-drop Kanban
-│   │   ├── Calendar.jsx            # Planner, Agenda, Week, and Month views
-│   │   ├── Notes.jsx               # Notes vault & markdown editor
-│   │   ├── FunZone.jsx             # Relaxation gaming hub preview
-│   │   ├── Appearance.jsx          # Theme gallery & sensory FX settings
-│   │   ├── Settings.jsx            # Account, security & backup management
-│   │   ├── Login.jsx               # Login & forgot password modal
-│   │   └── Signup.jsx              # Account registration
-│   ├── context/            # React state providers
-│   │   ├── AuthContext.jsx         # Firebase auth & session handling
-│   │   ├── ThemeContext.jsx        # Theme switching & custom CSS tokens
-│   │   ├── DataContext.jsx         # Realtime data sync (tasks, notes, events)
-│   │   └── SettingsContext.jsx     # Sensory FX, chimes & notifications
-│   ├── utils/              # Storage helpers & mock data seeds
-│   ├── index.css           # Core styling, animations & notebook tokens
-│   ├── App.jsx             # Route definitions
-│   └── main.jsx            # App root mounting
-├── package.json            # Dependencies and scripts
-└── vite.config.js          # Vite configuration
+│   ├── components/             # Shared UI & interactive overlays
+│   │   ├── AppLayout.jsx           # App shell, mobile page-swipe nav & shortcuts
+│   │   ├── TopNavPill.jsx          # Top bar, search palette, notifications & mobile dock
+│   │   ├── SlidingHighlight.jsx    # Spring + liquid squish tab/dock indicator & finger scrub
+│   │   ├── OdeeBuddy.jsx           # Living companion orb, greetings, mood sounds & mobile sheet
+│   │   ├── OdeePointerOverlay.jsx  # Animated SVG tour arrows & element spotlights
+│   │   ├── OdeeWelcomeModal.jsx    # Interactive Odee intro showcase
+│   │   ├── Modal.jsx               # Theme-adaptive modal container (.overlay-backdrop)
+│   │   ├── TaskCard.jsx            # Task row/Kanban card with touch actions
+│   │   ├── NoteCard.jsx            # Note card with inline clickable checklists
+│   │   ├── CustomDatePicker.jsx    # Responsive calendar picker
+│   │   ├── CustomTimePicker.jsx    # Responsive time picker
+│   │   ├── CustomSelect.jsx        # Theme-adaptive select menu
+│   │   ├── GhostFibers.jsx         # WebGL ambient fiber background
+│   │   ├── HowToPlayModal.jsx      # Arcade tutorial dialog
+│   │   └── *Announcement.jsx       # Fun Zone & Notebook intro toasts
+│   ├── pages/                  # Route views
+│   │   ├── Landing.jsx             # Interactive stationery showcase landing page
+│   │   ├── Login.jsx               # Sign-in, App Info popover & password reset modal
+│   │   ├── Signup.jsx              # Account registration
+│   │   ├── Dashboard.jsx           # Focus dashboard & quick scratchpad
+│   │   ├── Tasks.jsx               # List & drag-and-drop Kanban tasks
+│   │   ├── Notes.jsx               # Templates, checklists & Markdown notes vault
+│   │   ├── Calendar.jsx            # Day, Agenda, Week & Month planner
+│   │   ├── FunZone.jsx             # Arcade hub & personal best stats
+│   │   ├── BubblePopGame.jsx       # Zen Bubble Pop with stopwatch
+│   │   ├── OneStrokePathGame.jsx   # One-Stroke Path puzzle game
+│   │   ├── EchoGridGame.jsx        # Echo Grid pattern memory game
+│   │   ├── Settings.jsx            # Account, quotes toggle, App Info & What's New changelog
+│   │   ├── Appearance.jsx          # 18-theme gallery & sensory FX controls
+│   │   └── OdeeSettings.jsx        # Buddy rename, pastel palettes, mood, tag & size adjuster
+│   ├── context/                # Auth, Theme, Data & Settings React providers
+│   ├── utils/                  # odeeAgent, odeeThemes, searchEngine, storage & sampleData
+│   ├── lib/firebase.js         # Firebase initialization
+│   ├── index.css               # Core theme tokens, keyframes, overlays & notebook utilities
+│   ├── App.jsx                 # Route definitions
+│   └── main.jsx                # React root mount
+├── package.json
+└── vite.config.js
 ```
 
 ---
@@ -207,5 +211,5 @@ r:/lifeos/
 This project is licensed under the MIT License — see the repository for full details.
 
 <div align="center">
-  <sub>Crafted with passion for calm, focused productivity · OneDesk v3.10.26</sub>
+  <sub>Crafted by Rishabh Raj · OneDesk v4.12 · Build #OD-4.12-2</sub>
 </div>
