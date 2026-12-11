@@ -139,7 +139,7 @@ export default function Landing() {
       {/* ── Main Notebook Canvas ──────────────────────────────── */}
       <main className="relative z-20 w-full max-w-6xl mx-auto px-2.5 xs:px-4 sm:px-6 lg:px-8 py-4 xs:py-6 lg:py-6 flex-1 flex flex-col justify-center">
         {/* The Notebook Container */}
-        <div className="relative rounded-2xl sm:rounded-3xl border border-[#ded5c6] bg-[#fbf9f4] shadow-[0_8px_30px_rgba(60,50,40,0.08),0_1px_3px_rgba(60,50,40,0.05)] overflow-hidden">
+        <div className="relative rounded-3xl border border-[#ded5c6] bg-[#fbf9f4] shadow-[0_8px_30px_rgba(60,50,40,0.08),0_1px_3px_rgba(60,50,40,0.05)] overflow-hidden">
 
           {/* Mobile Top Spiral Coil Wire Loops (Steno / Reporter's Notepad style) */}
           <div className="lg:hidden flex items-center justify-between px-3 sm:px-6 py-2 border-b border-[#e5ddcf] bg-[#f2ecdf] overflow-hidden">

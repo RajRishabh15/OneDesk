@@ -82,7 +82,7 @@ export default function Signup() {
         <button
           type="submit"
           disabled={isLoading}
-          className="w-full flex items-center justify-center gap-2 rounded-xl sm:rounded-2xl py-2.5 min-h-[42px] text-sm font-bold transition-all shadow-md hover:brightness-110 active:scale-[0.98] disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer mt-1"
+          className="w-full flex items-center justify-center gap-2 rounded-xl py-2.5 min-h-[42px] text-sm font-bold transition-all shadow-md hover:brightness-110 active:scale-[0.98] disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer mt-1"
           style={{
             background: 'var(--accent-gradient)',
             color: 'var(--accent-on-primary, #ffffff)',

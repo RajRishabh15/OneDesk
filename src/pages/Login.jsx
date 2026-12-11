@@ -141,7 +141,7 @@ export default function Login() {
           <button
             type="submit"
             disabled={isLoading}
-            className="w-full flex items-center justify-center gap-2 rounded-xl sm:rounded-2xl py-2.5 min-h-[42px] text-sm font-bold transition-all shadow-md hover:brightness-110 active:scale-[0.98] disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer mt-1"
+            className="w-full flex items-center justify-center gap-2 rounded-xl py-2.5 min-h-[42px] text-sm font-bold transition-all shadow-md hover:brightness-110 active:scale-[0.98] disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer mt-1"
             style={{
               background: 'var(--accent-gradient)',
               color: 'var(--accent-on-primary, #ffffff)',
@@ -420,7 +420,7 @@ export function AuthShell({ children, activeTab = 'login' }) {
           {/* Gliding App Info Box — Symmetrically Centered on Mobile, Highlighted Accent Styling */}
           {infoOpen && (
             <div
-              className="fixed sm:absolute top-[calc(3.5rem+env(safe-area-inset-top))] sm:top-full sm:mt-2.5 inset-x-3.5 sm:inset-x-auto sm:left-0 max-w-[340px] sm:w-[320px] max-h-[calc(100dvh-84px)] overflow-y-auto mx-auto sm:mx-0 rounded-[22px] border-[1.5px] p-4 sm:p-5 backdrop-blur-2xl shadow-2xl select-none z-[1170] info-box-glide"
+              className="fixed sm:absolute top-[calc(3.5rem+env(safe-area-inset-top))] sm:top-full sm:mt-2.5 inset-x-3.5 sm:inset-x-auto sm:left-0 max-w-[340px] sm:w-[320px] max-h-[calc(100dvh-84px)] overflow-y-auto mx-auto sm:mx-0 rounded-3xl border-[1.5px] p-4 sm:p-5 backdrop-blur-2xl shadow-2xl select-none z-[1170] info-box-glide"
               style={{
                 background: 'var(--bg-card-solid)',
                 borderColor: 'color-mix(in srgb, var(--accent-color) 45%, var(--border-card))',
@@ -780,7 +780,7 @@ export function AuthShell({ children, activeTab = 'login' }) {
       <div data-odee-target="auth-form" className="relative z-10 w-full max-w-[380px] sm:max-w-[390px] my-auto">
         {/* Auth Glass Card */}
         <div
-          className="rounded-[22px] sm:rounded-[28px] border p-4 sm:p-5 backdrop-blur-2xl shadow-2xl relative overflow-hidden transition-all duration-300 w-full"
+          className="rounded-3xl border p-4 sm:p-5 backdrop-blur-2xl shadow-2xl relative overflow-hidden transition-all duration-300 w-full"
           style={{
             background: 'var(--bg-card-solid)',
             borderColor: 'var(--border-card)',
@@ -920,7 +920,7 @@ export function Field({ icon: Icon, type = 'text', placeholder, value, onChange,
           required={required}
           value={value}
           onChange={(e) => onChange(e.target.value)}
-          className={`w-full rounded-xl sm:rounded-2xl border py-2 sm:py-2.5 text-base sm:text-sm font-medium outline-none transition-all ${Icon ? 'pl-9' : 'pl-3.5'
+          className={`w-full rounded-xl border py-2 sm:py-2.5 text-base sm:text-sm font-medium outline-none transition-all ${Icon ? 'pl-9' : 'pl-3.5'
             } ${isPassword ? 'pr-10' : 'pr-3.5'}`}
           style={{
             background: 'var(--bg-surface)',
@@ -1011,7 +1011,7 @@ export function GoogleAuthButton({ mode = 'login' }) {
       <div className="flex items-center gap-2.5 my-3 sm:my-3.5">
         <div className="flex-1 border-t border-[var(--border-subtle)]" />
         <span
-          className="px-2.5 py-0.5 text-[9px] sm:text-[10px] font-bold uppercase tracking-wider rounded-md border shadow-sm select-none shrink-0"
+          className="px-2.5 py-0.5 text-[9px] sm:text-[10px] font-bold uppercase tracking-wider rounded-lg border shadow-sm select-none shrink-0"
           style={{
             background: 'var(--bg-surface)',
             borderColor: 'var(--border-card)',
@@ -1028,7 +1028,7 @@ export function GoogleAuthButton({ mode = 'login' }) {
         type="button"
         onClick={handleGoogleClick}
         disabled={googleLoading}
-        className="w-full flex items-center justify-center gap-2.5 px-4 py-2.5 sm:py-3 rounded-xl sm:rounded-2xl border select-none cursor-pointer transition-all duration-200 hover:scale-[1.01] hover:border-[var(--accent-color)] active:scale-[0.98] disabled:opacity-60 disabled:cursor-not-allowed group shadow-xs"
+        className="w-full flex items-center justify-center gap-2.5 px-4 py-2.5 sm:py-3 rounded-xl border select-none cursor-pointer transition-all duration-200 hover:scale-[1.01] hover:border-[var(--accent-color)] active:scale-[0.98] disabled:opacity-60 disabled:cursor-not-allowed group shadow-xs"
         style={{
           background: 'var(--bg-surface)',
           borderColor: 'var(--border-subtle)',
@@ -1086,7 +1086,7 @@ export function ForgotPasswordModal({
       {/* Modal Dialog Card */}
       <div
         ref={modalRef}
-        className="relative w-full max-w-[390px] max-h-[90dvh] overflow-y-auto rounded-[24px] border p-5 sm:p-6 backdrop-blur-2xl shadow-2xl animate-sheet-bounce z-10 select-none"
+        className="relative w-full max-w-[390px] max-h-[90dvh] overflow-y-auto rounded-3xl border p-5 sm:p-6 backdrop-blur-2xl shadow-2xl animate-sheet-bounce z-10 select-none"
         style={{
           background: 'var(--bg-card-solid)',
           borderColor: 'var(--border-card)',
@@ -1174,7 +1174,7 @@ export function ForgotPasswordModal({
             <button
               type="button"
               onClick={onClose}
-              className="w-full py-2.5 min-h-[40px] rounded-xl sm:rounded-2xl text-xs font-bold transition-all shadow-md active:scale-95 cursor-pointer mt-2"
+              className="w-full py-2.5 min-h-[40px] rounded-xl text-xs font-bold transition-all shadow-md active:scale-95 cursor-pointer mt-2"
               style={{
                 background: 'var(--accent-gradient)',
                 color: 'var(--accent-on-primary, #ffffff)',
@@ -1219,7 +1219,7 @@ export function ForgotPasswordModal({
                 type="button"
                 onClick={onClose}
                 disabled={isLoading}
-                className="flex-1 py-2.5 min-h-[40px] rounded-xl sm:rounded-2xl border text-xs font-bold transition-all hover:brightness-95 active:scale-95 cursor-pointer"
+                className="flex-1 py-2.5 min-h-[40px] rounded-xl border text-xs font-bold transition-all hover:brightness-95 active:scale-95 cursor-pointer"
                 style={{
                   borderColor: 'var(--border-card)',
                   color: 'var(--text-muted)',
@@ -1231,7 +1231,7 @@ export function ForgotPasswordModal({
               <button
                 type="submit"
                 disabled={isLoading || !email.trim()}
-                className="flex-1 flex items-center justify-center gap-1.5 py-2.5 min-h-[40px] rounded-xl sm:rounded-2xl text-xs font-bold transition-all shadow-md active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                className="flex-1 flex items-center justify-center gap-1.5 py-2.5 min-h-[40px] rounded-xl text-xs font-bold transition-all shadow-md active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                 style={{
                   background: 'var(--accent-gradient)',
                   color: 'var(--accent-on-primary, #ffffff)',

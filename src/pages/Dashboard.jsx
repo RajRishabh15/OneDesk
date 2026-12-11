@@ -330,7 +330,7 @@ export default function Dashboard() {
       {/* ══════════════════════════════════════════════════════════════
           2. QUICK UPDATES BAR (GLANCEABLE WORKSPACE INTELLIGENCE)
       ══════════════════════════════════════════════════════════════ */}
-      <div data-odee-target="dash-brief" className={`rounded-[28px] glass-panel-fluid p-4 sm:p-6${isNotebook ? ' nb-stitch' : ''}`}>
+      <div data-odee-target="dash-brief" className={`rounded-3xl glass-panel-fluid p-4 sm:p-6${isNotebook ? ' nb-stitch' : ''}`}>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 divide-y sm:divide-y-0 sm:divide-x divide-[var(--border-subtle)]">
           
           {/* Quick Update 1: Immediate Priority Task */}
@@ -426,7 +426,7 @@ export default function Dashboard() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-8 items-start">
         
         {/* Left Column (7 cols): Clean Focus Checklist */}
-        <div className="lg:col-span-7 min-w-0 rounded-[28px] glass-panel-fluid p-4 sm:p-6 space-y-4">
+        <div className="lg:col-span-7 min-w-0 rounded-3xl glass-panel-fluid p-4 sm:p-6 space-y-4">
           
           {/* Header */}
           <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[var(--border-subtle)]">
@@ -679,7 +679,7 @@ export default function Dashboard() {
         <div className="lg:col-span-5 min-w-0 space-y-6">
           
           {/* Card 1: Today's Schedule */}
-          <div className={`rounded-[28px] glass-panel-fluid p-4 sm:p-6 space-y-4 relative overflow-hidden${isNotebook ? ' nb-brass-corner' : ''}`}>
+          <div className={`rounded-3xl glass-panel-fluid p-4 sm:p-6 space-y-4 relative overflow-hidden${isNotebook ? ' nb-brass-corner' : ''}`}>
             {isNotebook && <div className="nb-paperclip" />}
             <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--border-subtle)]" style={{ borderBottom: isNotebook ? '2px solid var(--nb-rule-color)' : undefined }}>
               <h3 className={`text-sm font-bold tracking-tight${isNotebook ? ' nb-hand text-base' : ''}`} style={{ color: 'var(--text-primary)' }}>
@@ -731,7 +731,7 @@ export default function Dashboard() {
           </div>
 
           {/* Card 2: Scratchpad & Quick Notes */}
-          <div data-odee-target="dash-scratchpad" className={`rounded-[28px] glass-panel-fluid p-4 sm:p-6 space-y-4 relative overflow-hidden${isNotebook ? ' nb-brass-corner' : ''}`}>
+          <div data-odee-target="dash-scratchpad" className={`rounded-3xl glass-panel-fluid p-4 sm:p-6 space-y-4 relative overflow-hidden${isNotebook ? ' nb-brass-corner' : ''}`}>
             {isNotebook && <div className="nb-ribbon-bookmark" />}
             {isNotebook && (
               <div className="nb-wire-binder -mt-3 -mx-3 mb-1">

@@ -745,7 +745,7 @@ export function OdeeAvatar({ mood = 'happy', size = 'md', scale = 1, active = fa
       {/* Mood micro-badge when sleeping */}
       {mood === 'sleepy' && (
         <span
-          className="absolute -top-1.5 -right-1 text-[9px] font-black px-1 rounded-md shadow-xs"
+          className="absolute -top-1.5 -right-1 text-[9px] font-black px-1 rounded-lg shadow-xs"
           style={{
             background: 'var(--bg-card-solid)',
             color: palette.dotColor,
@@ -1549,13 +1549,13 @@ export default function OdeeBuddy() {
     return (
       <div
         ref={cardRef}
-        className={`pointer-events-auto rounded-[24px] border p-3 sm:p-3.5 space-y-2 relative ${extraClass}`}
+        className={`pointer-events-auto rounded-3xl border p-3 sm:p-3.5 space-y-2 relative ${extraClass}`}
         style={cloudSurfaceStyle}
       >
         <div className="flex items-center justify-between gap-2">
           <div className="min-w-0 flex items-center gap-1.5">
             <span
-              className="text-[9px] font-extrabold uppercase tracking-wider px-1.5 py-0.5 rounded-md shrink-0"
+              className="text-[9px] font-extrabold uppercase tracking-wider px-1.5 py-0.5 rounded-lg shrink-0"
               style={{
                 background: `color-mix(in srgb, ${buddyPalette.dotColor} 20%, var(--bg-card-solid))`,
                 color: buddyPalette.dotColor,
@@ -1568,7 +1568,7 @@ export default function OdeeBuddy() {
             </h4>
           </div>
           <span
-            className="text-[9.5px] font-mono font-bold px-1.5 py-0.5 rounded-md shrink-0"
+            className="text-[9.5px] font-mono font-bold px-1.5 py-0.5 rounded-lg shrink-0"
             style={{
               background: btnSolidBg,
               color: buddyPalette.dotColor,
@@ -1774,10 +1774,10 @@ export default function OdeeBuddy() {
             aria-label={`${buddyName} companion`}
             className={
               isMobileScreen
-                ? `fixed inset-x-2.5 bottom-[max(0.75rem,env(safe-area-inset-bottom))] max-w-[440px] mx-auto z-20 pointer-events-auto rounded-[28px] border p-3.5 shadow-2xl animate-sheet-bounce overflow-hidden flex flex-col${
+                ? `fixed inset-x-2.5 bottom-[max(0.75rem,env(safe-area-inset-bottom))] max-w-[440px] mx-auto z-20 pointer-events-auto rounded-3xl border p-3.5 shadow-2xl animate-sheet-bounce overflow-hidden flex flex-col${
                     isNotebook ? ' nb-brass-corner' : ''
                   }`
-                : `pointer-events-auto z-20 rounded-[24px] border p-4 shadow-2xl animate-odee-panel overflow-hidden flex flex-col${
+                : `pointer-events-auto z-20 rounded-3xl border p-4 shadow-2xl animate-odee-panel overflow-hidden flex flex-col${
                     isNotebook ? ' nb-brass-corner' : ''
                   }`
             }
@@ -1858,7 +1858,7 @@ export default function OdeeBuddy() {
                           closeOdee();
                           navigate('/settings/odee');
                         }}
-                        className="p-1 rounded-md hover:bg-[var(--bg-surface)] transition-colors cursor-pointer shrink-0"
+                        className="p-1 rounded-lg hover:bg-[var(--bg-surface)] transition-colors cursor-pointer shrink-0"
                         style={{ color: 'var(--text-muted)' }}
                         title={`Open ${buddyName} settings`}
                         aria-label="Open buddy settings"
@@ -1867,7 +1867,7 @@ export default function OdeeBuddy() {
                       </button>
                     )}
                     <span
-                      className="inline-flex items-center gap-1 text-[9.5px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-md border shrink-0"
+                      className="inline-flex items-center gap-1 text-[9.5px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-lg border shrink-0"
                       style={{
                         background: `color-mix(in srgb, ${buddyPalette.dotColor} 16%, var(--bg-surface))`,
                         borderColor: `color-mix(in srgb, ${buddyPalette.dotColor} 40%, transparent)`,
@@ -2438,7 +2438,7 @@ export default function OdeeBuddy() {
                 handleToggleOpen();
               }
             }}
-            className="pointer-events-auto cursor-pointer rounded-[26px] border px-3.5 py-2.5 pr-7 relative transition-all duration-300 hover:scale-[1.02] active:scale-[0.98]"
+            className="pointer-events-auto cursor-pointer rounded-3xl border px-3.5 py-2.5 pr-7 relative transition-all duration-300 hover:scale-[1.02] active:scale-[0.98]"
             style={cloudSurfaceStyle}
           >
             <button

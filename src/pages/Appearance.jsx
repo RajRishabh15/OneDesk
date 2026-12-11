@@ -88,7 +88,7 @@ export default function Appearance() {
       {/* ── Theme Selection Gallery ─────────────────────────── */}
       <div
         data-odee-target="appearance-themes"
-        className="rounded-2xl sm:rounded-3xl border p-4 sm:p-6 backdrop-blur-2xl transition-all duration-300"
+        className="rounded-3xl border p-4 sm:p-6 backdrop-blur-2xl transition-all duration-300"
         style={{
           background: 'var(--bg-card)',
           borderColor: 'var(--border-card)',
@@ -129,7 +129,7 @@ export default function Appearance() {
                 onClick={() => handleThemeSelect(t)}
                 disabled={isLocked}
                 aria-disabled={isLocked}
-                className={`group relative flex flex-col justify-between p-3 sm:p-4 rounded-xl sm:rounded-2xl border text-left transition-all duration-200 ${
+                className={`group relative flex flex-col justify-between p-3 sm:p-4 rounded-2xl border text-left transition-all duration-200 ${
                   isLocked
                     ? 'opacity-85 cursor-not-allowed border-dashed hover:border-amber-500/40'
                     : active
@@ -182,7 +182,7 @@ export default function Appearance() {
                         {t.name}
                       </p>
                       {isLocked && (
-                        <span className="shrink-0 px-1.5 py-0.5 rounded-md text-[8px] sm:text-[9px] font-extrabold bg-amber-500/15 text-amber-700 dark:text-amber-400 border border-amber-500/25 tracking-wide uppercase">
+                        <span className="shrink-0 px-1.5 py-0.5 rounded-lg text-[8px] sm:text-[9px] font-extrabold bg-amber-500/15 text-amber-700 dark:text-amber-400 border border-amber-500/25 tracking-wide uppercase">
                           Soon
                         </span>
                       )}
@@ -220,7 +220,7 @@ export default function Appearance() {
 
       {/* ── Background & Sensory Visuals ────────────────────── */}
       <div
-        className="rounded-2xl sm:rounded-3xl border p-4 sm:p-6 backdrop-blur-2xl transition-all duration-300"
+        className="rounded-3xl border p-4 sm:p-6 backdrop-blur-2xl transition-all duration-300"
         style={{
           background: 'var(--bg-card)',
           borderColor: 'var(--border-card)',
@@ -259,7 +259,7 @@ export default function Appearance() {
                 handleToggleSetting('ghostFibers');
               }
             }}
-            className="flex items-center justify-between gap-3 p-3.5 sm:p-4 rounded-xl sm:rounded-2xl border transition-all cursor-pointer hover:border-[var(--accent-color)] active:scale-[0.99] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-color)]"
+            className="flex items-center justify-between gap-3 p-3.5 sm:p-4 rounded-2xl border transition-all cursor-pointer hover:border-[var(--accent-color)] active:scale-[0.99] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-color)]"
             style={{
               background: 'var(--bg-surface)',
               borderColor: 'var(--border-subtle)',
@@ -304,7 +304,7 @@ export default function Appearance() {
                 handleToggleSetting('soundEffects');
               }
             }}
-            className="flex items-center justify-between gap-3 p-3.5 sm:p-4 rounded-xl sm:rounded-2xl border transition-all cursor-pointer hover:border-[var(--accent-color)] active:scale-[0.99] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-color)]"
+            className="flex items-center justify-between gap-3 p-3.5 sm:p-4 rounded-2xl border transition-all cursor-pointer hover:border-[var(--accent-color)] active:scale-[0.99] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-color)]"
             style={{
               background: 'var(--bg-surface)',
               borderColor: 'var(--border-subtle)',
@@ -367,7 +367,7 @@ export default function Appearance() {
                 handleToggleSetting('bouncyAnimations');
               }
             }}
-            className="flex items-center justify-between gap-3 p-3.5 sm:p-4 rounded-xl sm:rounded-2xl border transition-all cursor-pointer hover:border-[var(--accent-color)] active:scale-[0.99] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-color)]"
+            className="flex items-center justify-between gap-3 p-3.5 sm:p-4 rounded-2xl border transition-all cursor-pointer hover:border-[var(--accent-color)] active:scale-[0.99] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-color)]"
             style={{
               background: 'var(--bg-surface)',
               borderColor: 'var(--border-subtle)',
@@ -412,7 +412,7 @@ export default function Appearance() {
                 handleToggleSetting('dueTaskBadges');
               }
             }}
-            className="flex items-center justify-between gap-3 p-3.5 sm:p-4 rounded-xl sm:rounded-2xl border transition-all cursor-pointer hover:border-[var(--accent-color)] active:scale-[0.99] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-color)]"
+            className="flex items-center justify-between gap-3 p-3.5 sm:p-4 rounded-2xl border transition-all cursor-pointer hover:border-[var(--accent-color)] active:scale-[0.99] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-color)]"
             style={{
               background: 'var(--bg-surface)',
               borderColor: 'var(--border-subtle)',
@@ -458,7 +458,7 @@ export default function Appearance() {
                 handleToggleSetting('topBarQuotes');
               }
             }}
-            className="flex items-center justify-between gap-3 p-3.5 sm:p-4 rounded-xl sm:rounded-2xl border transition-all cursor-pointer hover:border-[var(--accent-color)] active:scale-[0.99] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-color)]"
+            className="flex items-center justify-between gap-3 p-3.5 sm:p-4 rounded-2xl border transition-all cursor-pointer hover:border-[var(--accent-color)] active:scale-[0.99] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-color)]"
             style={{
               background: 'var(--bg-surface)',
               borderColor: 'var(--border-subtle)',
@@ -504,7 +504,7 @@ export default function Appearance() {
                 handleToggleSetting('showOdee');
               }
             }}
-            className="flex items-center justify-between gap-3 p-3.5 sm:p-4 rounded-xl sm:rounded-2xl border transition-all cursor-pointer hover:border-[var(--accent-color)] active:scale-[0.99] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-color)]"
+            className="flex items-center justify-between gap-3 p-3.5 sm:p-4 rounded-2xl border transition-all cursor-pointer hover:border-[var(--accent-color)] active:scale-[0.99] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-color)]"
             style={{
               background: 'var(--bg-surface)',
               borderColor: 'var(--border-subtle)',

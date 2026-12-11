@@ -439,7 +439,7 @@ export default function Notes() {
       {/* ── Quick Capture + 1-Tap Smart Templates ─────────────── */}
       <div
         data-odee-target="notes-quick-capture"
-        className={`rounded-[24px] border p-3.5 sm:p-5 transition-all duration-300 relative overflow-hidden${
+        className={`rounded-3xl border p-3.5 sm:p-5 transition-all duration-300 relative overflow-hidden${
           isNotebook ? ' nb-brass-corner' : ''
         }`}
         style={{
@@ -805,7 +805,7 @@ export default function Notes() {
                 >
                   <span>{c}</span>
                   <span
-                    className="text-[10px] font-mono px-1.5 py-0.2 rounded-md transition-colors duration-200"
+                    className="text-[10px] font-mono px-1.5 py-0.2 rounded-lg transition-colors duration-200"
                     style={{
                       background: active ? 'var(--bg-surface)' : 'transparent',
                       color: active ? 'var(--accent-color)' : 'var(--text-muted)',
@@ -1320,7 +1320,7 @@ export default function Notes() {
                     }}
                   >
                     <span
-                      className="h-3.5 w-3.5 rounded-md shadow-sm"
+                      className="h-3.5 w-3.5 rounded-lg shadow-sm"
                       style={{ background: c.hex }}
                     />
                     <span

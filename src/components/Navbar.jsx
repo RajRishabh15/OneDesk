@@ -236,12 +236,12 @@ export default function Navbar({ onMenuClick }) {
 
           {quickAddOpen && (
             <div
-              className="absolute right-0 mt-3 w-80 rounded-[28px] border shadow-2xl p-3.5 space-y-2.5 animate-menu-pop z-50 overflow-hidden"
+              className="absolute right-0 mt-3 w-80 rounded-3xl border shadow-2xl p-3.5 space-y-2.5 animate-menu-pop z-50 overflow-hidden"
               style={{
                 background: 'var(--bg-card)',
                 borderColor: 'var(--border-card)',
-                backdropFilter: 'blur(32px)',
-                WebkitBackdropFilter: 'blur(32px)',
+                backdropFilter: 'blur(16px)',
+                WebkitBackdropFilter: 'blur(16px)',
                 boxShadow: '0 24px 64px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.12)',
               }}
             >
@@ -251,7 +251,7 @@ export default function Navbar({ onMenuClick }) {
                   <span>Quick Create</span>
                 </div>
                 <span
-                  className="text-[10px] font-mono px-1.5 py-0.5 rounded-md border"
+                  className="text-[10px] font-mono px-1.5 py-0.5 rounded-lg border"
                   style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-subtle)', color: 'var(--text-muted)' }}
                 >
                   ESC
@@ -296,7 +296,7 @@ export default function Navbar({ onMenuClick }) {
                   <button
                     key={action.to}
                     onClick={() => { setQuickAddOpen(false); navigate(action.to); }}
-                    className="w-full flex items-center justify-between p-2.5 rounded-[20px] border transition-all duration-200 text-left group hover:scale-[1.015] active:scale-[0.98]"
+                    className="w-full flex items-center justify-between p-2.5 rounded-2xl border transition-all duration-200 text-left group hover:scale-[1.015] active:scale-[0.98]"
                     style={{
                       background: 'var(--bg-surface)',
                       borderColor: 'var(--border-subtle)',
@@ -312,7 +312,7 @@ export default function Navbar({ onMenuClick }) {
                   >
                     <div className="flex items-center gap-3 min-w-0">
                       <div
-                        className="h-9 w-9 rounded-[13px] flex items-center justify-center shrink-0 border transition-transform duration-200 group-hover:scale-110"
+                        className="h-9 w-9 rounded-xl flex items-center justify-center shrink-0 border transition-transform duration-200 group-hover:scale-110"
                         style={{
                           background: action.gradient,
                           borderColor: action.border,

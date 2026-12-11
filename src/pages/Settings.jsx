@@ -59,7 +59,7 @@ const PRESET_AVATARS = [
 function SettingCard({ icon, title, description, action, children, className = '' }) {
   return (
     <div
-      className={`rounded-2xl sm:rounded-3xl border p-4 sm:p-6 md:p-7 backdrop-blur-2xl transition-all duration-200 relative overflow-hidden shadow-sm ${className}`}
+      className={`rounded-3xl border p-4 sm:p-6 md:p-7 backdrop-blur-2xl transition-all duration-200 relative overflow-hidden shadow-sm ${className}`}
       style={{
         background: 'var(--bg-card)',
         borderColor: 'var(--border-card)',
@@ -128,7 +128,7 @@ function SettingRow({ icon: Icon, label, description, children, onClick, danger 
             }
           : undefined
       }
-      className={`group flex flex-wrap sm:flex-nowrap items-center justify-between gap-2.5 sm:gap-4 p-3 sm:p-4 min-h-[44px] rounded-xl sm:rounded-2xl border transition-all duration-150 ${onClick ? 'cursor-pointer hover:border-[var(--accent-color)] active:scale-[0.99] select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-color)]' : ''
+      className={`group flex flex-wrap sm:flex-nowrap items-center justify-between gap-2.5 sm:gap-4 p-3 sm:p-4 min-h-[44px] rounded-2xl border transition-all duration-150 ${onClick ? 'cursor-pointer hover:border-[var(--accent-color)] active:scale-[0.99] select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-color)]' : ''
         }`}
       style={{
         background: danger ? 'rgba(244,63,94,0.05)' : 'var(--bg-surface)',
@@ -835,7 +835,7 @@ export default function Settings() {
         <div className="space-y-2.5 sm:space-y-3">
           {/* Clear Workspace Data */}
           <div
-            className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 sm:p-4 rounded-xl sm:rounded-2xl border transition-all"
+            className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 sm:p-4 rounded-2xl border transition-all"
             style={{
               background: 'var(--bg-surface)',
               borderColor: 'var(--border-subtle)',
@@ -881,7 +881,7 @@ export default function Settings() {
 
           {/* Delete Account */}
           <div
-            className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 sm:p-4 rounded-xl sm:rounded-2xl border transition-all"
+            className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 sm:p-4 rounded-2xl border transition-all"
             style={{
               background: 'var(--bg-surface)',
               borderColor: 'var(--border-subtle)',
@@ -1036,7 +1036,7 @@ export default function Settings() {
                       type="button"
                       onClick={() => setEditPhoto(av.url)}
                       title={av.label}
-                      className={`aspect-square rounded-lg sm:rounded-xl overflow-hidden border-2 transition-all cursor-pointer active:scale-90 touch-manipulation ${editPhoto === av.url
+                      className={`aspect-square rounded-xl overflow-hidden border-2 transition-all cursor-pointer active:scale-90 touch-manipulation ${editPhoto === av.url
                         ? 'ring-2 ring-[var(--accent-color)] border-[var(--accent-color)] scale-105 shadow-sm'
                         : 'border-transparent opacity-75 hover:opacity-100 hover:scale-102'
                         }`}
@@ -1064,7 +1064,7 @@ export default function Settings() {
                       type="button"
                       onClick={() => setEditPhoto(av.url)}
                       title={av.label}
-                      className={`aspect-square rounded-lg sm:rounded-xl overflow-hidden border-2 transition-all cursor-pointer active:scale-90 touch-manipulation ${editPhoto === av.url
+                      className={`aspect-square rounded-xl overflow-hidden border-2 transition-all cursor-pointer active:scale-90 touch-manipulation ${editPhoto === av.url
                         ? 'ring-2 ring-[var(--accent-color)] border-[var(--accent-color)] scale-105 shadow-sm'
                         : 'border-transparent opacity-75 hover:opacity-100 hover:scale-102'
                         }`}
@@ -1527,7 +1527,7 @@ export default function Settings() {
             ].map((item) => (
               <div
                 key={item.title}
-                className="p-3 sm:p-3.5 rounded-xl sm:rounded-2xl border space-y-1 min-w-0"
+                className="p-3 sm:p-3.5 rounded-2xl border space-y-1 min-w-0"
                 style={{
                   background: 'var(--bg-surface)',
                   borderColor: 'var(--border-subtle)',

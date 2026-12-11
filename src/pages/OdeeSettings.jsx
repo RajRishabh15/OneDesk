@@ -120,7 +120,7 @@ export default function OdeeSettings() {
 
       {/* ── 1. Live Preview & Identity (Rename + Visibility) ── */}
       <div
-        className="rounded-2xl sm:rounded-3xl border p-4 sm:p-6 backdrop-blur-2xl transition-all duration-300 space-y-5"
+        className="rounded-3xl border p-4 sm:p-6 backdrop-blur-2xl transition-all duration-300 space-y-5"
         style={{
           background: 'var(--bg-card)',
           borderColor: 'var(--border-card)',
@@ -213,7 +213,7 @@ export default function OdeeSettings() {
 
         {/* Rename Input Box */}
         <div
-          className="p-3.5 sm:p-4 rounded-xl sm:rounded-2xl border space-y-2.5"
+          className="p-3.5 sm:p-4 rounded-2xl border space-y-2.5"
           style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
         >
           <div className="flex items-center justify-between gap-2">
@@ -266,7 +266,7 @@ export default function OdeeSettings() {
 
       {/* ── 2. Bright Light Color Themes Gallery ─────────────── */}
       <div
-        className="rounded-2xl sm:rounded-3xl border p-4 sm:p-6 backdrop-blur-2xl transition-all duration-300"
+        className="rounded-3xl border p-4 sm:p-6 backdrop-blur-2xl transition-all duration-300"
         style={{
           background: 'var(--bg-card)',
           borderColor: 'var(--border-card)',
@@ -340,7 +340,7 @@ export default function OdeeSettings() {
 
       {/* ── 3. Additional Buddy Options & Controls ────────────── */}
       <div
-        className="rounded-2xl sm:rounded-3xl border p-4 sm:p-6 backdrop-blur-2xl transition-all duration-300"
+        className="rounded-3xl border p-4 sm:p-6 backdrop-blur-2xl transition-all duration-300"
         style={{
           background: 'var(--bg-card)',
           borderColor: 'var(--border-card)',
@@ -374,7 +374,7 @@ export default function OdeeSettings() {
               if (playChime) playChime('pop');
               updateSetting('odeeShowLabel', settings?.odeeShowLabel === false);
             }}
-            className="flex items-center justify-between gap-3 p-3.5 sm:p-4 rounded-xl sm:rounded-2xl border transition-all cursor-pointer hover:border-[var(--accent-color)] active:scale-[0.99]"
+            className="flex items-center justify-between gap-3 p-3.5 sm:p-4 rounded-2xl border transition-all cursor-pointer hover:border-[var(--accent-color)] active:scale-[0.99]"
             style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
           >
             <div className="flex items-center gap-3 min-w-0">
@@ -409,7 +409,7 @@ export default function OdeeSettings() {
 
           {/* Default Resting Mood */}
           <div
-            className="p-3.5 sm:p-4 rounded-xl sm:rounded-2xl border space-y-2.5"
+            className="p-3.5 sm:p-4 rounded-2xl border space-y-2.5"
             style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
           >
             <div className="flex items-center gap-2.5">
@@ -470,7 +470,7 @@ export default function OdeeSettings() {
 
           {/* Floating Orb Size Adjuster */}
           <div
-            className="p-3.5 sm:p-4 rounded-xl sm:rounded-2xl border space-y-3"
+            className="p-3.5 sm:p-4 rounded-2xl border space-y-3"
             style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
           >
             <div className="flex items-center justify-between gap-2">

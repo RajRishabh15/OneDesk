@@ -260,7 +260,7 @@ export default function CustomTimePicker({
             <button
               type="button"
               onClick={() => stepHour(1)}
-              className="p-0.5 rounded-md hover:brightness-125 active:scale-90 cursor-pointer"
+              className="p-0.5 rounded-lg hover:brightness-125 active:scale-90 cursor-pointer"
               style={{ color: 'var(--text-muted)' }}
               aria-label="Increment hour"
             >
@@ -272,7 +272,7 @@ export default function CustomTimePicker({
             <button
               type="button"
               onClick={() => stepHour(-1)}
-              className="p-0.5 rounded-md hover:brightness-125 active:scale-90 cursor-pointer"
+              className="p-0.5 rounded-lg hover:brightness-125 active:scale-90 cursor-pointer"
               style={{ color: 'var(--text-muted)' }}
               aria-label="Decrement hour"
             >
@@ -290,7 +290,7 @@ export default function CustomTimePicker({
             <button
               type="button"
               onClick={() => stepMinute(5)}
-              className="p-0.5 rounded-md hover:brightness-125 active:scale-90 cursor-pointer"
+              className="p-0.5 rounded-lg hover:brightness-125 active:scale-90 cursor-pointer"
               style={{ color: 'var(--text-muted)' }}
               aria-label="Increment minutes"
             >
@@ -302,7 +302,7 @@ export default function CustomTimePicker({
             <button
               type="button"
               onClick={() => stepMinute(-5)}
-              className="p-0.5 rounded-md hover:brightness-125 active:scale-90 cursor-pointer"
+              className="p-0.5 rounded-lg hover:brightness-125 active:scale-90 cursor-pointer"
               style={{ color: 'var(--text-muted)' }}
               aria-label="Decrement minutes"
             >

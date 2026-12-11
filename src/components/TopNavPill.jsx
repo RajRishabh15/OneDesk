@@ -553,7 +553,7 @@ export default function TopNavPill() {
           {/* ── Unified Bar Backdrop Layer (smoothly expands to join or diminishes from center to split) ── */}
           <div
             aria-hidden="true"
-            className={`absolute inset-0 rounded-[24px]${isNotebook ? ' nb-bookmark-pill' : ''}`}
+            className={`absolute inset-0 rounded-3xl${isNotebook ? ' nb-bookmark-pill' : ''}`}
             style={{
               background:     'var(--bg-card-solid)',
               border:         '1px solid var(--border-card)',
@@ -572,7 +572,7 @@ export default function TopNavPill() {
 
           {/* ── LEFT BUBBLE BAR: Logo & Website Name ────────── */}
           <div
-            className={`pointer-events-auto relative z-10 flex items-center h-[54px] px-4 sm:px-5 rounded-[24px] shrink-0${
+            className={`pointer-events-auto relative z-10 flex items-center h-[54px] px-4 sm:px-5 rounded-3xl shrink-0${
               !showQuoteBar && isNotebook ? ' nb-bookmark-pill' : ''
             }`}
             style={{
@@ -604,6 +604,16 @@ export default function TopNavPill() {
                 style={{ color: 'var(--text-primary)' }}
               >
                 OneDesk
+              </span>
+              <span
+                className="text-[10px] font-bold font-mono px-2 py-0.5 rounded-full border leading-none shrink-0"
+                style={{
+                  background: 'var(--bg-surface)',
+                  borderColor: 'var(--border-subtle)',
+                  color: 'var(--accent-color)',
+                }}
+              >
+                v4.12
               </span>
             </Link>
           </div>
@@ -664,7 +674,7 @@ export default function TopNavPill() {
 
           {/* ── RIGHT BUBBLE BAR: Fun Zone + Notifications + Account Profile ── */}
           <div
-            className={`pointer-events-auto relative z-10 flex items-center gap-2.5 h-[54px] px-4 sm:px-5 rounded-[24px] shrink-0${
+            className={`pointer-events-auto relative z-10 flex items-center gap-2.5 h-[54px] px-4 sm:px-5 rounded-3xl shrink-0${
               !showQuoteBar && isNotebook ? ' nb-bookmark-pill' : ''
             }`}
             style={{
@@ -688,7 +698,7 @@ export default function TopNavPill() {
                 closeAllDropdowns();
                 navigate('/fun-zone');
               }}
-              className={`flex items-center gap-2 px-3 py-1.5 rounded-[12px] text-xs font-bold transition-all duration-200 hover:scale-105 active:scale-95 border cursor-pointer group ${
+              className={`flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-bold transition-all duration-200 hover:scale-105 active:scale-95 border cursor-pointer group ${
                 location.pathname.startsWith('/fun-zone') ? 'shadow-sm' : ''
               }`}
               style={
@@ -729,7 +739,7 @@ export default function TopNavPill() {
                   setProfileOpen(false);
                   setSearchOpen(false);
                 }}
-                className="relative h-[34px] w-[34px] rounded-[11px] flex items-center justify-center transition-all hover:brightness-125 active:scale-95 border cursor-pointer"
+                className="relative h-[34px] w-[34px] rounded-xl flex items-center justify-center transition-all hover:brightness-125 active:scale-95 border cursor-pointer"
                 style={{
                   background: notifOpen ? 'var(--bg-card)' : 'var(--bg-surface)',
                   borderColor: notifOpen ? 'var(--accent-color)' : 'var(--border-subtle)',
@@ -893,15 +903,14 @@ export default function TopNavPill() {
           Home, Tasks, Search (center), Calendar, Notes
       ════════════════════════════════════════════ */}
       <div className="hidden md:flex fixed bottom-5 inset-x-0 z-40 justify-center px-6 pointer-events-none select-none">
-        <nav
+          <nav
           ref={desktopDockRef}
-          className={`pointer-events-auto relative flex items-center gap-1.5 px-3 py-2 transition-all duration-300${isNotebook ? ' nb-bookmark-pill' : ''}`}
+          className={`pointer-events-auto relative flex items-center gap-1.5 px-3 py-2 rounded-3xl transition-all duration-300${isNotebook ? ' nb-bookmark-pill' : ''}`}
           style={{
             background:     'var(--bg-card-solid)',
-            borderRadius:   '24px',
             border:         '1px solid var(--border-card)',
-            backdropFilter: 'blur(32px)',
-            WebkitBackdropFilter: 'blur(32px)',
+            backdropFilter: 'blur(16px)',
+            WebkitBackdropFilter: 'blur(16px)',
             boxShadow:      isNotebook
               ? '0 6px 28px rgba(120,80,30,0.18), 0 1px 0 rgba(255,255,255,0.06) inset'
               : '0 12px 45px rgba(0,0,0,0.5), 0 1px 0 rgba(255,255,255,0.08) inset',
@@ -911,7 +920,7 @@ export default function TopNavPill() {
             containerRef={desktopDockRef}
             activeKey={activeDockKey}
             bottomAccent
-            className="rounded-[16px]"
+            className="rounded-2xl"
             style={{
               background: 'var(--bg-surface)',
               border: '1px solid var(--border-subtle)',
@@ -928,7 +937,7 @@ export default function TopNavPill() {
               if (playChime) playChime('pop');
               closeAllDropdowns();
             }}
-            className="relative z-10 flex items-center justify-center gap-2 min-w-[82px] px-3.5 py-2 rounded-[16px] text-xs font-bold tracking-wide transition-colors duration-200 cursor-pointer hover:opacity-90"
+            className="relative z-10 flex items-center justify-center gap-2 min-w-[82px] px-3.5 py-2 rounded-2xl text-xs font-bold tracking-wide transition-colors duration-200 cursor-pointer hover:opacity-90"
             style={({ isActive }) => ({
               color: isActive ? 'var(--text-primary)' : 'var(--text-muted)',
               border: '1px solid transparent',
@@ -954,7 +963,7 @@ export default function TopNavPill() {
               if (playChime) playChime('pop');
               closeAllDropdowns();
             }}
-            className="relative z-10 flex items-center justify-center gap-2 min-w-[84px] px-3.5 py-2 rounded-[16px] text-xs font-bold tracking-wide transition-colors duration-200 cursor-pointer hover:opacity-90"
+            className="relative z-10 flex items-center justify-center gap-2 min-w-[84px] px-3.5 py-2 rounded-2xl text-xs font-bold tracking-wide transition-colors duration-200 cursor-pointer hover:opacity-90"
             style={({ isActive }) => ({
               color: isActive ? 'var(--text-primary)' : 'var(--text-muted)',
               border: '1px solid transparent',
@@ -985,7 +994,7 @@ export default function TopNavPill() {
               setNotifOpen(false);
               setProfileOpen(false);
             }}
-            className={`relative z-10 flex items-center justify-center gap-2 min-w-[104px] px-4 py-2 rounded-[16px] text-xs font-bold tracking-wide transition-all duration-200 cursor-pointer ${
+            className={`relative z-10 flex items-center justify-center gap-2 min-w-[104px] px-4 py-2 rounded-2xl text-xs font-bold tracking-wide transition-all duration-200 cursor-pointer ${
               searchOpen ? 'shadow-sm' : 'hover:opacity-90'
             }`}
             style={searchOpen
@@ -1027,7 +1036,7 @@ export default function TopNavPill() {
               if (playChime) playChime('pop');
               closeAllDropdowns();
             }}
-            className="relative z-10 flex items-center justify-center gap-2 min-w-[84px] px-3.5 py-2 rounded-[16px] text-xs font-bold tracking-wide transition-colors duration-200 cursor-pointer hover:opacity-90"
+            className="relative z-10 flex items-center justify-center gap-2 min-w-[84px] px-3.5 py-2 rounded-2xl text-xs font-bold tracking-wide transition-colors duration-200 cursor-pointer hover:opacity-90"
             style={({ isActive }) => ({
               color: isActive ? 'var(--text-primary)' : 'var(--text-muted)',
               border: '1px solid transparent',
@@ -1053,7 +1062,7 @@ export default function TopNavPill() {
               if (playChime) playChime('pop');
               closeAllDropdowns();
             }}
-            className="relative z-10 flex items-center justify-center gap-2 min-w-[82px] px-3.5 py-2 rounded-[16px] text-xs font-bold tracking-wide transition-colors duration-200 cursor-pointer hover:opacity-90"
+            className="relative z-10 flex items-center justify-center gap-2 min-w-[82px] px-3.5 py-2 rounded-2xl text-xs font-bold tracking-wide transition-colors duration-200 cursor-pointer hover:opacity-90"
             style={({ isActive }) => ({
               color: isActive ? 'var(--text-primary)' : 'var(--text-muted)',
               border: '1px solid transparent',
@@ -1076,12 +1085,12 @@ export default function TopNavPill() {
             <div
               ref={desktopSearchBoxRef}
               onClick={(e) => e.stopPropagation()}
-              className="absolute bottom-full mb-3 left-1/2 w-[520px] max-w-[calc(100vw-32px)] rounded-[24px] border p-4 space-y-3 z-50 max-h-[min(65dvh,calc(100dvh-140px))] overflow-y-auto custom-scrollbar"
+              className="absolute bottom-full mb-3 left-1/2 w-[520px] max-w-[calc(100vw-32px)] rounded-3xl border p-4 space-y-3 z-50 max-h-[min(65dvh,calc(100dvh-140px))] overflow-y-auto custom-scrollbar"
               style={{
                 background: 'var(--bg-card-solid)',
                 borderColor: 'var(--border-card)',
-                backdropFilter: 'blur(36px)',
-                WebkitBackdropFilter: 'blur(36px)',
+                backdropFilter: 'blur(16px)',
+                WebkitBackdropFilter: 'blur(16px)',
                 transformOrigin: 'bottom center',
                 transform: searchAnimating
                   ? 'translate(-50%, 0) scale(1)'
@@ -1098,7 +1107,7 @@ export default function TopNavPill() {
             >
               {/* Header search bar inside palette */}
               <div
-                className="flex items-center gap-2 px-3.5 h-11 rounded-[16px] border shadow-inner transition-all focus-within:border-indigo-400"
+                className="flex items-center gap-2 px-3.5 h-11 rounded-2xl border shadow-inner transition-all focus-within:border-indigo-400"
                 style={{
                   background: 'var(--bg-surface)',
                   borderColor: 'var(--border-subtle)',
@@ -1239,7 +1248,7 @@ export default function TopNavPill() {
               <Link
                 to="/"
                 onClick={() => playChime && playChime('pop')}
-                className="flex items-center gap-2.5 shrink-0 group active:scale-95 transition-transform"
+                className="flex items-center gap-2 shrink-0 group active:scale-95 transition-transform min-w-0"
               >
                 <div
                   className="h-9 w-9 rounded-xl flex items-center justify-center border transition-all duration-200 shrink-0 select-none shadow-md"
@@ -1256,6 +1265,16 @@ export default function TopNavPill() {
                   style={{ color: 'var(--text-primary)' }}
                 >
                   OneDesk
+                </span>
+                <span
+                  className="text-[9.5px] font-bold font-mono px-1.5 py-0.5 rounded-full border leading-none shrink-0"
+                  style={{
+                    background: 'var(--bg-surface)',
+                    borderColor: 'var(--border-subtle)',
+                    color: 'var(--accent-color)',
+                  }}
+                >
+                  v4.12
                 </span>
               </Link>
 
@@ -1508,7 +1527,7 @@ export default function TopNavPill() {
         {/* Simple Squircle Dock Shell — 100% Theme Adaptive (No Glass Gimmicks) */}
         <div
           ref={mobileDockRef}
-          className="relative w-full h-[64px] rounded-[24px] border px-2 grid grid-cols-5 items-center justify-items-center transition-all duration-200 z-10"
+          className="relative w-full h-[64px] rounded-3xl border px-2 grid grid-cols-5 items-center justify-items-center transition-all duration-200 z-10"
           style={{
             background: 'var(--bg-card-solid)',
             borderColor: 'var(--border-card)',
@@ -1521,7 +1540,7 @@ export default function TopNavPill() {
             containerRef={mobileDockRef}
             activeKey={activeDockKey}
             persistKey="mobile-dock"
-            className="rounded-[16px]"
+            className="rounded-2xl"
             style={{
               background: isLight
                 ? 'color-mix(in srgb, var(--accent-color) 16%, transparent)'
@@ -1540,7 +1559,7 @@ export default function TopNavPill() {
               <>
                 <div
                   data-slide-key="/"
-                  className="w-11 xs:w-[52px] h-[32px] rounded-[16px] flex items-center justify-center relative"
+                  className="w-11 xs:w-[52px] h-[32px] rounded-2xl flex items-center justify-center relative"
                 >
                   <LayoutGrid
                     size={18}
@@ -1578,7 +1597,7 @@ export default function TopNavPill() {
               <>
                 <div
                   data-slide-key="/tasks"
-                  className="w-11 xs:w-[52px] h-[32px] rounded-[16px] flex items-center justify-center relative"
+                  className="w-11 xs:w-[52px] h-[32px] rounded-2xl flex items-center justify-center relative"
                 >
                   <CircleCheck
                     size={18}
@@ -1618,7 +1637,7 @@ export default function TopNavPill() {
             aria-label="More actions"
           >
             <div
-              className="w-11 xs:w-[52px] h-[32px] rounded-[16px] flex items-center justify-center transition-all duration-200 relative"
+              className="w-11 xs:w-[52px] h-[32px] rounded-2xl flex items-center justify-center transition-all duration-200 relative"
               style={{
                 background: mobileQuickSheetOpen
                   ? (isLight
@@ -1661,7 +1680,7 @@ export default function TopNavPill() {
               <>
                 <div
                   data-slide-key="/calendar"
-                  className="w-11 xs:w-[52px] h-[32px] rounded-[16px] flex items-center justify-center relative"
+                  className="w-11 xs:w-[52px] h-[32px] rounded-2xl flex items-center justify-center relative"
                 >
                   <CalendarDays
                     size={18}
@@ -1699,7 +1718,7 @@ export default function TopNavPill() {
               <>
                 <div
                   data-slide-key="/notes"
-                  className="w-11 xs:w-[52px] h-[32px] rounded-[16px] flex items-center justify-center relative"
+                  className="w-11 xs:w-[52px] h-[32px] rounded-2xl flex items-center justify-center relative"
                 >
                   <FileText
                     size={18}
@@ -1760,7 +1779,7 @@ export default function TopNavPill() {
 
         {/* Sheet Panel — 100% Theme Adaptive Canvas with Butter-Smooth Slide Up & Down */}
         <div
-          className="relative w-full rounded-t-[32px] border-t border-x p-4 sm:p-5 pt-3.5 sheet-panel-smooth z-10 max-h-[85dvh] overflow-y-auto custom-scrollbar"
+          className="relative w-full rounded-t-3xl border-t border-x p-4 sm:p-5 pt-3.5 sheet-panel-smooth z-10 max-h-[85dvh] overflow-y-auto custom-scrollbar"
           onTouchStart={handleTouchStart}
           onTouchEnd={handleTouchEnd}
             style={{
@@ -1825,7 +1844,7 @@ export default function TopNavPill() {
                   setMobileQuickSheetOpen(false);
                   navigate('/settings');
                 }}
-                className="w-full flex items-center justify-between p-3.5 sm:p-4 rounded-[20px] border transition-all duration-200 text-left active:scale-[0.98] group relative overflow-hidden cursor-pointer"
+                className="w-full flex items-center justify-between p-3.5 sm:p-4 rounded-2xl border transition-all duration-200 text-left active:scale-[0.98] group relative overflow-hidden cursor-pointer"
                 style={{
                   background: 'var(--bg-surface)',
                   borderColor: 'var(--border-card)',
@@ -1833,7 +1852,7 @@ export default function TopNavPill() {
               >
                 <div className="flex items-center gap-3 sm:gap-3.5 flex-1 min-w-0">
                   <div
-                    className="h-11 w-11 rounded-[14px] flex items-center justify-center shrink-0 border transition-transform duration-200 group-hover:scale-105"
+                    className="h-11 w-11 rounded-xl flex items-center justify-center shrink-0 border transition-transform duration-200 group-hover:scale-105"
                     style={{
                       background: 'var(--bg-card-solid)',
                       borderColor: 'var(--border-subtle)',
@@ -1877,7 +1896,7 @@ export default function TopNavPill() {
                   setMobileQuickSheetOpen(false);
                   navigate('/appearance');
                 }}
-                className="w-full flex items-center justify-between p-3.5 sm:p-4 rounded-[20px] border transition-all duration-200 text-left active:scale-[0.98] group relative overflow-hidden cursor-pointer"
+                className="w-full flex items-center justify-between p-3.5 sm:p-4 rounded-2xl border transition-all duration-200 text-left active:scale-[0.98] group relative overflow-hidden cursor-pointer"
                 style={{
                   background: 'var(--bg-surface)',
                   borderColor: 'var(--border-card)',
@@ -1885,7 +1904,7 @@ export default function TopNavPill() {
               >
                 <div className="flex items-center gap-3 sm:gap-3.5 flex-1 min-w-0">
                   <div
-                    className="h-11 w-11 rounded-[14px] flex items-center justify-center shrink-0 border transition-transform duration-200 group-hover:scale-105"
+                    className="h-11 w-11 rounded-xl flex items-center justify-center shrink-0 border transition-transform duration-200 group-hover:scale-105"
                     style={{
                       background: 'var(--bg-card-solid)',
                       borderColor: 'var(--border-subtle)',
@@ -1941,7 +1960,7 @@ export default function TopNavPill() {
                   setMobileQuickSheetOpen(false);
                   navigate('/fun-zone');
                 }}
-                className="w-full flex items-center justify-between p-3.5 sm:p-4 rounded-[20px] border transition-all duration-200 text-left active:scale-[0.98] group relative overflow-hidden cursor-pointer"
+                className="w-full flex items-center justify-between p-3.5 sm:p-4 rounded-2xl border transition-all duration-200 text-left active:scale-[0.98] group relative overflow-hidden cursor-pointer"
                 style={{
                   background: 'var(--bg-surface)',
                   borderColor: 'var(--border-card)',
@@ -1949,7 +1968,7 @@ export default function TopNavPill() {
               >
                 <div className="flex items-center gap-3 sm:gap-3.5 flex-1 min-w-0">
                   <div
-                    className="h-11 w-11 rounded-[14px] flex items-center justify-center shrink-0 border transition-transform duration-200 group-hover:scale-105"
+                    className="h-11 w-11 rounded-xl flex items-center justify-center shrink-0 border transition-transform duration-200 group-hover:scale-105"
                     style={{
                       background: 'var(--bg-card-solid)',
                       borderColor: 'var(--border-subtle)',
@@ -2637,7 +2656,7 @@ function ThemeSearchGroup({ items, query, activeItemKey, currentTheme, onSelect 
             >
               {/* Mini color swatch preview */}
               <div
-                className="w-7 h-5 rounded-md shrink-0 border relative overflow-hidden flex items-end p-0.5 shadow-xs transition-transform group-hover:scale-105 mt-1"
+                className="w-7 h-5 rounded-lg shrink-0 border relative overflow-hidden flex items-end p-0.5 shadow-xs transition-transform group-hover:scale-105 mt-1"
                 style={{
                   background: bg,
                   borderColor: isWhite ? '#d6cdc0' : 'rgba(255,255,255,0.18)',

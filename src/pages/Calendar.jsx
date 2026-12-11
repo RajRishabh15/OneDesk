@@ -1280,7 +1280,7 @@ function MonthView({ cursor, today, selectedIso, itemsOn, onSelectDay, onDayDoub
                 role="button"
                 tabIndex={0}
                 aria-label={d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}
-                className="min-h-[50px] sm:min-h-[96px] rounded-xl sm:rounded-2xl p-1 sm:p-2 text-left flex flex-col transition-all duration-150 relative group cursor-pointer active:scale-[0.98] min-w-0 overflow-hidden"
+                className="min-h-[50px] sm:min-h-[96px] rounded-xl p-1 sm:p-2 text-left flex flex-col transition-all duration-150 relative group cursor-pointer active:scale-[0.98] min-w-0 overflow-hidden"
                 style={{
                   background: isSelected
                     ? 'color-mix(in srgb, var(--accent-color) 14%, var(--bg-surface))'
@@ -1356,7 +1356,7 @@ function MonthView({ cursor, today, selectedIso, itemsOn, onSelectDay, onDayDoub
                           e.stopPropagation();
                           onItemClick(item);
                         }}
-                        className="truncate rounded-md px-1.5 py-0.5 text-[10px] font-semibold transition-all hover:brightness-125 border"
+                        className="truncate rounded-lg px-1.5 py-0.5 text-[10px] font-semibold transition-all hover:brightness-125 border"
                         style={{
                           background: meta.bg,
                           borderColor: meta.border,
@@ -1711,7 +1711,7 @@ function PrioritySpotlightCard({ spotlightItems, onItemClick, isNotebook }) {
                   </p>
                 </div>
                 <span
-                  className="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded-md shrink-0 whitespace-nowrap"
+                  className="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded-lg shrink-0 whitespace-nowrap"
                   style={{ background: meta.bg, color: meta.color }}
                 >
                   {meta.label}

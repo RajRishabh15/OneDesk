@@ -306,7 +306,7 @@ export default function OdeeWelcomeModal({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-[490px] max-h-[94dvh] overflow-y-auto custom-scrollbar rounded-[24px] sm:rounded-[30px] border p-3 sm:p-5 shadow-2xl space-y-2.5 sm:space-y-3.5 animate-odee-panel"
+        className="w-full max-w-[490px] max-h-[94dvh] overflow-y-auto custom-scrollbar rounded-3xl border p-3 sm:p-5 shadow-2xl space-y-2.5 sm:space-y-3.5 animate-odee-panel"
         style={{
           background: 'var(--bg-card-solid)',
           borderColor: 'var(--border-card)',
@@ -368,7 +368,7 @@ export default function OdeeWelcomeModal({
           onClick={triggerPoke}
           onTouchStart={handleStageTouchStart}
           onTouchEnd={handleStageTouchEnd}
-          className="relative isolate rounded-[24px] sm:rounded-[26px] border overflow-hidden select-none cursor-pointer flex flex-col"
+          className="relative isolate rounded-3xl border overflow-hidden select-none cursor-pointer flex flex-col"
           style={{
             background: `radial-gradient(circle at 50% 35%, color-mix(in srgb, ${dotColor} 16%, #0b1020), #070913 85%)`,
             borderColor: `color-mix(in srgb, ${dotColor} 32%, var(--border-subtle))`,
@@ -535,7 +535,7 @@ export default function OdeeWelcomeModal({
 
           {/* Bottom Subtitle Bar (Rounded to match stage corners with zero GPU blur corner leak) */}
           <div
-            className="relative z-20 px-3.5 sm:px-4 py-2 sm:py-2.5 border-t rounded-b-[23px] sm:rounded-b-[25px]"
+            className="relative z-20 px-3.5 sm:px-4 py-2 sm:py-2.5 border-t rounded-b-3xl"
             style={{
               background: 'rgba(7, 10, 20, 0.88)',
               borderColor: 'rgba(255,255,255,0.1)',

@@ -69,7 +69,7 @@ export default function TaskCard({
 
   return (
     <Card
-      className={`p-3 sm:p-3.5 rounded-[20px] group transition-all duration-200 border relative ${
+      className={`p-3 sm:p-3.5 rounded-2xl group transition-all duration-200 border relative ${
         isCompleted ? 'opacity-65' : 'hover:scale-[1.008]'
       }${isNotebook ? ` nb-dog-ear mt-5 ${washiClass}` : ''}`}
       style={{

@@ -21,7 +21,7 @@ export default function LoadingScreen({ message = 'Loading workspace…' }) {
         <div className="absolute -inset-3.5 rounded-full border border-indigo-500/20 animate-spin" style={{ animationDuration: '6s' }} />
 
         {/* OneDesk Logo */}
-        <div className="relative shadow-[0_0_30px_rgba(99,102,241,0.5)] rounded-[14px]">
+        <div className="relative shadow-[0_0_30px_rgba(99,102,241,0.5)] rounded-xl">
           <OneDeskLogo size={52} />
         </div>
       </div>

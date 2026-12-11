@@ -84,7 +84,7 @@ export default function Modal({ open, onClose, title, children, wide = false }) 
         tabIndex={-1}
         className={[
           'relative w-full outline-none flex flex-col',
-          'rounded-[24px] sm:rounded-[28px]',
+          'rounded-3xl',
           'max-h-[88dvh]',
           'overflow-hidden',
           wide ? 'sm:max-w-2xl' : 'sm:max-w-md',
@@ -109,7 +109,7 @@ export default function Modal({ open, onClose, title, children, wide = false }) 
         {/* Thin accent line at the top */}
         {!isNotebook && (
           <div
-            className="absolute inset-x-0 top-0 h-[1px] rounded-t-[28px] pointer-events-none z-20"
+            className="absolute inset-x-0 top-0 h-[1px] rounded-t-3xl pointer-events-none z-20"
             style={{
               background:
                 'linear-gradient(90deg, transparent, var(--border-card) 40%, var(--accent-color) 50%, var(--border-card) 60%, transparent)',
@@ -120,7 +120,7 @@ export default function Modal({ open, onClose, title, children, wide = false }) 
 
         {/* Header - Fixed & pinned */}
         <div
-          className={`flex items-center justify-between gap-2 px-4 sm:px-5 py-3 shrink-0 z-10 rounded-t-[24px] sm:rounded-t-[28px] ${
+          className={`flex items-center justify-between gap-2 px-4 sm:px-5 py-3 shrink-0 z-10 rounded-t-3xl ${
             isNotebook ? 'nb-modal-header' : ''
           }`}
           style={{

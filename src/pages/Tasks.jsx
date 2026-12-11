@@ -235,7 +235,7 @@ export default function Tasks() {
       {/* ── Handy 1-Row Inline Quick-Add Bar ───────────────────── */}
       <form
         onSubmit={handleInlineAdd}
-        className="p-1.5 sm:p-2 rounded-[22px] border transition-all glass-card flex items-center gap-2 shadow-xs"
+        className="p-1.5 sm:p-2 rounded-2xl border transition-all glass-card flex items-center gap-2 shadow-xs"
         style={{ borderColor: 'var(--border-card)' }}
       >
         {/* Cycle Priority Chip (1 Tap to Change: Med -> High -> Low) */}
@@ -322,7 +322,7 @@ export default function Tasks() {
               >
                 <span>{tab.label}</span>
                 <span
-                  className="text-[9.5px] font-mono px-1.5 py-0.2 rounded-md transition-colors duration-200"
+                  className="text-[9.5px] font-mono px-1.5 py-0.2 rounded-lg transition-colors duration-200"
                   style={{
                     background: active ? 'var(--bg-surface)' : 'var(--bg-card-solid)',
                     color: active ? 'var(--accent-color)' : 'var(--text-muted)',
@@ -419,7 +419,7 @@ export default function Tasks() {
 
       {/* ── Task Content (List for Mobile, List/Kanban for Big Screens) ── */}
       {tasks.length === 0 ? (
-        <Card className="p-8 sm:p-12 text-center rounded-[24px]" hover={false}>
+        <Card className="p-8 sm:p-12 text-center rounded-3xl" hover={false}>
           <EmptyState
             icon={CheckSquare}
             title="No tasks yet"
@@ -429,7 +429,7 @@ export default function Tasks() {
           />
         </Card>
       ) : filtered.length === 0 ? (
-        <Card className="p-8 text-center rounded-[24px]" hover={false}>
+        <Card className="p-8 text-center rounded-3xl" hover={false}>
           <EmptyState
             icon={CheckSquare}
             title="No matching tasks"
@@ -470,7 +470,7 @@ export default function Tasks() {
                     if (dragId) setTaskStatus(dragId, col);
                     setDragId(null);
                   }}
-                  className="min-h-[220px] rounded-[24px] border p-3.5 flex flex-col glass-card"
+                  className="min-h-[220px] rounded-3xl border p-3.5 flex flex-col glass-card"
                   style={{ borderColor: 'var(--border-card)' }}
                 >
                   <div className="mb-2.5 flex items-center justify-between pb-2" style={{ borderBottom: '1px solid var(--border-subtle)' }}>
