@@ -570,7 +570,7 @@ export function AuthShell({ children, activeTab = 'login' }) {
                     <span className="text-[11px] font-medium">Last Updated</span>
                   </div>
                   <span className="text-[11px] font-semibold" style={{ color: 'var(--text-primary)' }}>
-                    04 Dec 2026
+                    11 Dec 2026
                   </span>
                 </div>
               </div>
@@ -591,7 +591,7 @@ export function AuthShell({ children, activeTab = 'login' }) {
                     border: '1px solid color-mix(in srgb, var(--accent-color) 30%, transparent)',
                   }}
                 >
-                  Build #OD-4.12-1
+                  Build #OD-4.12-2
                 </span>
                 <span className="font-medium text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
                   <span className="inline-block w-1.5 h-1.5 rounded-full bg-emerald-500" />

@@ -2,8 +2,8 @@
 
 <div align="center">
 
-![OneDesk Version](https://img.shields.io/badge/version-v3.10.26-6366f1?style=for-the-badge)
-![Build](https://img.shields.io/badge/build-%23OD3.10--1-amber?style=for-the-badge)
+![OneDesk Version](https://img.shields.io/badge/version-v4.12-6366f1?style=for-the-badge)
+![Build](https://img.shields.io/badge/build-%23OD--4.12--2-amber?style=for-the-badge)
 ![React](https://img.shields.io/badge/React-19.2-61dafb?style=for-the-badge&logo=react)
 ![Vite](https://img.shields.io/badge/Vite-8.3-646cff?style=for-the-badge&logo=vite)
 ![TailwindCSS](https://img.shields.io/badge/Tailwind_CSS-v4.3-38bdf8?style=for-the-badge&logo=tailwindcss)

@@ -266,8 +266,8 @@ export const SETTINGS_ITEMS = [
   {
     id: 'app-info',
     label: 'App Info (v4.12)',
-    description: 'Build #OD-4.12-1, Latest Updates changelog & all systems normal status',
-    keywords: ['info', 'app info', 'version', 'build', 'v4.12', 'od-4.12-1', 'phase4', 'release date', 'system info', 'status', 'changelog', 'latest updates', 'developer', 'updates', 'whats new'],
+    description: 'Build #OD-4.12-2, Latest Updates changelog & all systems normal status',
+    keywords: ['info', 'app info', 'version', 'build', 'v4.12', 'od-4.12-2', 'phase4', 'release date', 'system info', 'status', 'changelog', 'latest updates', 'developer', 'updates', 'whats new', 'odee', 'swipe', 'echo grid', 'one-stroke'],
     icon: Info,
     path: '/settings',
     navState: { openModal: 'changelog' },

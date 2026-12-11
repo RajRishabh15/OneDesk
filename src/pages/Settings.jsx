@@ -755,11 +755,11 @@ export default function Settings() {
                   v4.12
                 </span>
                 <span className="text-[11px] font-mono" style={{ color: 'var(--text-muted)' }}>
-                  Build #OD-4.12-1
+                  Build #OD-4.12-2
                 </span>
               </div>
               <p className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>
-                Last updated: <span className="font-medium" style={{ color: 'var(--text-primary)' }}>December 4, 2026</span>
+                Last updated: <span className="font-medium" style={{ color: 'var(--text-primary)' }}>December 11, 2026</span>
               </p>
             </div>
           </div>
@@ -1478,7 +1478,7 @@ export default function Settings() {
                 </span>
               </div>
               <p className="text-[11px] mt-0.5 break-words" style={{ color: 'var(--text-muted)' }}>
-                Released on December 4, 2026 • Build #OD-4.12-1
+                Released on December 11, 2026 • Build #OD-4.12-2
               </p>
             </div>
             <div
@@ -1497,36 +1497,32 @@ export default function Settings() {
           <div className="space-y-2 sm:space-y-2.5 min-w-0">
             {[
               {
-                title: '🎮 Fun Zone: Zen Bubble Pop & Grid Clear',
-                desc: 'Launched the first playable Fun Zone arcade games! Unwind with Zen Bubble Pop or challenge yourself with color-matching Grid Clear combos and best-score tracking.',
+                title: '🤖 Meet Odee, Your Workspace Buddy',
+                desc: 'A friendly floating helper that welcomes you back (or greets you by name on day one), changes faces with soft sound chimes, tracks your cursor, and can be resized, renamed, or moved anywhere on screen. Just ask Odee to switch themes, add tasks, schedule events, or walk you through the whole app step by step.',
               },
               {
-                title: '🔍 New Improved Global Search',
-                desc: 'Upgraded the global search palette with centralized dock alignment, fluid fly-up/fly-down animations, and instant results across tasks, notes, schedule, themes, and settings.',
+                title: '👆 Swipe to Move Around & Springy Tab Animations',
+                desc: 'Switching tabs now glides with a smooth, bouncy pill animation. On phones, you can drag your finger straight across the bottom bar or swipe left and right on pages to move between Home, Tasks, Planner, and Notes—and swipe down to tuck Odee away.',
               },
               {
-                title: '🧭 New Nav Dock for Handy Access',
-                desc: 'Introduced a sleek floating bottom navigation dock for big-screen & mobile devices with Home, Tasks, Center Search (Ctrl+K), Calendar, and Notes.',
+                title: '🎨 Bright Pastel & Matching Dark Themes (+ Notebook Mode)',
+                desc: 'Refreshed the look with seven bright light themes—Sky Mint, Peach Bloom, Cotton Candy, Sunny Citrus, Matcha Frost, Pearl Rose, and Aurora Ice—each with a matching dark mode, alongside Midnight, Daylight, and cozy Notebook Light & Dark.',
               },
               {
-                title: '✨ New Top Nav Bar with Hourly Quotes',
-                desc: 'Streamlined top navigation bar featuring a rhythmic typewriter quote pill that refreshes with a catchy new thought every hour.',
+                title: '🎮 Fun Zone: Bubble Pop, One-Stroke & Echo Grid',
+                desc: 'Three quick break-time games on their own clean pages: Zen Bubble Pop with a live stopwatch, One-Stroke Path single-line puzzles, and Echo Grid memory rounds—all saving your personal bests.',
               },
               {
-                title: '📅 Improved Date & Time Picker',
-                desc: 'Rebuilt viewport-aware, theme-native date and time pickers with quick presets, month/year switcher, interactive steppers, and single-box non-scrollable task & event dialogs.',
+                title: '🔍 Smarter Search, Split Top Bar & Cleaner Overlays',
+                desc: 'Hit Ctrl+K (or tap Search) to jump straight to any task, note, theme, game, or setting. Turning off top-bar quotes in Settings splits the bar smoothly into two floating pills, and background blur behind pop-ups is now lighter and consistent everywhere.',
               },
               {
-                title: '🌸 New Circular Bloom Theme Animations',
-                desc: 'Switching themes now blooms outward in a silky GPU-composited ripple with a luminous accent wavefront across all themes.',
+                title: '📅 Handy Planner & Refreshed Notes Page',
+                desc: 'A cleaner Calendar built for both laptops and phones (keeping the calendar right at the top on mobile), rounded squircle buttons throughout, and a tidier Notes layout with quick starters and clickable checklist boxes.',
               },
               {
-                title: '🛡️ Improved Password Security',
-                desc: 'Strengthened account credential protection, Google OAuth sign-in support, and enhanced password reset & update security.',
-              },
-              {
-                title: '🗑️ Permanent Account Deletion Option',
-                desc: 'Added a secure self-service Danger Zone option in Settings to permanently delete your account and wipe all workspace data.',
+                title: '🛡️ Password Security & Full Data Control',
+                desc: 'Sign in with email or Google, update or reset your password safely, back up and restore your workspace as a JSON file anytime, or permanently delete your account from Settings whenever you choose.',
               },
             ].map((item) => (
               <div
