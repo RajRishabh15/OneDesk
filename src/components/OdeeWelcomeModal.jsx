@@ -521,7 +521,7 @@ export default function OdeeWelcomeModal({
                         }}
                       >
                         {lit ? <Check size={10} style={{ color: c1 }} className="shrink-0" /> : <Wand2 size={10} className="shrink-0" />}
-                        <span className="truncate">{chip.label}</span>
+                        <span className="leading-tight break-words">{chip.label}</span>
                       </div>
                     );
                   })}
@@ -555,8 +555,8 @@ export default function OdeeWelcomeModal({
               borderColor: 'rgba(255,255,255,0.1)',
             }}
           >
-            <div className="flex items-center justify-between gap-2 mb-0.5">
-              <p className="text-xs sm:text-[13px] font-extrabold text-white font-display truncate">
+            <div className="flex items-start justify-between gap-2 mb-0.5">
+              <p className="text-xs sm:text-[13px] font-extrabold text-white font-display leading-snug break-words">
                 {scene.title.replace('{name}', buddyName)}
               </p>
               <span className="text-[9px] font-mono text-slate-300 shrink-0 opacity-80 hidden xs:inline">

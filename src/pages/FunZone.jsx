@@ -369,8 +369,8 @@ export default function FunZone() {
                 <Icon size={18} strokeWidth={2} />
               </div>
               <div className="min-w-0 flex-1">
-                <div className="flex items-center justify-between gap-2">
-                  <h3 className="text-sm font-bold truncate" style={{ color: "var(--text-primary)" }}>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="text-sm font-bold leading-snug break-words" style={{ color: "var(--text-primary)" }}>
                     {name}
                   </h3>
                   <span

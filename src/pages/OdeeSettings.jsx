@@ -328,7 +328,7 @@ export default function OdeeSettings() {
                 </div>
 
                 <div className="flex items-center justify-between gap-1 min-w-0">
-                  <span className="text-xs sm:text-sm font-bold truncate" style={{ color: 'var(--text-primary)' }}>
+                  <span className="text-xs sm:text-sm font-bold leading-snug break-words" style={{ color: 'var(--text-primary)' }}>
                     {pal.label}
                   </span>
                 </div>
@@ -389,7 +389,7 @@ export default function OdeeSettings() {
                 <MessageCircle size={14} />
               </div>
               <div className="min-w-0">
-                <p className="text-xs sm:text-sm font-semibold truncate" style={{ color: 'var(--text-primary)' }}>
+                <p className="text-xs sm:text-sm font-semibold leading-snug break-words" style={{ color: 'var(--text-primary)' }}>
                   Floating &ldquo;Ask {currentBuddyName}&rdquo; Tag
                 </p>
                 <p className="text-[10px] sm:text-xs mt-0.5 leading-relaxed" style={{ color: 'var(--text-muted)' }}>
@@ -433,7 +433,7 @@ export default function OdeeSettings() {
               </div>
             </div>
 
-            <div className="grid grid-cols-3 sm:grid-cols-6 gap-1.5">
+            <div className="grid grid-cols-2 xs:grid-cols-3 sm:grid-cols-6 gap-1.5">
               {MOOD_PRESETS.map((m) => {
                 const active = restingMood === m.id;
                 return (
@@ -445,7 +445,7 @@ export default function OdeeSettings() {
                       updateSetting('odeeRestingMood', m.id);
                       setPreviewMood(m.id);
                     }}
-                    className="py-2 px-2 min-h-[34px] rounded-xl border text-[11px] font-bold transition-all active:scale-95 cursor-pointer truncate"
+                    className="py-2 px-2 min-h-[34px] rounded-xl border text-[11px] font-bold transition-all active:scale-95 cursor-pointer leading-tight"
                     style={
                       active
                         ? {
@@ -556,7 +556,7 @@ export default function OdeeSettings() {
               </button>
             </div>
 
-            <div className="grid grid-cols-4 gap-1.5">
+            <div className="grid grid-cols-2 xs:grid-cols-4 gap-1.5">
               {[
                 { label: 'Compact', val: 80 },
                 { label: 'Default', val: 100 },
@@ -572,7 +572,7 @@ export default function OdeeSettings() {
                       if (playChime) playChime('pop');
                       updateSetting('odeeScale', preset.val);
                     }}
-                    className="py-1.5 px-2 min-h-[32px] rounded-xl border text-[11px] font-bold transition-all active:scale-95 cursor-pointer truncate"
+                    className="py-1.5 px-2 min-h-[32px] rounded-xl border text-[11px] font-bold transition-all active:scale-95 cursor-pointer leading-tight"
                     style={
                       active
                         ? {

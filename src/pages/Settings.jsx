@@ -150,13 +150,13 @@ function SettingRow({ icon: Icon, label, description, children, onClick, danger 
         )}
         <div className="min-w-0 flex-1">
           <p
-            className={`text-xs sm:text-sm font-semibold leading-snug truncate ${danger ? 'text-rose-600 dark:text-rose-400' : ''}`}
+            className={`text-xs sm:text-sm font-semibold leading-snug break-words ${danger ? 'text-rose-600 dark:text-rose-400' : ''}`}
             style={{ color: danger ? undefined : 'var(--text-primary)' }}
           >
             {label}
           </p>
           {description && (
-            <p className="text-[10px] sm:text-xs mt-0.5 leading-relaxed line-clamp-2" style={{ color: 'var(--text-muted)' }}>
+            <p className="text-[10px] sm:text-xs mt-0.5 leading-relaxed break-words" style={{ color: 'var(--text-muted)' }}>
               {description}
             </p>
           )}
@@ -475,13 +475,13 @@ export default function Settings() {
             {/* Non-changeable Name & Email */}
             <div className="min-w-0 flex-1">
               <h2
-                className="text-sm sm:text-lg md:text-xl font-bold font-display tracking-tight truncate"
+                className="text-sm sm:text-lg md:text-xl font-bold font-display tracking-tight leading-snug break-words"
                 style={{ color: 'var(--text-primary)' }}
               >
                 {user?.name || 'User'}
               </h2>
               <p
-                className="text-xs sm:text-sm truncate mt-0.5"
+                className="text-xs sm:text-sm break-all leading-snug mt-0.5"
                 style={{ color: 'var(--text-muted)' }}
               >
                 {user?.email || 'No email associated'}
@@ -518,7 +518,7 @@ export default function Settings() {
         <div className="mt-4 pt-3.5 sm:mt-5 sm:pt-4 border-t border-[var(--border-subtle)] flex flex-row items-center justify-between gap-2 text-xs">
           <div className="flex items-center gap-2 min-w-0" style={{ color: 'var(--text-muted)' }}>
             <Key size={13} className="shrink-0" />
-            <span className="truncate">Password &amp; Security</span>
+            <span className="leading-snug break-words">Password &amp; Security</span>
           </div>
           <button
             type="button"

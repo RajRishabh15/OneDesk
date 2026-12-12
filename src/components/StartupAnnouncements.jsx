@@ -404,7 +404,7 @@ function SwipeableToast({ item, isPhone, onAction, onDone }) {
                 </div>
                 <div className="flex items-center gap-1.5 min-w-0">
                   <p
-                    className="text-xs font-bold truncate leading-tight"
+                    className="text-xs font-bold leading-snug break-words"
                     style={{ color: 'var(--text-primary)' }}
                   >
                     {item.title}

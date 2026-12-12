@@ -1532,7 +1532,7 @@ export default function OdeeBuddy() {
   // On mobile & small screens during active tutorial pointing, dock Odee's face + thought cloud neatly at the
   // opposite screen edge so the highlighted UI element is never hidden behind Odee
   const useSmartMobileDock = Boolean(isMobileScreen && isTutorialCloud && effectiveMobileDock && !hasMovedDrag);
-  const cloudWidth = Math.min(272, Math.max(220, viewport.w - 86));
+  const cloudWidth = Math.min(isMobileScreen ? 304 : 336, Math.max(220, viewport.w - 32));
   const cloudLeftRel = Math.max(10 - renderPos.x, Math.min(renderPos.x + orbFootprint * 0.5 - cloudWidth * 0.5, viewport.w - cloudWidth - 10) - renderPos.x);
 
   const cloudSurfaceStyle = {
@@ -1610,8 +1610,8 @@ export default function OdeeBuddy() {
         className={`pointer-events-auto rounded-3xl border p-3 sm:p-3.5 space-y-2 relative ${extraClass}`}
         style={cloudSurfaceStyle}
       >
-        <div className="flex items-center justify-between gap-2">
-          <div className="min-w-0 flex items-center gap-1.5">
+        <div className="space-y-1">
+          <div className="flex items-center justify-between gap-2">
             <span
               className="text-[9px] font-extrabold uppercase tracking-wider px-1.5 py-0.5 rounded-lg shrink-0"
               style={{
@@ -1621,19 +1621,19 @@ export default function OdeeBuddy() {
             >
               {activeTourStep.areaLabel}
             </span>
-            <h4 className="text-[11.5px] sm:text-xs font-extrabold font-display leading-snug truncate" style={{ color: 'var(--text-primary)' }}>
-              {activeTourStep.title}
-            </h4>
+            <span
+              className="text-[9.5px] font-mono font-bold px-1.5 py-0.5 rounded-lg shrink-0"
+              style={{
+                background: btnSolidBg,
+                color: buddyPalette.dotColor,
+              }}
+            >
+              {safeTourIdx + 1}/{fullTourSteps.length}
+            </span>
           </div>
-          <span
-            className="text-[9.5px] font-mono font-bold px-1.5 py-0.5 rounded-lg shrink-0"
-            style={{
-              background: btnSolidBg,
-              color: buddyPalette.dotColor,
-            }}
-          >
-            {safeTourIdx + 1}/{fullTourSteps.length}
-          </span>
+          <h4 className="text-xs sm:text-[13px] font-extrabold font-display leading-snug break-words" style={{ color: 'var(--text-primary)' }}>
+            {activeTourStep.title}
+          </h4>
         </div>
         <p
           className="text-[11px] leading-relaxed"
@@ -1936,9 +1936,9 @@ export default function OdeeBuddy() {
                       {MOOD_LABELS[computedMood] || 'Guide'}
                     </span>
                   </div>
-                  <p className="text-[10px] font-mono truncate flex items-center gap-1 mt-0.5" style={{ color: 'var(--text-muted)' }}>
+                  <p className="text-[10px] font-mono leading-snug flex flex-wrap items-center gap-1 mt-0.5" style={{ color: 'var(--text-muted)' }}>
                     {!isMobileScreen && <GripHorizontal size={10} className="shrink-0 opacity-70" />}
-                    <span className="truncate">{guide.areaLabel}{isMobileScreen ? ' · Swipe down to close' : ' · Drag anywhere'}</span>
+                    <span className="break-words">{guide.areaLabel}{isMobileScreen ? ' · Swipe down to close' : ' · Drag anywhere'}</span>
                   </p>
                 </div>
               </div>
@@ -2112,9 +2112,9 @@ export default function OdeeBuddy() {
                       color: 'var(--text-primary)',
                     }}
                   >
-                    <span className="flex items-center gap-2 min-w-0">
+                    <span className="flex items-center gap-2 min-w-0 text-left leading-snug">
                       <MousePointerClick size={15} style={{ color: 'var(--accent-color)' }} className="shrink-0" />
-                      <span className="truncate">Get Interactive Tutorial</span>
+                      <span>Get Interactive Tutorial</span>
                     </span>
                     <span
                       className="text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-lg shrink-0"
@@ -2430,7 +2430,7 @@ export default function OdeeBuddy() {
               <span className="h-2.5 w-2.5 rounded-full border" style={cloudSurfaceStyle} />
             </div>
 
-            {renderThoughtCloudCard('w-full max-w-[272px]')}
+            {renderThoughtCloudCard('flex-1 min-w-0 max-w-[300px]')}
           </div>
         ) : (
           <div

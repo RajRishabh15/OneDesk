@@ -2934,7 +2934,7 @@ function NotificationPanel({ dueSoon, todayEvents, todayStr, onClose, onSelectTa
             <Bell size={13} style={{ color: 'var(--accent-color)' }} />
           </div>
           <div className="min-w-0">
-            <p className="text-xs font-bold leading-tight truncate" style={{ color: 'var(--text-primary)' }}>
+            <p className="text-xs font-bold leading-tight break-words" style={{ color: 'var(--text-primary)' }}>
               Notifications
             </p>
             <p className="text-[10px] leading-tight" style={{ color: 'var(--text-muted)' }}>

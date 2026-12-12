@@ -177,8 +177,8 @@ export default function Appearance() {
 
                 <div className="flex items-center justify-between w-full">
                   <div className="min-w-0 pr-1 flex-1">
-                    <div className="flex items-center gap-1.5">
-                      <p className="text-xs sm:text-sm font-bold tracking-tight truncate" style={{ color: 'var(--text-primary)' }}>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <p className="text-xs sm:text-sm font-bold tracking-tight leading-snug break-words" style={{ color: 'var(--text-primary)' }}>
                         {t.name}
                       </p>
                       {isLocked && (
@@ -187,7 +187,7 @@ export default function Appearance() {
                         </span>
                       )}
                     </div>
-                    <p className="text-[10px] sm:text-[11px] truncate mt-0.5" style={{ color: 'var(--text-muted)' }}>
+                    <p className="text-[10px] sm:text-[11px] leading-snug break-words mt-0.5" style={{ color: 'var(--text-muted)' }}>
                       {t.description}
                     </p>
                   </div>
@@ -277,7 +277,7 @@ export default function Appearance() {
                 <Layers size={14} />
               </div>
               <div className="min-w-0">
-                <p className="text-xs sm:text-sm font-semibold truncate" style={{ color: 'var(--text-primary)' }}>
+                <p className="text-xs sm:text-sm font-semibold leading-snug break-words" style={{ color: 'var(--text-primary)' }}>
                   Ambient Background Waves
                 </p>
                 <p className="text-[10px] sm:text-xs mt-0.5 leading-relaxed" style={{ color: 'var(--text-muted)' }}>
@@ -322,7 +322,7 @@ export default function Appearance() {
                 {settings?.soundEffects !== false ? <Volume2 size={14} /> : <VolumeX size={14} />}
               </div>
               <div className="min-w-0">
-                <p className="text-xs sm:text-sm font-semibold truncate" style={{ color: 'var(--text-primary)' }}>
+                <p className="text-xs sm:text-sm font-semibold leading-snug break-words" style={{ color: 'var(--text-primary)' }}>
                   Interactive Sound Effects
                 </p>
                 <p className="text-[10px] sm:text-xs mt-0.5 leading-relaxed" style={{ color: 'var(--text-muted)' }}>
@@ -385,7 +385,7 @@ export default function Appearance() {
                 <Zap size={14} />
               </div>
               <div className="min-w-0">
-                <p className="text-xs sm:text-sm font-semibold truncate" style={{ color: 'var(--text-primary)' }}>
+                <p className="text-xs sm:text-sm font-semibold leading-snug break-words" style={{ color: 'var(--text-primary)' }}>
                   Tactile Spring Physics
                 </p>
                 <p className="text-[10px] sm:text-xs mt-0.5 leading-relaxed" style={{ color: 'var(--text-muted)' }}>
@@ -430,7 +430,7 @@ export default function Appearance() {
                 <CheckCircle2 size={14} />
               </div>
               <div className="min-w-0">
-                <p className="text-xs sm:text-sm font-semibold truncate" style={{ color: 'var(--text-primary)' }}>
+                <p className="text-xs sm:text-sm font-semibold leading-snug break-words" style={{ color: 'var(--text-primary)' }}>
                   Due Task Navigation Badges
                 </p>
                 <p className="text-[10px] sm:text-xs mt-0.5 leading-relaxed" style={{ color: 'var(--text-muted)' }}>
@@ -476,7 +476,7 @@ export default function Appearance() {
                 <Quote size={14} />
               </div>
               <div className="min-w-0">
-                <p className="text-xs sm:text-sm font-semibold truncate" style={{ color: 'var(--text-primary)' }}>
+                <p className="text-xs sm:text-sm font-semibold leading-snug break-words" style={{ color: 'var(--text-primary)' }}>
                   Top Bar Hourly Quotes
                 </p>
                 <p className="text-[10px] sm:text-xs mt-0.5 leading-relaxed" style={{ color: 'var(--text-muted)' }}>
@@ -522,7 +522,7 @@ export default function Appearance() {
                 <Sparkles size={14} />
               </div>
               <div className="min-w-0">
-                <p className="text-xs sm:text-sm font-semibold truncate" style={{ color: 'var(--text-primary)' }}>
+                <p className="text-xs sm:text-sm font-semibold leading-snug break-words" style={{ color: 'var(--text-primary)' }}>
                   Odee Tutorial Buddy
                 </p>
                 <p className="text-[10px] sm:text-xs mt-0.5 leading-relaxed" style={{ color: 'var(--text-muted)' }}>
