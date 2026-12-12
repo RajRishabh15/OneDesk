@@ -18,10 +18,13 @@ const STARTUP_NOTIFICATIONS = [
     icon: Palette,
     badge: 'New',
     title: 'New Themes Announced!',
+    mobileLine: 'New themes announced — check them out',
     body: 'Check out fresh bright & dark palettes like Sky Mint, Peach Bloom & Cotton Candy.',
     ctaLabel: 'Check Themes',
+    mobileCtaLabel: 'Themes',
     targetRoute: '/appearance',
     suppressOnPrefix: '/appearance',
+    mobileOnly: false,
     ariaLabel: 'New themes announced — check them out',
   },
   {
@@ -32,10 +35,13 @@ const STARTUP_NOTIFICATIONS = [
     icon: Gamepad2,
     badge: 'Arcade',
     title: 'New Fun Games in Fun Zone',
+    mobileLine: 'New fun games launched in Fun Zone',
     body: 'One-Stroke Path & Echo Grid launched alongside Zen Bubble Pop—beat your record!',
     ctaLabel: 'Play Games',
+    mobileCtaLabel: 'Play',
     targetRoute: '/fun-zone',
     suppressOnPrefix: '/fun-zone',
+    mobileOnly: false,
     ariaLabel: 'New fun games launched in Fun Zone',
   },
   {
@@ -44,17 +50,20 @@ const STARTUP_NOTIFICATIONS = [
     delayMs: 1750,
     durationMs: 10000,
     icon: ArrowLeftRight,
-    badge: 'Gesture',
+    badge: 'Phone',
     title: 'Swipe Thru the Tabs',
+    mobileLine: 'Swipe thru tabs left or right',
     body: 'Swipe left or right across pages—or glide your finger on the bottom dock to switch tabs.',
     ctaLabel: 'Try It',
+    mobileCtaLabel: 'Try',
     targetRoute: null, // Dynamic next-tab switch
     suppressOnPrefix: null,
+    mobileOnly: true,
     ariaLabel: 'Swipe thru the tabs tip',
   },
 ];
 
-function SwipeableToast({ item, onAction, onDone }) {
+function SwipeableToast({ item, isPhone, onAction, onDone }) {
   const { playChime } = useSettings();
   const { pathname } = useLocation();
   const [visible, setVisible] = useState(false);
@@ -78,7 +87,9 @@ function SwipeableToast({ item, onAction, onDone }) {
     startTime: 0,
   });
 
-  const isSuppressed = Boolean(item.suppressOnPrefix && pathname.startsWith(item.suppressOnPrefix));
+  const isSuppressed =
+    (item.mobileOnly && !isPhone) ||
+    Boolean(item.suppressOnPrefix && pathname.startsWith(item.suppressOnPrefix));
 
   const dismiss = useCallback(
     (dir = 0) => {
@@ -231,7 +242,6 @@ function SwipeableToast({ item, onAction, onDone }) {
   if (!visible || isSuppressed) return null;
 
   const Icon = item.icon;
-  const isMobile = typeof window !== 'undefined' && window.innerWidth < 768;
   const dragOpacity = !entered
     ? 0
     : isInteracting
@@ -241,8 +251,8 @@ function SwipeableToast({ item, onAction, onDone }) {
     : 1;
 
   const transformValue = !entered
-    ? isMobile
-      ? 'translate3d(0, 16px, 0) scale(0.97)'
+    ? isPhone
+      ? 'translate3d(0, 14px, 0) scale(0.97)'
       : 'translate3d(24px, 0, 0) scale(0.97)'
     : closing
     ? swipeDir !== 0
@@ -258,7 +268,7 @@ function SwipeableToast({ item, onAction, onDone }) {
       style={{
         gridTemplateRows: closing ? '0fr' : '1fr',
         opacity: closing ? 0 : 1,
-        paddingBottom: closing ? 0 : 8,
+        paddingBottom: closing ? 0 : isPhone ? 6 : 8,
       }}
     >
       <div className="min-h-0 overflow-visible">
@@ -278,7 +288,9 @@ function SwipeableToast({ item, onAction, onDone }) {
               e.stopPropagation();
             }
           }}
-          className="startup-toast pointer-events-auto relative rounded-3xl border overflow-hidden select-none"
+          className={`startup-toast pointer-events-auto relative rounded-2xl border overflow-hidden select-none ${
+            isPhone ? 'px-2.5 py-2' : 'p-3'
+          }`}
           style={{
             background: 'var(--bg-card-solid)',
             borderColor: 'var(--border-card)',
@@ -293,92 +305,139 @@ function SwipeableToast({ item, onAction, onDone }) {
               : 'opacity 280ms cubic-bezier(0.22, 1, 0.36, 1), transform 320ms cubic-bezier(0.22, 1.14, 0.36, 1)',
           }}
         >
-          {/* Close Button */}
-          <button
-            type="button"
-            onClick={() => {
-              if (playChime) playChime('pop');
-              dismiss(0);
-            }}
-            aria-label="Dismiss notification"
-            className="absolute top-2.5 right-2.5 w-7 h-7 rounded-full border flex items-center justify-center cursor-pointer transition-all hover:scale-105 active:scale-90"
-            style={{
-              borderColor: 'var(--border-subtle)',
-              background: 'var(--bg-surface)',
-              color: 'var(--text-muted)',
-            }}
-          >
-            <X size={12} />
-          </button>
-
-          {/* Header Row */}
-          <div className="flex items-center gap-2.5 mb-1.5 pr-8">
-            <div
-              className="w-7 h-7 rounded-lg flex items-center justify-center shrink-0 shadow-xs"
-              style={{
-                background: 'var(--accent-gradient)',
-                color: 'var(--accent-on-primary, #ffffff)',
-              }}
-            >
-              <Icon size={14} strokeWidth={2.2} />
-            </div>
-            <div className="flex items-center gap-1.5 min-w-0">
-              <p
-                className="text-xs font-bold truncate leading-tight"
-                style={{ color: 'var(--text-primary)' }}
-              >
-                {item.title}
-              </p>
-              <span
-                className="shrink-0 text-[9px] font-extrabold uppercase tracking-wider px-1.5 py-0.5 rounded-lg border"
+          {isPhone ? (
+            /* ── Phone One-Liner Compact Notification ── */
+            <div className="flex items-center gap-2 min-w-0">
+              <div
+                className="w-7 h-7 rounded-xl flex items-center justify-center shrink-0 shadow-xs"
                 style={{
-                  color: 'var(--accent-color)',
-                  background: 'color-mix(in srgb, var(--accent-color) 14%, transparent)',
-                  borderColor: 'color-mix(in srgb, var(--accent-color) 34%, transparent)',
+                  background: 'var(--accent-gradient)',
+                  color: 'var(--accent-on-primary, #ffffff)',
                 }}
               >
-                {item.badge}
-              </span>
+                <Icon size={13} strokeWidth={2.2} />
+              </div>
+
+              <p
+                className="flex-1 min-w-0 text-[11.5px] font-semibold truncate"
+                style={{ color: 'var(--text-primary)' }}
+              >
+                {item.mobileLine}
+              </p>
+
+              <button
+                type="button"
+                onClick={() => {
+                  dismiss(0);
+                  onAction(item);
+                }}
+                className="inline-flex items-center gap-1 px-2.5 py-1 min-h-[28px] rounded-xl text-[10.5px] font-bold shrink-0 cursor-pointer active:scale-95 shadow-xs"
+                style={{
+                  background: 'var(--accent-gradient)',
+                  color: 'var(--accent-on-primary, #ffffff)',
+                }}
+              >
+                <span>{item.mobileCtaLabel}</span>
+                <ArrowRight size={10} strokeWidth={2.4} />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  if (playChime) playChime('pop');
+                  dismiss(0);
+                }}
+                aria-label="Dismiss notification"
+                className="w-6 h-6 rounded-xl border flex items-center justify-center shrink-0 cursor-pointer active:scale-90"
+                style={{
+                  borderColor: 'var(--border-subtle)',
+                  background: 'var(--bg-surface)',
+                  color: 'var(--text-muted)',
+                }}
+              >
+                <X size={11} />
+              </button>
             </div>
-          </div>
+          ) : (
+            /* ── Desktop & Tablet Toast Card ── */
+            <>
+              <button
+                type="button"
+                onClick={() => {
+                  if (playChime) playChime('pop');
+                  dismiss(0);
+                }}
+                aria-label="Dismiss notification"
+                className="absolute top-2.5 right-2.5 w-7 h-7 rounded-full border flex items-center justify-center cursor-pointer transition-all hover:scale-105 active:scale-90"
+                style={{
+                  borderColor: 'var(--border-subtle)',
+                  background: 'var(--bg-surface)',
+                  color: 'var(--text-muted)',
+                }}
+              >
+                <X size={12} />
+              </button>
 
-          {/* Concise Description */}
-          <p
-            className="text-[11px] leading-relaxed mb-2.5"
-            style={{ color: 'var(--text-muted)' }}
-          >
-            {item.body}
-          </p>
+              <div className="flex items-center gap-2.5 mb-1.5 pr-8">
+                <div
+                  className="w-7 h-7 rounded-xl flex items-center justify-center shrink-0 shadow-xs"
+                  style={{
+                    background: 'var(--accent-gradient)',
+                    color: 'var(--accent-on-primary, #ffffff)',
+                  }}
+                >
+                  <Icon size={14} strokeWidth={2.2} />
+                </div>
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <p
+                    className="text-xs font-bold truncate leading-tight"
+                    style={{ color: 'var(--text-primary)' }}
+                  >
+                    {item.title}
+                  </p>
+                  <span
+                    className="shrink-0 text-[9px] font-extrabold uppercase tracking-wider px-1.5 py-0.5 rounded-lg border"
+                    style={{
+                      color: 'var(--accent-color)',
+                      background: 'color-mix(in srgb, var(--accent-color) 14%, transparent)',
+                      borderColor: 'color-mix(in srgb, var(--accent-color) 34%, transparent)',
+                    }}
+                  >
+                    {item.badge}
+                  </span>
+                </div>
+              </div>
 
-          {/* Footer: CTA + Mobile Swipe Hint */}
-          <div className="flex items-center justify-between gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                dismiss(0);
-                onAction(item);
-              }}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[30px] rounded-xl text-[11px] font-bold cursor-pointer transition-all hover:brightness-110 active:scale-95 shadow-xs"
-              style={{
-                background: 'var(--accent-gradient)',
-                color: 'var(--accent-on-primary, #ffffff)',
-              }}
-            >
-              <span>{item.ctaLabel}</span>
-              <ArrowRight size={11} strokeWidth={2.4} />
-            </button>
+              <p
+                className="text-[11px] leading-relaxed mb-2.5"
+                style={{ color: 'var(--text-muted)' }}
+              >
+                {item.body}
+              </p>
 
-            <span
-              className="md:hidden text-[9.5px] font-mono opacity-60 tracking-tight"
-              style={{ color: 'var(--text-muted)' }}
-            >
-              Swipe ↔ dismiss
-            </span>
-          </div>
+              <div className="flex items-center justify-between gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    dismiss(0);
+                    onAction(item);
+                  }}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[30px] rounded-xl text-[11px] font-bold cursor-pointer transition-all hover:brightness-110 active:scale-95 shadow-xs"
+                  style={{
+                    background: 'var(--accent-gradient)',
+                    color: 'var(--accent-on-primary, #ffffff)',
+                  }}
+                >
+                  <span>{item.ctaLabel}</span>
+                  <ArrowRight size={11} strokeWidth={2.4} />
+                </button>
+              </div>
+            </>
+          )}
 
           {/* Countdown Progress Bar */}
           <div
-            className="absolute bottom-0 inset-x-0 h-[2.5px] overflow-hidden"
+            className="absolute bottom-0 inset-x-0 h-[2px] overflow-hidden"
             aria-hidden="true"
           >
             <div
@@ -401,9 +460,19 @@ export default function StartupAnnouncements() {
   const { pathname } = useLocation();
   const { playChime } = useSettings();
   const navTimerRef = useRef(null);
+  const [isPhone, setIsPhone] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth < 768 : false
+  );
 
   useEffect(() => {
-    return () => clearTimeout(navTimerRef.current);
+    const mq = window.matchMedia('(max-width: 767px)');
+    const sync = () => setIsPhone(mq.matches);
+    sync();
+    mq.addEventListener('change', sync);
+    return () => {
+      mq.removeEventListener('change', sync);
+      clearTimeout(navTimerRef.current);
+    };
   }, []);
 
   const handleAction = useCallback(
@@ -427,25 +496,39 @@ export default function StartupAnnouncements() {
     <>
       <div
         data-no-page-swipe="true"
-        className="fixed z-[45] pointer-events-none inset-x-3.5 flex flex-col items-center md:inset-x-auto md:right-5 md:bottom-[88px] xl:bottom-5 md:items-end"
-        style={{ bottom: 'max(78px, calc(68px + env(safe-area-inset-bottom, 0px)))' }}
+        className="startup-toast-stack fixed z-[45] pointer-events-none inset-x-3 flex flex-col items-center md:inset-x-auto md:right-5 md:items-end"
       >
         {STARTUP_NOTIFICATIONS.map((item) => (
-          <SwipeableToast key={item.id} item={item} onAction={handleAction} />
+          <SwipeableToast key={item.id} item={item} isPhone={isPhone} onAction={handleAction} />
         ))}
       </div>
 
       <style>{`
+        .startup-toast-stack {
+          bottom: max(84px, calc(74px + env(safe-area-inset-bottom, 0px)));
+        }
+
+        @media (min-width: 768px) {
+          .startup-toast-stack {
+            bottom: 88px;
+          }
+        }
+
+        @media (min-width: 1280px) {
+          .startup-toast-stack {
+            bottom: 20px;
+          }
+        }
+
         .startup-toast {
-          width: min(312px, calc(100vw - 28px));
-          padding: 11px 13px 12px;
+          width: min(312px, calc(100vw - 24px));
           box-sizing: border-box;
         }
 
         @media (max-width: 767px) {
           .startup-toast {
             width: 100%;
-            max-width: 360px;
+            max-width: 390px;
           }
         }
 
