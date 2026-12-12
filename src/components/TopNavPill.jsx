@@ -1065,6 +1065,7 @@ export default function TopNavPill() {
       <div className="hidden md:flex fixed bottom-5 inset-x-0 z-40 justify-center px-6 pointer-events-none select-none">
           <nav
           ref={desktopDockRef}
+          data-odee-target="nav-desktop-dock"
           className={`pointer-events-auto relative flex items-center gap-1.5 px-3 py-2 rounded-3xl transition-all duration-300${isNotebook ? ' nb-bookmark-pill' : ''}`}
           style={{
             background:     'var(--bg-card-solid)',
@@ -1687,6 +1688,7 @@ export default function TopNavPill() {
         {/* Simple Squircle Dock Shell — 100% Theme Adaptive (No Glass Gimmicks) */}
         <div
           ref={mobileDockRef}
+          data-odee-target="nav-bottom-dock-mobile"
           className="relative w-full h-[64px] rounded-3xl border px-2 grid grid-cols-5 items-center justify-items-center transition-all duration-200 z-10"
           style={{
             background: 'var(--bg-card-solid)',

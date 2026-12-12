@@ -19,44 +19,52 @@ import { ODEE_THEMES, getOdeeTheme } from '../utils/odeeThemes';
 
 const TOTAL_DURATION_MS = 18000;
 
-const SCENES = [
-  {
-    id: 'hello',
-    startMs: 0,
-    endMs: 4500,
-    tag: '01 · Hello',
-    title: "Hi! I'm {name}",
-    subtitle: "I'm your helper inside OneDesk. Tap me anytime if you want a quick hand or simple tips.",
-    mood: 'excited',
-  },
-  {
-    id: 'point',
-    startMs: 4500,
-    endMs: 9500,
-    tag: '02 · Quick Tour',
-    title: 'I Can Show You Around',
-    subtitle: 'Tap "Get Tutorial" and I will walk you through every page with a clear arrow and speech cloud.',
-    mood: 'curious',
-  },
-  {
-    id: 'ai',
-    startMs: 9500,
-    endMs: 14000,
-    tag: '03 · Ask Me',
-    title: 'Just Tell Me What To Do',
-    subtitle: 'Open my AI tab to switch app colors, add a task, book an event, or change my name.',
-    mood: 'thinking',
-  },
-  {
-    id: 'ready',
-    startMs: 14000,
-    endMs: 18000,
-    tag: '04 · All Yours',
-    title: 'Move Me Anywhere',
-    subtitle: 'Drag me to any corner, pick a color below, and press Meet {name} when you are ready!',
-    mood: 'wink',
-  },
-];
+function getWelcomeScenes(isMobile) {
+  return [
+    {
+      id: 'hello',
+      startMs: 0,
+      endMs: 4500,
+      tag: '01 · Hello',
+      title: "Hi! I'm {name}",
+      subtitle: isMobile
+        ? "I'm your pocket helper in OneDesk. Tap me anytime for quick mobile tips or hands-free actions."
+        : "I'm your helper inside OneDesk. Click me anytime for quick help or instant commands.",
+      mood: 'excited',
+    },
+    {
+      id: 'point',
+      startMs: 4500,
+      endMs: 9500,
+      tag: '02 · Quick Tour',
+      title: isMobile ? 'Mobile Gesture Tour' : 'I Can Show You Around',
+      subtitle: isMobile
+        ? 'Tap "Get Tutorial" and I will show you page swipes, bottom dock scrubbing, More drawer, and touch tools.'
+        : 'Click "Get Tutorial" and I will walk you through every desktop view, Kanban board, and shortcut with my arrow.',
+      mood: 'curious',
+    },
+    {
+      id: 'ai',
+      startMs: 9500,
+      endMs: 14000,
+      tag: '03 · Ask Me',
+      title: 'Just Tell Me What To Do',
+      subtitle: 'Open my AI box to switch themes, add tasks, book events, or change my name and mood.',
+      mood: 'thinking',
+    },
+    {
+      id: 'ready',
+      startMs: 14000,
+      endMs: 18000,
+      tag: '04 · All Yours',
+      title: isMobile ? 'Move & Swipe Anytime' : 'Move Me Anywhere',
+      subtitle: isMobile
+        ? 'Drag my orb to any edge, swipe down my menu to close anytime, pick a color below, and tap Meet {name}!'
+        : 'Drag me to any corner, pick a color below, and press Meet {name} when you are ready!',
+      mood: 'wink',
+    },
+  ];
+}
 
 function formatSec(ms) {
   const s = Math.max(0, Math.min(18, Math.floor(ms / 1000)));
@@ -77,9 +85,14 @@ export default function OdeeWelcomeModal({
   const [muted, setMuted] = useState(false);
   const [pokeCount, setPokeCount] = useState(0);
   const [bursts, setBursts] = useState([]);
+  const [isMobileView, setIsMobileView] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth < 768 : false
+  );
   const [isCompact, setIsCompact] = useState(() =>
     typeof window !== 'undefined' ? window.innerWidth < 480 : false
   );
+
+  const scenes = useMemo(() => getWelcomeScenes(isMobileView), [isMobileView]);
 
   const lastSceneRef = useRef(-1);
   const mutedRef = useRef(muted);
@@ -96,6 +109,7 @@ export default function OdeeWelcomeModal({
 
   useEffect(() => {
     function onResize() {
+      setIsMobileView(window.innerWidth < 768);
       setIsCompact(window.innerWidth < 480);
     }
     window.addEventListener('resize', onResize, { passive: true });
@@ -139,11 +153,11 @@ export default function OdeeWelcomeModal({
   }, [open, playing]);
 
   const currentSceneIdx = useMemo(() => {
-    const idx = SCENES.findIndex((s) => elapsedMs >= s.startMs && elapsedMs < s.endMs);
-    return idx === -1 ? SCENES.length - 1 : idx;
-  }, [elapsedMs]);
+    const idx = scenes.findIndex((s) => elapsedMs >= s.startMs && elapsedMs < s.endMs);
+    return idx === -1 ? scenes.length - 1 : idx;
+  }, [elapsedMs, scenes]);
 
-  const scene = SCENES[currentSceneIdx] || SCENES[0];
+  const scene = scenes[currentSceneIdx] || scenes[0];
   const sceneSpan = Math.max(1, scene.endMs - scene.startMs);
   const sceneProgress = Math.min(1, Math.max(0, (elapsedMs - scene.startMs) / sceneSpan));
 
@@ -153,10 +167,10 @@ export default function OdeeWelcomeModal({
     if (lastSceneRef.current !== currentSceneIdx) {
       lastSceneRef.current = currentSceneIdx;
       if (!mutedRef.current && playChime) {
-        playChime(currentSceneIdx === SCENES.length - 1 ? 'success' : 'pop');
+        playChime(currentSceneIdx === scenes.length - 1 ? 'success' : 'pop');
       }
     }
-  }, [open, playing, currentSceneIdx, playChime]);
+  }, [open, playing, currentSceneIdx, playChime, scenes.length]);
 
   // Keyboard shortcuts: Escape = skip, Space = play/pause
   useEffect(() => {
@@ -209,8 +223,8 @@ export default function OdeeWelcomeModal({
 
   function jumpToScene(idx) {
     if (!muted && playChime) playChime('pop');
-    const clampedIdx = Math.max(0, Math.min(SCENES.length - 1, idx));
-    const target = SCENES[clampedIdx];
+    const clampedIdx = Math.max(0, Math.min(scenes.length - 1, idx));
+    const target = scenes[clampedIdx];
     if (!target) return;
     lastSceneRef.current = clampedIdx;
     setElapsedMs(target.startMs + 20);
@@ -399,7 +413,7 @@ export default function OdeeWelcomeModal({
             className="relative z-20 px-3 pt-2.5 pb-1 flex items-center gap-1.5"
             onClick={(e) => e.stopPropagation()}
           >
-            {SCENES.map((s, idx) => {
+            {scenes.map((s, idx) => {
               const fill =
                 idx < currentSceneIdx
                   ? 100

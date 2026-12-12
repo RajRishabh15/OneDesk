@@ -470,6 +470,7 @@ export default function OdeeSettings() {
 
           {/* Floating Orb Size Adjuster */}
           <div
+            data-odee-target="odee-size-adjuster"
             className="p-3.5 sm:p-4 rounded-2xl border space-y-3"
             style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
           >

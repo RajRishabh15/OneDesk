@@ -215,6 +215,7 @@ export default function FunZone() {
       {/* ── One-Stroke Path Card ──────────────────────────────── */}
       <button
         type="button"
+        data-odee-target="fun-onestroke-card"
         onClick={() => {
           if (playChime) playChime("pop");
           navigate("/fun-zone/one-stroke");
@@ -278,6 +279,7 @@ export default function FunZone() {
       {/* ── Echo Grid Card ────────────────────────────────────── */}
       <button
         type="button"
+        data-odee-target="fun-echogrid-card"
         onClick={() => {
           if (playChime) playChime("pop");
           navigate("/fun-zone/echo-grid");

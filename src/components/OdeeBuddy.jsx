@@ -91,49 +91,71 @@ function buildRouteGuides({ isMobile, isTabletLayout, isTouch }) {
       areaLabel: 'Home',
       nextRoute: '/tasks',
       nextLabel: 'Tour Tasks →',
-      steps: [
-        {
-          mood: 'happy',
-          title: "Hi, I'm Odee",
-          body: 'This is your Home page. Let me show you around the whole app step by step.',
-          targetSelector: '[data-odee-target="dash-brief"]',
-        },
-        {
-          mood: 'curious',
-          title: 'Your main task today',
-          body: `Here is your most important task right now. ${act} Done as soon as you finish it.`,
-          targetSelector: '[data-odee-target="dash-focus-task"]',
-        },
-        {
-          mood: 'excited',
-          title: 'Quick notes pad',
-          body: 'Jot down fast thoughts here without leaving Home, or switch tabs to see your saved notes.',
-          targetSelector: '[data-odee-target="dash-scratchpad"]',
-        },
-        isMobile
-          ? {
+      steps: isMobile
+        ? [
+            {
+              mood: 'happy',
+              title: "Hi, I'm Odee",
+              body: 'Welcome to Home on mobile! Swipe left or right anywhere on a page to slide smoothly between Home, Tasks, Planner, and Notes.',
+              targetSelector: '[data-odee-target="dash-brief"]',
+            },
+            {
+              mood: 'excited',
+              title: 'Bottom dock & finger glide',
+              body: 'Tap any tab here or slide your finger straight across the bottom dock—the highlight pill glides along with your thumb!',
+              targetSelector: '[data-odee-target="nav-bottom-dock-mobile"]',
+            },
+            {
               mood: 'wink',
-              title: 'Quick search icon',
-              body: 'Tap the search button at the top right anytime to find tasks, notes, events, or pages.',
+              title: 'More menu (swipe down)',
+              body: 'Tap More on the right for Settings, Themes, and Fun Zone games—and swipe down on the drawer anytime to close it.',
+              targetSelector: '[data-odee-target="nav-more-mobile"]',
+            },
+            {
+              mood: 'curious',
+              title: 'Search & swipeable tips',
+              body: 'Tap Search up top anytime to find items fast. Notice our startup notification tips? Just swipe them left or right to dismiss.',
               targetSelector: '[data-odee-target="nav-search-mobile"]',
-            }
-          : {
+            },
+            {
+              mood: 'happy',
+              title: 'Top task & quick pad',
+              body: 'Tap Done right on today’s top focus task when it is finished, or scroll down to jot fast thoughts in the Scratchpad.',
+              targetSelector: '[data-odee-target="dash-focus-task"], [data-odee-target="dash-scratchpad"]',
+            },
+          ]
+        : [
+            {
+              mood: 'happy',
+              title: "Hi, I'm Odee",
+              body: 'This is your Home workspace. Let me walk you through the desktop layout, shortcuts, and pages step by step.',
+              targetSelector: '[data-odee-target="dash-brief"]',
+            },
+            {
+              mood: 'curious',
+              title: 'Your main focus task',
+              body: 'Here is your most important task right now. Click Done as soon as you finish it.',
+              targetSelector: '[data-odee-target="dash-focus-task"]',
+            },
+            {
+              mood: 'excited',
+              title: 'Quick notes scratchpad',
+              body: 'Jot fast thoughts right on Home without leaving your dashboard, or open Notes for folders and pinned cards.',
+              targetSelector: '[data-odee-target="dash-scratchpad"]',
+            },
+            {
               mood: 'wink',
-              title: 'Quick search bar',
-              body: 'Click Search (or press Ctrl+K) anytime to jump straight to a page, task, note, or theme.',
+              title: 'Command Search (Ctrl+K)',
+              body: 'Click Search (or press Ctrl+K) anywhere to jump straight to a page, task, note, event, or theme.',
               targetSelector: '[data-odee-target="nav-search"]',
             },
-        ...(isMobile
-          ? [
-              {
-                mood: 'happy',
-                title: 'More menu down below',
-                body: 'Tap More on the bottom bar anytime to open Settings, Themes, and the Fun Zone games.',
-                targetSelector: '[data-odee-target="nav-more-mobile"]',
-              },
-            ]
-          : []),
-      ],
+            {
+              mood: 'happy',
+              title: 'Floating nav dock & keys',
+              body: 'Glide between tabs here, or press "g" then d (Home), t (Tasks), c (Calendar), n (Notes), or s (Settings).',
+              targetSelector: '[data-odee-target="nav-desktop-dock"]',
+            },
+          ],
     },
     {
       match: (p) => p.startsWith('/tasks'),
@@ -145,28 +167,28 @@ function buildRouteGuides({ isMobile, isTabletLayout, isTouch }) {
         {
           mood: 'happy',
           title: 'Set task priority',
-          body: `${act} this chip to pick Medium, High, or Low before you add a new task.`,
+          body: `${act} this chip to pick Medium, High, or Low before adding a new task in the quick bar.`,
           targetSelector: '[data-odee-target="tasks-priority"]',
         },
         isMobile
           ? {
               mood: 'curious',
-              title: 'Filter your tasks',
-              body: 'Tap or swipe these tabs to see All, To Do, In Progress, or Done tasks.',
+              title: 'Swipe filter tabs',
+              body: 'On phones, tasks stay in a thumb-friendly list. Tap or swipe All, To Do, In Progress, or Done—the pill follows smoothly.',
               targetSelector: '[data-odee-target="tasks-status-tabs"]',
             }
           : {
               mood: 'curious',
-              title: 'List & Kanban views',
+              title: 'List & 3-column Kanban',
               body: 'Switch between simple list rows and the 3-column Kanban board right from these two buttons.',
               targetSelector: '[data-odee-target="tasks-view-toggle"]',
             },
         {
           mood: 'wink',
-          title: 'Your task cards',
+          title: isMobile ? 'Always-ready card buttons' : 'Task cards & Kanban drag',
           body: isMobile || isTouch
-            ? 'Tap the circle to finish a task, or use the edit and delete buttons always shown on each card.'
-            : 'Check off tasks you finish, hover to edit or delete, or drag tasks across Kanban columns.',
+            ? 'Tap the circle to complete a task. Edit and delete buttons stay permanently visible on mobile so no hover is needed.'
+            : 'Check off finished tasks, hover cards to reveal edit/delete actions, or drag tasks directly across Kanban columns.',
           targetSelector: '[data-odee-target="tasks-list"]',
         },
       ],
@@ -180,20 +202,26 @@ function buildRouteGuides({ isMobile, isTabletLayout, isTouch }) {
       steps: [
         {
           mood: 'excited',
-          title: 'Quick note starters',
-          body: `${act} Checklist, Daily Log, Meeting, or Idea to start a ready note right away.`,
+          title: '1-tap note templates',
+          body: isMobile
+            ? 'Swipe this horizontal template bar and tap Checklist, Daily Log, Meeting, or Idea to start a note instantly.'
+            : 'Click Checklist, Daily Log, Meeting, or Idea to launch a structured note right away.',
           targetSelector: '[data-odee-target="notes-templates"]',
         },
         {
           mood: 'happy',
-          title: 'Checklists right on cards',
-          body: 'Lines that start with "- [ ]" turn into checkboxes you can tick right on the card.',
+          title: isMobile ? 'Touch checklists & pins' : 'Checklists right on cards',
+          body: isMobile || isTouch
+            ? 'Lines starting with "- [ ]" become tappable checkboxes on the card, and edit/delete icons stay easy to tap without hover.'
+            : 'Lines that start with "- [ ]" turn into live checkboxes on your card—hover a card to pin, recolor, edit, or delete.',
           targetSelector: '[data-odee-target="notes-grid"], [data-odee-target="notes-quick-capture"]',
         },
         {
           mood: 'curious',
-          title: 'Find & organize notes',
-          body: 'Search notes, show only Pinned ones, sort them, or switch between grid and list view here.',
+          title: 'Search, pin & layout',
+          body: isMobile
+            ? 'Filter notes, tap Pinned, pick colors, or toggle between compact stack and full cards right here.'
+            : 'Search notes, show only Pinned ones, sort cards, or switch cleanly between multi-column grid and list view.',
           targetSelector: '[data-odee-target="notes-command-strip"]',
         },
       ],
@@ -208,21 +236,25 @@ function buildRouteGuides({ isMobile, isTabletLayout, isTouch }) {
         {
           mood: 'happy',
           title: 'Pick your calendar view',
-          body: 'Switch between Day, Agenda, Week, or Month to look at your plans however you like.',
+          body: isMobile
+            ? 'Tap Day, Agenda, Week, or Month up top—the highlighter slides smoothly to show your schedule your way.'
+            : 'Switch between Day, Agenda, Week, or Month to browse upcoming plans and due tasks.',
           targetSelector: '[data-odee-target="cal-view-modes"]',
         },
         {
           mood: 'curious',
-          title: isTabletLayout ? 'Top calendar & strip view' : 'Side mini calendar',
+          title: isTabletLayout ? 'Top calendar & Strip fold' : 'Sticky side mini calendar',
           body: isTabletLayout
-            ? 'Your calendar sits right at the top on smaller screens. Tap Strip to fold it into one neat week row.'
-            : 'Pick any date on this side calendar to jump straight to that day’s plans.',
+            ? 'On phones and tablets, your mini calendar sits right at the top for fast reach. Tap Strip to fold it into one neat 7-day row!'
+            : 'Your mini calendar stays anchored to the side on laptop screens—click any day to jump right to it.',
           targetSelector: '[data-odee-target="cal-date-jump"]',
         },
         {
           mood: 'excited',
-          title: 'Day schedule & deadlines',
-          body: `${act} an empty hour slot to add an event, or hit Today at the top to jump back.`,
+          title: isMobile ? 'Tap slots & jump to Today' : 'Day stream & deadlines',
+          body: isMobile
+            ? 'Tap any empty hour slot to schedule an event fast, or hit Today up top to jump back.'
+            : 'Click any open time slot to create an event, or click Today at the top-right to snap back to today.',
           targetSelector: '[data-odee-target="cal-main-stream"], [data-odee-target="cal-today-btn"]',
         },
       ],
@@ -236,15 +268,19 @@ function buildRouteGuides({ isMobile, isTabletLayout, isTouch }) {
       steps: [
         {
           mood: 'excited',
-          title: 'Take a quick break',
-          body: `${act} Play Now to open Zen Bubble Pop on its own clean screen and relax between tasks.`,
+          title: '3 relaxing mini-games',
+          body: isMobile
+            ? 'Play Zen Bubble Pop with a live stopwatch, trace One-Stroke Path with your finger, or test memory on Echo Grid!'
+            : 'Play Zen Bubble Pop with stopwatch records, solve One-Stroke Path puzzles, or repeat melodies on Echo Grid.',
           targetSelector: '[data-odee-target="fun-bubble-card"]',
         },
         {
           mood: 'wink',
-          title: 'Your personal scores',
-          body: 'See your fastest time, total bubbles popped, and best score right here.',
-          targetSelector: '[data-odee-target="fun-records"]',
+          title: isMobile ? 'Touch arcade & records' : 'Mouse, keys & personal bests',
+          body: isMobile
+            ? 'Every game opens on its own full-screen mobile stage and saves your best times, streak scores, and solved levels.'
+            : 'Each game opens on its own distraction-free page with best time records, streak scores, and a Reset Stats option.',
+          targetSelector: '[data-odee-target="fun-onestroke-card"], [data-odee-target="fun-records"]',
         },
       ],
     },
@@ -259,14 +295,16 @@ function buildRouteGuides({ isMobile, isTabletLayout, isTouch }) {
           mood: 'happy',
           title: 'Appearance & Look',
           body: isMobile
-            ? 'Open this anytime to change app colors, background waves, and sound effects.'
-            : 'Open this anytime to change app colors, background waves, sound effects, and top bar quotes.',
+            ? 'Open Appearance to switch between bright/dark palettes, Notebook themes, ambient waves, and chime sounds.'
+            : 'Open Appearance to pick from 14 bright/dark palettes, Notebook mode, background waves, and top bar quotes.',
           targetSelector: '[data-odee-target="settings-themes-card"]',
         },
         {
           mood: 'wink',
-          title: 'Customize Odee',
-          body: 'Go here to change my name, pick my glow color, or watch my intro video again.',
+          title: isMobile ? 'Customize Odee & Size' : 'Customize Odee Buddy',
+          body: isMobile
+            ? 'Go here to rename me, pick my pastel glow, shrink or enlarge my orb size for your phone screen, or replay my video.'
+            : 'Go here to rename me, pick my pastel glow, adjust my orb size, or replay my animated welcome intro.',
           targetSelector: '[data-odee-target="settings-odee-card"]',
         },
       ],
@@ -280,26 +318,33 @@ function buildRouteGuides({ isMobile, isTabletLayout, isTouch }) {
       steps: [
         {
           mood: 'excited',
-          title: 'Pick your app theme',
-          body: 'Choose Notebook Light, Sky Mint, Peach Bloom, Midnight, or any dark/light style to change the look of OneDesk.',
+          title: '14 bright & dark themes',
+          body: 'Pick Sky Mint, Peach Bloom, Cotton Candy, Sunny Citrus, Matcha Frost, Midnight, or Notebook Light/Dark in one tap.',
           targetSelector: '[data-odee-target="appearance-themes"], [data-odee-target="settings-themes-card"]',
         },
-        ...(!isMobile
+        ...(isMobile
           ? [
               {
-                mood: 'thinking',
-                title: 'Split or join the top bar',
-                body: 'Turn hourly quotes off to split the desktop top bar into two corner bars, or leave it on for one joined bar.',
-                targetSelector: '[data-odee-target="settings-quotes-toggle"], [data-odee-target="settings-themes-card"]',
+                mood: 'curious',
+                title: 'Resize or hide Odee',
+                body: 'Inside Odee Settings you can resize my floating orb (75%–145%), toggle my label, or hide me anytime from right here.',
+                targetSelector: '[data-odee-target="odee-size-adjuster"], [data-odee-target="settings-odee-toggle"], [data-odee-target="settings-odee-card"]',
               },
             ]
-          : []),
-        {
-          mood: 'happy',
-          title: 'Show or hide Odee',
-          body: 'You can hide or bring me back anytime right here whenever you want a quieter screen.',
-          targetSelector: '[data-odee-target="settings-odee-toggle"], [data-odee-target="settings-odee-card"]',
-        },
+          : [
+              {
+                mood: 'thinking',
+                title: 'Split or join top bar',
+                body: 'Turn Top Bar Hourly Quotes off to smoothly split the desktop top nav bar into two corner pills, or keep quotes joined.',
+                targetSelector: '[data-odee-target="settings-quotes-toggle"], [data-odee-target="settings-themes-card"]',
+              },
+              {
+                mood: 'happy',
+                title: 'Show, resize or hide Odee',
+                body: 'Toggle me on or off anytime right here, or resize my floating orb inside Odee Settings.',
+                targetSelector: '[data-odee-target="odee-size-adjuster"], [data-odee-target="settings-odee-toggle"], [data-odee-target="settings-odee-card"]',
+              },
+            ]),
       ],
     },
   ];
@@ -345,12 +390,12 @@ function getWorkspaceQuickPrompts(isMobile) {
   return [
     isMobile
       ? {
-          id: 'mobile-hub',
-          label: 'Where are Settings & Games?',
-          mood: 'wink',
-          reply: 'On mobile screens, tap the More button at the bottom bar to find Settings, Themes, and Fun Zone games.',
-          actionLabel: 'Go to Settings',
-          actionPath: '/settings',
+          id: 'mobile-swipes',
+          label: 'Swipe gestures on phone',
+          mood: 'excited',
+          reply: 'Swipe left or right across Home, Tasks, Planner & Notes—or glide your finger on the bottom dock! Swipe down on More or Odee to close, and swipe left/right on startup tips to dismiss.',
+          actionLabel: 'Go to Tasks',
+          actionPath: '/tasks',
         }
       : {
           id: 'shortcuts',
@@ -360,40 +405,53 @@ function getWorkspaceQuickPrompts(isMobile) {
           actionLabel: 'Open Search',
           actionType: 'openSearch',
         },
+    isMobile
+      ? {
+          id: 'mobile-hub',
+          label: 'Where are Settings & Games?',
+          mood: 'wink',
+          reply: 'On phones, tap More at the bottom-right to open Settings, Themes, or Fun Zone—and swipe down anytime to tuck the More menu away.',
+          actionLabel: 'Open Settings',
+          actionPath: '/settings',
+        }
+      : {
+          id: 'splitnav',
+          label: 'Split or join top bar',
+          mood: 'curious',
+          reply: 'Turning off Top Bar Quotes splits the desktop top bar into two neat corner bubbles. Click below to toggle it live!',
+          actionLabel: 'Toggle Quotes',
+          actionType: 'toggleQuotes',
+        },
+    isMobile
+      ? {
+          id: 'fun-break',
+          label: '3 Arcade Games',
+          mood: 'excited',
+          reply: 'Open Fun Zone from More to play Zen Bubble Pop, trace One-Stroke Path with your finger, or repeat sound melodies in Echo Grid!',
+          actionLabel: 'Open Fun Zone',
+          actionPath: '/fun-zone',
+        }
+      : {
+          id: 'kanban-board',
+          label: 'List vs Kanban board',
+          mood: 'curious',
+          reply: 'On laptops, click the Board toggle on Tasks to drag cards across To Do, In Progress, and Done Kanban columns.',
+          actionLabel: 'Go to Tasks',
+          actionPath: '/tasks',
+        },
     {
       id: 'checklists',
       label: 'Note checklists',
       mood: 'thinking',
-      reply: 'Type "- [ ] Buy milk" inside any note to get real checkboxes right on your Note Card!',
+      reply: 'Type "- [ ] Buy milk" inside any note (or tap Checklist in Templates) to get real checkboxes right on your Note Card!',
       actionLabel: 'Go to Notes',
       actionPath: '/notes',
     },
-    ...(isMobile
-      ? [
-          {
-            id: 'fun-break',
-            label: 'Play a quick game',
-            mood: 'excited',
-            reply: 'Need a short break? Open Fun Zone from More to play Zen Bubble Pop cleanly on its own page.',
-            actionLabel: 'Open Fun Zone',
-            actionPath: '/fun-zone',
-          },
-        ]
-      : [
-          {
-            id: 'splitnav',
-            label: 'Split top bar',
-            mood: 'curious',
-            reply: 'Turning off Top Bar Quotes splits the top bar into two neat corner bars. Tap below to try it!',
-            actionLabel: 'Toggle Quotes',
-            actionType: 'toggleQuotes',
-          },
-        ]),
     {
       id: 'themes',
-      label: 'Colors & Notebook look',
+      label: '14 Themes & Notebook look',
       mood: 'excited',
-      reply: 'Try Notebook Light or Dark for lined paper style, or pick from all 18 color themes!',
+      reply: 'Try Sky Mint, Peach Bloom, Cotton Candy, Sunny Citrus, Matcha Frost, or Notebook Light/Dark—in both light and dark modes!',
       actionLabel: 'Browse Themes',
       actionPath: '/settings/appearance',
     },
