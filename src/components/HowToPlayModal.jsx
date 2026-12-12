@@ -170,6 +170,42 @@ function EchoGridDemo() {
   );
 }
 
+function ReactionSpeedDemo() {
+  const [step, setStep] = useState(0);
+
+  useEffect(() => {
+    const id = setInterval(() => {
+      setStep((s) => (s + 1) % 4);
+    }, 900);
+    return () => clearInterval(id);
+  }, []);
+
+  const isGo = step >= 2;
+
+  return (
+    <div
+      className="rounded-2xl border p-4 flex flex-col items-center justify-center gap-2 relative overflow-hidden"
+      style={{
+        background: isGo ? "rgba(16, 185, 129, 0.18)" : "rgba(244, 63, 94, 0.14)",
+        borderColor: isGo ? "#34d399" : "rgba(244, 63, 94, 0.45)",
+      }}
+    >
+      <span
+        className="text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full"
+        style={{
+          background: isGo ? "#10b981" : "rgba(244, 63, 94, 0.25)",
+          color: isGo ? "#ffffff" : "#fda4af",
+        }}
+      >
+        {isGo ? (step === 3 ? "196 ms · Tap!" : "Green — Tap Now!") : "Red — Wait…"}
+      </span>
+      <p className="text-xs font-bold" style={{ color: "var(--text-primary)" }}>
+        {isGo ? "Clock your fastest millisecond score" : "Hold until the screen flashes green"}
+      </p>
+    </div>
+  );
+}
+
 export default function HowToPlayModal({
   open,
   onClose,
@@ -219,6 +255,7 @@ export default function HowToPlayModal({
         {/* Animated Mini-Video Tutorial */}
         {type === "one-stroke" && <OneStrokeDemo />}
         {type === "echo-grid" && <EchoGridDemo />}
+        {type === "reaction-speed" && <ReactionSpeedDemo />}
 
         {/* Step-by-step rules */}
         <ol className="space-y-2 text-xs sm:text-sm" style={{ color: "var(--text-secondary)" }}>

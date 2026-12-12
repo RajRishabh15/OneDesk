@@ -9,7 +9,6 @@ import {
   Grid3X3,
   Zap,
   Keyboard,
-  Clock,
   GitCommitHorizontal,
   Music,
 } from "lucide-react";
@@ -36,13 +35,6 @@ const UPCOMING_GAMES = [
     desc: "30-second WPM challenge powered by OneDesk hourly quotes.",
     icon: Keyboard,
     color: "#818cf8",
-    badge: "Coming Soon",
-  },
-  {
-    name: "Reaction Speed",
-    desc: "Test your millisecond reflexes and climb the leaderboard.",
-    icon: Clock,
-    color: "#f472b6",
     badge: "Coming Soon",
   },
 ];
@@ -90,6 +82,24 @@ export default function FunZone() {
       return parseInt(localStorage.getItem("onedesk_funzone_echogrid_best") || "0", 10) || 0;
     } catch {
       return 0;
+    }
+  })();
+
+  const reactionBestSingle = (() => {
+    try {
+      const v = parseInt(localStorage.getItem("onedesk_funzone_reaction_best") || "0", 10);
+      return v > 0 ? v : null;
+    } catch {
+      return null;
+    }
+  })();
+
+  const reactionBestAvg = (() => {
+    try {
+      const v = parseInt(localStorage.getItem("onedesk_funzone_reaction_best_avg") || "0", 10);
+      return v > 0 ? v : null;
+    } catch {
+      return null;
     }
   })();
 
@@ -322,6 +332,80 @@ export default function FunZone() {
                 <span className="inline-flex items-center gap-1.5" style={{ color: "var(--text-primary)" }}>
                   <Trophy size={12} className="text-amber-600 dark:text-amber-400" />
                   Best Round: <span className="font-mono">{echoGridBest}</span>
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div
+            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-[40px] rounded-xl text-xs font-bold shrink-0 shadow-md transition-transform group-hover:translate-x-0.5 w-full sm:w-auto"
+            style={{
+              background: "var(--accent-gradient)",
+              color: "var(--accent-on-primary, #ffffff)",
+            }}
+          >
+            <span>Play Now</span>
+            <ArrowRight size={14} />
+          </div>
+        </div>
+      </button>
+
+      {/* ── Reaction Speed Card ───────────────────────────────── */}
+      <button
+        type="button"
+        data-odee-target="fun-reaction-card"
+        onClick={() => {
+          if (playChime) playChime("pop");
+          navigate("/fun-zone/reaction-speed");
+        }}
+        className="w-full text-left rounded-3xl border p-4 sm:p-6 transition-all duration-200 hover:scale-[1.01] active:scale-[0.99] cursor-pointer group relative overflow-hidden"
+        style={{
+          background: "var(--bg-card)",
+          borderColor: "var(--border-card)",
+          boxShadow: "0 10px 28px rgba(0,0,0,0.14)",
+        }}
+      >
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-start gap-3.5 sm:gap-4 min-w-0">
+            <div
+              className="h-12 w-12 sm:h-14 sm:w-14 rounded-2xl flex items-center justify-center shrink-0 shadow-lg transition-transform duration-300 group-hover:scale-105 group-hover:rotate-3"
+              style={{
+                background: "var(--accent-gradient)",
+                color: "var(--accent-on-primary, #ffffff)",
+              }}
+            >
+              <Zap size={26} strokeWidth={2.2} />
+            </div>
+            <div className="min-w-0 space-y-1">
+              <div className="flex items-center gap-2 flex-wrap">
+                <h2
+                  className="text-base sm:text-lg font-extrabold font-display tracking-tight"
+                  style={{ color: "var(--text-primary)" }}
+                >
+                  Reaction Speed
+                </h2>
+                <span className="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30">
+                  Playable
+                </span>
+              </div>
+              <p className="text-xs sm:text-sm leading-relaxed" style={{ color: "var(--text-muted)" }}>
+                Test your millisecond reflexes when the arena flashes green—clock 5-round averages or quick single sprints!
+              </p>
+
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 pt-2 text-[11px] font-semibold">
+                <span className="inline-flex items-center gap-1.5" style={{ color: "var(--text-primary)" }}>
+                  <Zap size={12} style={{ color: "var(--accent-color)" }} />
+                  Best Single:{" "}
+                  <span className="font-mono" style={{ color: "var(--accent-color)" }}>
+                    {reactionBestSingle ? `${reactionBestSingle} ms` : "-- ms"}
+                  </span>
+                </span>
+                <span className="inline-flex items-center gap-1.5" style={{ color: "var(--text-primary)" }}>
+                  <Trophy size={12} className="text-amber-600 dark:text-amber-400" />
+                  Best 5-Avg:{" "}
+                  <span className="font-mono">
+                    {reactionBestAvg ? `${reactionBestAvg} ms` : "-- ms"}
+                  </span>
                 </span>
               </div>
             </div>

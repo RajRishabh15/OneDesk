@@ -20,6 +20,7 @@ import FunZone from './pages/FunZone';
 import BubblePopGame from './pages/BubblePopGame';
 import OneStrokePathGame from './pages/OneStrokePathGame';
 import EchoGridGame from './pages/EchoGridGame';
+import ReactionSpeedGame from './pages/ReactionSpeedGame';
 import Landing from './pages/Landing';
 
 
@@ -60,6 +61,7 @@ export default function App() {
               <Route path="/fun-zone/bubble-pop" element={<BubblePopGame />} />
               <Route path="/fun-zone/one-stroke" element={<OneStrokePathGame />} />
               <Route path="/fun-zone/echo-grid" element={<EchoGridGame />} />
+              <Route path="/fun-zone/reaction-speed" element={<ReactionSpeedGame />} />
             </Route>
           </Routes>
         </BrowserRouter>

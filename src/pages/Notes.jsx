@@ -195,6 +195,57 @@ export default function Notes() {
     });
   }
 
+  function insertCheckboxAtCursor(textarea, text, updateText) {
+    if (playChime) playChime('pop');
+    if (!textarea) {
+      updateText(text ? `${text.replace(/\s+$/, '')}\n- [ ] ` : '- [ ] ');
+      return;
+    }
+    const start = textarea.selectionStart ?? text.length;
+    const end = textarea.selectionEnd ?? text.length;
+    const before = text.substring(0, start);
+    const after = text.substring(end);
+    const needsNewline = before.length > 0 && !before.endsWith('\n');
+    const insertion = `${needsNewline ? '\n' : ''}- [ ] `;
+    const updated = before + insertion + after;
+    const caret = start + insertion.length;
+    updateText(updated);
+    requestAnimationFrame(() => {
+      textarea.focus();
+      textarea.setSelectionRange(caret, caret);
+    });
+  }
+
+  function handleChecklistEnter(e, text, updateText) {
+    if (e.key !== 'Enter' || e.shiftKey || e.metaKey || e.ctrlKey || e.altKey) return;
+    const textarea = e.currentTarget;
+    const start = textarea.selectionStart;
+    const end = textarea.selectionEnd;
+    if (start !== end) return;
+    const lineStart = text.lastIndexOf('\n', start - 1) + 1;
+    const currentLine = text.slice(lineStart, start);
+    const match = currentLine.match(/^(\s*[-*]\s)\[( |x|X)\]\s(.*)$/);
+    if (!match) return;
+    e.preventDefault();
+    const after = text.slice(end);
+    // Pressing Enter on an empty checkbox removes that blank row cleanly
+    if (!match[3].trim()) {
+      const updated = text.slice(0, lineStart) + after.replace(/^\n/, '');
+      updateText(updated);
+      requestAnimationFrame(() => {
+        textarea.setSelectionRange(lineStart, lineStart);
+      });
+      return;
+    }
+    const nextCheckbox = `\n${match[1]}[ ] `;
+    const updated = text.slice(0, start) + nextCheckbox + after;
+    const caret = start + nextCheckbox.length;
+    updateText(updated);
+    requestAnimationFrame(() => {
+      textarea.setSelectionRange(caret, caret);
+    });
+  }
+
   function insertFormatting(prefix, suffix = '') {
     const textarea = document.getElementById('note-modal-description');
     if (!textarea) return;
@@ -527,9 +578,11 @@ export default function Notes() {
                   onKeyDown={(e) => {
                     if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
                       handleQuickSubmit(e);
+                      return;
                     }
+                    handleChecklistEnter(e, quickDesc, setQuickDesc);
                   }}
-                  placeholder="Write thoughts, bullets, or '- [ ]' tasks…"
+                  placeholder="Write thoughts, bullets, or tap + Checkbox…"
                   rows={3}
                   className={`w-full rounded-2xl p-3 pb-11 text-base sm:text-sm outline-none border transition-all resize-none leading-relaxed${
                     isNotebook ? ' nb-ruled nb-hand' : ''
@@ -542,19 +595,16 @@ export default function Notes() {
                 />
                 <button
                   type="button"
-                  onClick={() => {
-                    setQuickDesc((d) => (d ? `${d}\n- [ ] ` : '- [ ] '));
-                    quickDescRef.current?.focus();
-                  }}
-                  className="absolute right-2.5 bottom-2.5 inline-flex items-center gap-1 px-2 py-1 rounded-lg border text-[10px] font-bold transition-all hover:brightness-125 cursor-pointer"
+                  onClick={() => insertCheckboxAtCursor(quickDescRef.current, quickDesc, setQuickDesc)}
+                  className="absolute right-2.5 bottom-2.5 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl border text-[11px] font-bold transition-all hover:brightness-115 active:scale-95 cursor-pointer"
                   style={{
-                    background: 'var(--bg-card-solid)',
-                    borderColor: 'var(--border-subtle)',
+                    background: 'color-mix(in srgb, var(--accent-color) 12%, var(--bg-card-solid))',
+                    borderColor: 'color-mix(in srgb, var(--accent-color) 35%, var(--border-subtle))',
                     color: 'var(--accent-color)',
                   }}
-                  title="Append 1-tap checklist item"
+                  title="Insert a 1-tap checkbox item"
                 >
-                  <CheckSquare size={10} /> + Task
+                  <CheckSquare size={11} /> + Checkbox
                 </button>
               </div>
 
@@ -1143,16 +1193,23 @@ export default function Notes() {
                   </button>
                   <button
                     type="button"
-                    onClick={() => insertFormatting('\n- [ ] ')}
-                    className="p-1.5 rounded-lg border text-xs transition-all hover:bg-[var(--bg-card)] hover:text-[var(--text-primary)] cursor-pointer"
+                    onClick={() =>
+                      insertCheckboxAtCursor(
+                        document.getElementById('note-modal-description'),
+                        form.description,
+                        (val) => setForm((f) => ({ ...f, description: val }))
+                      )
+                    }
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl border text-[11px] font-bold transition-all hover:brightness-115 active:scale-95 cursor-pointer"
                     style={{
-                      background: 'var(--bg-surface)',
-                      borderColor: 'var(--border-subtle)',
-                      color: 'var(--text-muted)',
+                      background: 'color-mix(in srgb, var(--accent-color) 12%, var(--bg-surface))',
+                      borderColor: 'color-mix(in srgb, var(--accent-color) 35%, var(--border-subtle))',
+                      color: 'var(--accent-color)',
                     }}
-                    title="Checklist (- [ ] item)"
+                    title="Insert a checkbox item directly"
                   >
                     <CheckSquare size={12} />
+                    <span>+ Checkbox</span>
                   </button>
                   <span className="text-[10px] font-mono ml-1 hidden xs:inline" style={{ color: 'var(--text-muted)' }}>
                     {wordCount}w · {form.description.length}c
@@ -1166,8 +1223,13 @@ export default function Notes() {
                 id="note-modal-description"
                 value={form.description}
                 onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
+                onKeyDown={(e) =>
+                  handleChecklistEnter(e, form.description, (val) =>
+                    setForm((f) => ({ ...f, description: val }))
+                  )
+                }
                 rows={5}
-                placeholder="Write notes, thoughts, or '- [ ]' checklists…"
+                placeholder="Write notes, thoughts, or tap + Checkbox…"
                 className="w-full rounded-2xl p-3.5 text-base sm:text-sm outline-none border transition-all resize-y min-h-[115px] max-h-[260px] custom-scrollbar leading-relaxed"
                 style={{
                   background: 'var(--bg-surface)',

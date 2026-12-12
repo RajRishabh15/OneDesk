@@ -17,6 +17,7 @@ import {
   Bell,
   Info,
   Trash2,
+  Zap,
 } from 'lucide-react';
 import { formatStopwatch } from '../pages/BubblePopGame';
 
@@ -63,8 +64,8 @@ export const PAGE_ITEMS = [
   {
     id: 'page-funzone',
     label: 'Fun Zone Arcade',
-    description: 'Mini-game hub featuring Zen Bubble Pop, Grid Clear & upcoming arcade picks',
-    keywords: ['fun', 'zone', 'funzone', 'game', 'games', 'arcade', 'play', 'break', 'breaktime', 'retro', 'mini games', 'chill', '2048', 'snake'],
+    description: 'Mini-game hub featuring Zen Bubble Pop, One-Stroke Path, Echo Grid & Reaction Speed',
+    keywords: ['fun', 'zone', 'funzone', 'game', 'games', 'arcade', 'play', 'break', 'breaktime', 'retro', 'mini games', 'chill', 'reaction speed', 'one-stroke', 'echo grid'],
     icon: Gamepad2,
     path: '/fun-zone',
     badge: 'ARCADE',
@@ -79,6 +80,16 @@ export const PAGE_ITEMS = [
     path: '/fun-zone/bubble-pop',
     badge: 'PLAY',
     color: '#34d399',
+  },
+  {
+    id: 'page-reaction-speed',
+    label: 'Reaction Speed',
+    description: 'Test your millisecond reflexes across 5-round averages or quick sprints',
+    keywords: ['reaction', 'reaction speed', 'reflex', 'reflexes', 'millisecond', 'ms', 'speed', 'tap', 'game', 'arcade'],
+    icon: Zap,
+    path: '/fun-zone/reaction-speed',
+    badge: 'PLAY',
+    color: '#f472b6',
   },
   {
     id: 'page-appearance',
@@ -151,6 +162,16 @@ export const ACTION_ITEMS = [
     path: '/fun-zone/bubble-pop',
     badge: 'GAME',
     color: '#34d399',
+  },
+  {
+    id: 'action-reaction-speed',
+    label: 'Play Reaction Speed',
+    description: 'Clock your fastest millisecond reflex times in 5 rounds or quick sprints',
+    keywords: ['play reaction speed', 'reaction speed', 'reflex test', 'ms', 'speed game', 'fun zone'],
+    icon: Zap,
+    path: '/fun-zone/reaction-speed',
+    badge: 'GAME',
+    color: '#f472b6',
   },
   {
     id: 'action-toggle-quotes',
