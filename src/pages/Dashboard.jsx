@@ -351,7 +351,7 @@ export default function Dashboard() {
                 </button>
               )}
             </div>
-            <p className="text-sm font-semibold truncate" style={{ color: 'var(--text-primary)' }}>
+            <p className="text-sm font-semibold leading-snug break-words" style={{ color: 'var(--text-primary)' }}>
               {targetTask?.title || 'All focus tasks clear'}
             </p>
             <span className="text-[11px] font-mono" style={{ color: 'var(--text-muted)' }}>
@@ -374,10 +374,10 @@ export default function Dashboard() {
                 Calendar <ArrowUpRight size={10} />
               </Link>
             </div>
-            <p className="text-sm font-semibold truncate" style={{ color: 'var(--text-primary)' }}>
+            <p className="text-sm font-semibold leading-snug break-words" style={{ color: 'var(--text-primary)' }}>
               {nextDeadline?.title || 'No upcoming events'}
             </p>
-            <span className="text-[11px] font-mono truncate" style={{ color: 'var(--text-muted)' }}>
+            <span className="text-[11px] font-mono leading-snug break-words" style={{ color: 'var(--text-muted)' }}>
               {nextDeadline ? `${relativeDay(nextDeadline.date)}${nextDeadline.time ? ' at ' + nextDeadline.time : ''}` : 'Day is open'}
             </span>
           </div>
@@ -497,7 +497,7 @@ export default function Dashboard() {
               type="text"
               value={inlineTaskTitle}
               onChange={(e) => setInlineTaskTitle(e.target.value)}
-              placeholder="Add a task for today... (Press Enter ↵)"
+              placeholder="Add a task for today…"
               className="min-w-0 flex-1 text-base sm:text-sm bg-transparent outline-none placeholder:text-[var(--text-muted)]"
               style={{ color: 'var(--text-primary)' }}
             />
@@ -571,6 +571,15 @@ export default function Dashboard() {
                 </div>
               )}
             </div>
+
+            <button
+              type="submit"
+              disabled={!inlineTaskTitle.trim()}
+              aria-label="Add task"
+              className="h-8 w-8 rounded-xl btn-glass-primary flex items-center justify-center shrink-0 disabled:opacity-30 disabled:pointer-events-none active:scale-90 transition-transform"
+            >
+              <Plus size={14} strokeWidth={2.5} />
+            </button>
           </form>
 
           {/* Task List */}
@@ -618,7 +627,7 @@ export default function Dashboard() {
 
                       <div className="min-w-0">
                         <p
-                          className={`text-xs sm:text-sm font-medium truncate ${
+                          className={`text-xs sm:text-sm font-medium leading-snug break-words ${
                             isDone ? 'line-through opacity-55' : ''
                           }`}
                           style={{ color: isDone ? 'var(--text-muted)' : 'var(--text-primary)' }}
@@ -629,7 +638,7 @@ export default function Dashboard() {
                         <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-0.5 text-[10px] font-mono" style={{ color: 'var(--text-muted)' }}>
                           {task.dueDate && <span>Due {relativeDay(task.dueDate)}</span>}
                           <span>•</span>
-                          <span className="truncate max-w-[120px]">{task.category || 'General'}</span>
+                          <span className="break-words">{task.category || 'General'}</span>
                         </div>
                       </div>
                     </div>
@@ -707,10 +716,10 @@ export default function Dashboard() {
                     style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
                   >
                     <div className="min-w-0 flex-1">
-                      <p className={`text-xs font-semibold truncate${isNotebook ? ' nb-hand text-sm font-bold' : ''}`} style={{ color: 'var(--text-primary)' }}>
+                      <p className={`text-xs font-semibold leading-snug break-words${isNotebook ? ' nb-hand text-sm font-bold' : ''}`} style={{ color: 'var(--text-primary)' }}>
                         {evt.title}
                       </p>
-                      <p className="text-[10px] font-mono mt-0.5 truncate" style={{ color: 'var(--text-muted)' }}>
+                      <p className="text-[10px] font-mono mt-0.5 leading-snug break-words" style={{ color: 'var(--text-muted)' }}>
                         {evt.time || 'All Day'}
                       </p>
                     </div>
@@ -800,7 +809,7 @@ export default function Dashboard() {
                 <textarea
                   value={scratchpadText}
                   onChange={(e) => setScratchpadText(e.target.value)}
-                  placeholder="Jot down quick thoughts... (auto-saved)"
+                  placeholder="Jot down quick thoughts…"
                   rows={4}
                   className={`w-full rounded-2xl p-3.5 text-xs bg-transparent outline-none border resize-none focus:border-indigo-400/50 transition-all leading-relaxed${
                     isNotebook ? ' nb-ruled nb-hand text-sm' : ''
@@ -844,10 +853,10 @@ export default function Dashboard() {
                       className="block p-2.5 rounded-xl border hover:border-[var(--border-card)] transition-all"
                       style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
                     >
-                      <p className="text-xs font-semibold truncate" style={{ color: 'var(--text-primary)' }}>
+                      <p className="text-xs font-semibold leading-snug break-words" style={{ color: 'var(--text-primary)' }}>
                         {note.title || 'Untitled'}
                       </p>
-                      <p className="text-[11px] line-clamp-1 mt-0.5" style={{ color: 'var(--text-muted)' }}>
+                      <p className="text-[11px] line-clamp-2 mt-0.5 leading-snug break-words" style={{ color: 'var(--text-muted)' }}>
                         {note.description || note.content || 'Empty note...'}
                       </p>
                     </Link>
@@ -992,7 +1001,7 @@ export default function Dashboard() {
                     key={cat.value}
                     type="button"
                     onClick={() => setEventForm((f) => ({ ...f, category: cat.value }))}
-                    className="flex items-center justify-center gap-1 rounded-xl py-1.5 px-1.5 text-[11px] font-semibold border transition-all active:scale-95 cursor-pointer truncate"
+                    className="flex items-center justify-center gap-1 rounded-xl py-1.5 px-1.5 text-[11px] font-semibold border transition-all active:scale-95 cursor-pointer"
                     style={{
                       background: active ? cat.bg : 'var(--bg-surface)',
                       borderColor: active ? cat.color : 'var(--border-subtle)',
@@ -1000,7 +1009,7 @@ export default function Dashboard() {
                     }}
                   >
                     <span className="h-1.5 w-1.5 rounded-full shrink-0" style={{ background: cat.color }} />
-                    <span className="truncate">{cat.label}</span>
+                    <span>{cat.label}</span>
                   </button>
                 );
               })}

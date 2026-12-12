@@ -113,7 +113,7 @@ export default function TaskCard({
         >
           <div className="flex items-center justify-between gap-2">
             <p
-              className={`text-xs sm:text-sm font-semibold tracking-tight transition-all truncate ${
+              className={`text-xs sm:text-sm font-semibold tracking-tight leading-snug break-words transition-all ${
                 isCompleted && !isNotebook ? 'line-through opacity-50' : ''
               }`}
               style={{ color: 'var(--text-primary)' }}
@@ -128,7 +128,7 @@ export default function TaskCard({
 
           {task.description && (
             <p
-              className="mt-0.5 text-[11px] line-clamp-1 leading-relaxed opacity-75"
+              className="mt-0.5 text-[11px] line-clamp-2 leading-relaxed break-words opacity-75"
               style={{ color: 'var(--text-muted)' }}
             >
               {task.description}
@@ -174,7 +174,7 @@ export default function TaskCard({
             {/* Category Badge */}
             {task.category && task.category !== 'General' && (
               <span
-                className="rounded-full px-2 py-0.5 text-[9.5px] font-medium border max-w-full truncate"
+                className="rounded-full px-2 py-0.5 text-[9.5px] font-medium border max-w-full leading-tight break-words"
                 style={{
                   background: 'var(--bg-surface)',
                   borderColor: 'var(--border-subtle)',

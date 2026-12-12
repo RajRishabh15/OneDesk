@@ -191,7 +191,7 @@ export default function Tasks() {
               </div>
             )}
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="font-display text-lg sm:text-2xl font-bold tracking-tight truncate" style={{ color: 'var(--text-primary)' }}>
+              <h1 className="font-display text-lg sm:text-2xl font-bold tracking-tight leading-tight" style={{ color: 'var(--text-primary)' }}>
                 Tasks
               </h1>
               <span

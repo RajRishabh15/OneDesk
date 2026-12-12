@@ -1380,8 +1380,8 @@ export default function TopNavPill() {
                   value={query}
                   onChange={e => setQuery(e.target.value)}
                   onKeyDown={handleSearchInputKeyDown}
-                  placeholder="Search tasks, notes, bubble pop, quotes…"
-                  className="flex-1 min-w-0 bg-transparent text-xs sm:text-sm outline-none font-medium"
+                  placeholder="Search tasks, notes, games, themes…"
+                  className="flex-1 min-w-0 bg-transparent text-base sm:text-sm outline-none font-medium"
                   style={{ color: 'var(--text-primary)' }}
                   autoFocus
                 />
@@ -2095,7 +2095,7 @@ export default function TopNavPill() {
                         Themes
                       </div>
                       <span
-                        className="text-[10px] font-bold px-2 py-0.5 rounded-lg border uppercase tracking-wider transition-all truncate max-w-full"
+                        className="text-[10px] font-bold px-2 py-0.5 rounded-lg border uppercase tracking-wider transition-all leading-tight break-words max-w-full"
                         style={{
                           background: 'var(--bg-card-solid)',
                           borderColor: 'var(--accent-color)',

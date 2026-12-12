@@ -409,7 +409,7 @@ export default function BubblePopGame() {
 
           <div className="min-w-0">
             <h1
-              className="text-lg sm:text-xl font-extrabold font-display tracking-tight truncate"
+              className="text-lg sm:text-xl font-extrabold font-display tracking-tight leading-tight break-words"
               style={{ color: "var(--text-primary)" }}
             >
               {mode === "zen" ? "Zen Bubble Pop" : "Grid Clear"}

@@ -755,11 +755,11 @@ export default function Settings() {
                   v4.12
                 </span>
                 <span className="text-[11px] font-mono" style={{ color: 'var(--text-muted)' }}>
-                  Build #OD-4.12-2
+                  Build #OD-4.12-3
                 </span>
               </div>
               <p className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>
-                Last updated: <span className="font-medium" style={{ color: 'var(--text-primary)' }}>December 11, 2026</span>
+                Last updated: <span className="font-medium" style={{ color: 'var(--text-primary)' }}>December 12, 2026</span>
               </p>
             </div>
           </div>
@@ -1478,7 +1478,7 @@ export default function Settings() {
                 </span>
               </div>
               <p className="text-[11px] mt-0.5 break-words" style={{ color: 'var(--text-muted)' }}>
-                Released on December 11, 2026 • Build #OD-4.12-2
+                Released on December 12, 2026 • Build #OD-4.12-3
               </p>
             </div>
             <div

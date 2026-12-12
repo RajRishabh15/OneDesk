@@ -1416,10 +1416,10 @@ function MonthView({ cursor, today, selectedIso, itemsOn, onSelectDay, onDayDoub
                   }}
                 >
                   <div className="min-w-0 flex-1">
-                    <p className="text-xs font-bold truncate" style={{ color: 'var(--text-primary)' }}>
+                    <p className="text-xs font-bold leading-snug break-words" style={{ color: 'var(--text-primary)' }}>
                       {item.title}
                     </p>
-                    <p className="text-[10px] font-mono truncate" style={{ color: meta.color }}>
+                    <p className="text-[10px] font-mono leading-snug break-words" style={{ color: meta.color }}>
                       {item.time || (item.isTask ? 'Task Deadline' : 'All Day')}
                     </p>
                   </div>
@@ -1515,7 +1515,7 @@ function DateJumpCard({
       <div className="flex flex-wrap items-center justify-between gap-1.5 sm:gap-2 mb-3 pb-2 border-b min-w-0" style={{ borderColor: 'var(--border-subtle)' }}>
         <div className="flex items-center gap-1.5 min-w-0">
           <CalendarDays size={14} className="shrink-0" style={{ color: 'var(--accent-color)' }} />
-          <span className="text-xs sm:text-sm font-extrabold font-display min-w-0 truncate" style={{ color: 'var(--text-primary)' }}>
+          <span className="text-xs sm:text-sm font-extrabold font-display min-w-0 leading-snug break-words" style={{ color: 'var(--text-primary)' }}>
             {MONTHS[month]} {year}
           </span>
         </div>
@@ -1640,10 +1640,10 @@ function DateJumpCard({
         }}
       >
         <div className="min-w-0 pl-1">
-          <p className="text-xs font-extrabold truncate" style={{ color: 'var(--text-primary)' }}>
+          <p className="text-xs font-extrabold leading-snug break-words" style={{ color: 'var(--text-primary)' }}>
             {relativeDay(selectedIso)}
           </p>
-          <p className="text-[10px] font-mono truncate" style={{ color: 'var(--text-muted)' }}>
+          <p className="text-[10px] font-mono leading-snug break-words" style={{ color: 'var(--text-muted)' }}>
             {selectedDayCount === 0 ? 'Nothing planned' : `${selectedDayCount} item${selectedDayCount === 1 ? '' : 's'} planned`}
           </p>
         </div>
@@ -1672,7 +1672,7 @@ function PrioritySpotlightCard({ spotlightItems, onItemClick, isNotebook }) {
       <div className="flex items-center justify-between gap-2 mb-3 pb-2 border-b min-w-0" style={{ borderColor: 'var(--border-subtle)' }}>
         <div className="flex items-center gap-2 min-w-0">
           <AlertCircle size={14} className="text-rose-600 dark:text-rose-400 shrink-0" />
-          <h3 className="text-xs font-extrabold uppercase tracking-wider truncate" style={{ color: 'var(--text-primary)' }}>
+          <h3 className="text-xs font-extrabold uppercase tracking-wider leading-snug break-words" style={{ color: 'var(--text-primary)' }}>
             Priority Spotlight
           </h3>
         </div>
@@ -1703,10 +1703,10 @@ function PrioritySpotlightCard({ spotlightItems, onItemClick, isNotebook }) {
                 }}
               >
                 <div className="min-w-0 flex-1">
-                  <p className="text-xs font-bold truncate" style={{ color: 'var(--text-primary)' }}>
+                  <p className="text-xs font-bold leading-snug break-words" style={{ color: 'var(--text-primary)' }}>
                     {item.title}
                   </p>
-                  <p className="text-[10px] font-mono mt-0.5 truncate" style={{ color: 'var(--text-muted)' }}>
+                  <p className="text-[10px] font-mono mt-0.5 leading-snug break-words" style={{ color: 'var(--text-muted)' }}>
                     {relativeDay(item.date)}{item.time ? ` · ${item.time}` : ''}
                   </p>
                 </div>

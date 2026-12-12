@@ -360,7 +360,7 @@ export default function Notes() {
 
             <div className="min-w-0">
               {isNotebook && (
-                <div className="text-[10px] sm:text-xs font-semibold tracking-wider uppercase nb-hand text-[var(--accent-color)] truncate">
+                <div className="text-[10px] sm:text-xs font-semibold tracking-wider uppercase nb-hand text-[var(--accent-color)] leading-snug break-words">
                   ✎ Journal &amp; Memo Entries
                 </div>
               )}
@@ -418,7 +418,7 @@ export default function Notes() {
                   </button>
                 )}
               </div>
-              <p className="text-[11px] sm:text-xs truncate mt-0.5" style={{ color: 'var(--text-muted)' }}>
+              <p className="text-[11px] sm:text-xs leading-snug break-words mt-0.5" style={{ color: 'var(--text-muted)' }}>
                 Capture ideas, interactive checklists, and structured knowledge in one tap.
               </p>
             </div>
@@ -498,8 +498,8 @@ export default function Notes() {
               value={quickTitle}
               onChange={(e) => setQuickTitle(e.target.value)}
               onFocus={() => setQuickExpanded(true)}
-              placeholder={quickExpanded ? 'Note Title…' : 'Take a quick note, checklist, or brainstorm an idea…'}
-              className="w-full bg-transparent text-xs sm:text-sm font-semibold outline-none"
+              placeholder={quickExpanded ? 'Note title…' : 'Take a quick note or idea…'}
+              className="flex-1 min-w-0 bg-transparent text-base sm:text-sm font-semibold outline-none"
               style={{ color: 'var(--text-primary)' }}
             />
             {!quickExpanded && (
@@ -529,7 +529,7 @@ export default function Notes() {
                       handleQuickSubmit(e);
                     }
                   }}
-                  placeholder="Write thoughts, bullets, or '- [ ]' checklist tasks… (Ctrl+Enter to save)"
+                  placeholder="Write thoughts, bullets, or '- [ ]' tasks…"
                   rows={3}
                   className={`w-full rounded-2xl p-3 pb-11 text-base sm:text-sm outline-none border transition-all resize-none leading-relaxed${
                     isNotebook ? ' nb-ruled nb-hand' : ''
@@ -1167,7 +1167,7 @@ export default function Notes() {
                 value={form.description}
                 onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
                 rows={5}
-                placeholder="Write your notes, thoughts, references, markdown, or '- [ ]' checklists here…"
+                placeholder="Write notes, thoughts, or '- [ ]' checklists…"
                 className="w-full rounded-2xl p-3.5 text-base sm:text-sm outline-none border transition-all resize-y min-h-[115px] max-h-[260px] custom-scrollbar leading-relaxed"
                 style={{
                   background: 'var(--bg-surface)',

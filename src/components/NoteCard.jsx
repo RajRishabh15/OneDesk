@@ -228,7 +228,7 @@ export default function NoteCard({
             </div>
 
             <h3
-              className={`font-display text-sm sm:text-base font-extrabold tracking-tight leading-snug truncate${
+              className={`font-display text-sm sm:text-base font-extrabold tracking-tight leading-snug break-words${
                 isNotebook ? ' nb-hand' : ''
               }`}
               style={{ color: 'var(--text-primary)' }}
@@ -284,7 +284,7 @@ export default function NoteCard({
                       {line.isDone ? <CheckSquare size={13} /> : <Square size={13} />}
                     </span>
                     <span
-                      className={`text-xs sm:text-[13px] leading-snug truncate ${
+                      className={`text-xs sm:text-[13px] leading-snug break-words flex-1 min-w-0 ${
                         line.isDone ? 'line-through opacity-45' : ''
                       }`}
                       style={{ color: 'var(--text-secondary)' }}
@@ -295,7 +295,7 @@ export default function NoteCard({
                 ) : (
                   <p
                     key={line.index}
-                    className="text-xs leading-relaxed truncate"
+                    className="text-xs leading-relaxed break-words"
                     style={{ color: 'var(--text-muted)' }}
                   >
                     {line.text}

@@ -3,7 +3,7 @@
 <div align="center">
 
 ![OneDesk Version](https://img.shields.io/badge/version-v4.12-6366f1?style=for-the-badge)
-![Build](https://img.shields.io/badge/build-%23OD--4.12--2-amber?style=for-the-badge)
+![Build](https://img.shields.io/badge/build-%23OD--4.12--3-amber?style=for-the-badge)
 ![React](https://img.shields.io/badge/React-19.2-61dafb?style=for-the-badge&logo=react)
 ![Vite](https://img.shields.io/badge/Vite-8.3-646cff?style=for-the-badge&logo=vite)
 ![TailwindCSS](https://img.shields.io/badge/Tailwind_CSS-v4.3-38bdf8?style=for-the-badge&logo=tailwindcss)
@@ -211,5 +211,5 @@ lifeos/
 This project is licensed under the MIT License — see the repository for full details.
 
 <div align="center">
-  <sub>Crafted by Rishabh Raj · OneDesk v4.12 · Build #OD-4.12-2</sub>
+  <sub>Crafted by Rishabh Raj · OneDesk v4.12 · Build #OD-4.12-3</sub>
 </div>

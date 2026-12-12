@@ -341,7 +341,7 @@ export default function OdeeWelcomeModal({
               <span className="h-1.5 w-1.5 rounded-full animate-pulse" style={{ background: dotColor }} />
               <span>Welcome Reel</span>
             </span>
-            <span className="text-[10.5px] sm:text-[11px] font-mono truncate" style={{ color: 'var(--text-muted)' }}>
+            <span className="text-[10.5px] sm:text-[11px] font-mono leading-tight break-words" style={{ color: 'var(--text-muted)' }}>
               {scene.tag}
             </span>
           </div>
