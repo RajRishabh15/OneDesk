@@ -149,7 +149,20 @@ export default function TopNavPill() {
   }, [notifOpen, notifRendered]);
   const [mobileQuickSheetOpen, setMobileQuickSheetOpen] = useState(false);
   const location = useLocation();
-  const touchStartY = useRef(0);
+  const moreSheetBackdropRef = useRef(null);
+  const moreSheetPanelRef = useRef(null);
+  const moreSheetHandleRef = useRef(null);
+  const moreSheetCloseTimerRef = useRef(null);
+  const lastMoreDragAtRef = useRef(0);
+  const moreSheetGestureRef = useRef({
+    down: false,
+    dragging: false,
+    pointerId: null,
+    startX: 0,
+    startY: 0,
+    dy: 0,
+    startTime: 0,
+  });
   const desktopDockRef = useRef(null);
   const mobileDockRef = useRef(null);
 
@@ -162,17 +175,164 @@ export default function TopNavPill() {
     setMobileQuickSheetOpen(false);
   }, [location.pathname]);
 
-  const handleTouchStart = (e) => {
-    touchStartY.current = e.touches[0].clientY;
-  };
+  /* ── Smooth Interactive Swipe-Down-to-Close for Mobile More Sheet ── */
+  useEffect(() => {
+    const panelEl = moreSheetPanelRef.current;
+    const backdropEl = moreSheetBackdropRef.current;
+    const handleEl = moreSheetHandleRef.current;
 
-  const handleTouchEnd = (e) => {
-    const deltaY = e.changedTouches[0].clientY - touchStartY.current;
-    if (deltaY > 60) {
-      if (playChime) playChime('pop');
-      setMobileQuickSheetOpen(false);
+    const resetHandle = () => {
+      if (!handleEl) return;
+      handleEl.style.transform = '';
+      handleEl.style.opacity = '';
+      handleEl.style.background = 'var(--text-muted)';
+    };
+
+    const resetSheetInline = () => {
+      if (panelEl) {
+        panelEl.style.transform = '';
+        panelEl.style.transition = '';
+      }
+      if (backdropEl) {
+        backdropEl.style.opacity = '';
+        backdropEl.style.transition = '';
+      }
+      resetHandle();
+    };
+
+    if (!mobileQuickSheetOpen || !panelEl) {
+      resetHandle();
+      return;
     }
-  };
+
+    clearTimeout(moreSheetCloseTimerRef.current);
+    resetSheetInline();
+
+    let snapResetTimer = null;
+
+    const onPointerDown = (e) => {
+      if (e.button !== undefined && e.button !== 0) return;
+      if (e.target.closest?.('input, textarea, select, [contenteditable="true"]')) return;
+      const inHeader = Boolean(e.target.closest?.('[data-more-drag-header="true"]'));
+      if (!inHeader && (panelEl.scrollTop || 0) > 2) return;
+
+      clearTimeout(snapResetTimer);
+      moreSheetGestureRef.current = {
+        down: true,
+        dragging: false,
+        inHeader,
+        pointerId: e.pointerId,
+        startX: e.clientX,
+        startY: e.clientY,
+        dy: 0,
+        startTime: performance.now(),
+      };
+    };
+
+    const onPointerMove = (e) => {
+      const g = moreSheetGestureRef.current;
+      if (!g.down || e.pointerId !== g.pointerId) return;
+
+      const dx = e.clientX - g.startX;
+      const dy = e.clientY - g.startY;
+      g.dy = dy;
+
+      if (!g.dragging) {
+        if (!g.inHeader && (dy < -6 || (panelEl.scrollTop || 0) > 2)) {
+          g.down = false;
+          return;
+        }
+        if (Math.abs(dx) > 8 && Math.abs(dx) >= Math.abs(dy)) {
+          g.down = false;
+          return;
+        }
+        if (dy < 8 || dy < Math.abs(dx) * 1.1) return;
+        g.dragging = true;
+      }
+
+      panelEl.style.transition = 'none';
+      const ty = dy >= 0 ? dy : dy * 0.14;
+      const scale = dy > 0 ? Math.max(0.96, 1 - dy / 3600) : 1;
+      panelEl.style.transform = `translate3d(0, ${ty.toFixed(1)}px, 0) scale(${scale.toFixed(4)})`;
+
+      if (backdropEl) {
+        backdropEl.style.transition = 'none';
+        backdropEl.style.opacity = String(Math.max(0.08, 1 - Math.max(0, dy) / 340).toFixed(3));
+      }
+
+      if (handleEl) {
+        const ready = dy >= 64;
+        handleEl.style.transform = ready ? 'scaleX(1.3)' : 'scaleX(1.08)';
+        handleEl.style.opacity = ready ? '0.9' : '0.55';
+        handleEl.style.background = ready ? 'var(--accent-color)' : 'var(--text-muted)';
+      }
+    };
+
+    const onTouchMove = (e) => {
+      if (moreSheetGestureRef.current.dragging && e.cancelable) {
+        e.preventDefault();
+      }
+    };
+
+    const finishGesture = (e) => {
+      const g = moreSheetGestureRef.current;
+      if (!g.down || (e.pointerId !== undefined && e.pointerId !== g.pointerId)) return;
+
+      const wasDragging = g.dragging;
+      const dy = g.dy;
+      const elapsed = Math.max(1, performance.now() - g.startTime);
+      g.down = false;
+      g.dragging = false;
+      g.pointerId = null;
+      resetHandle();
+
+      if (!wasDragging) return;
+
+      lastMoreDragAtRef.current = performance.now();
+      const velocity = dy / elapsed;
+
+      if (dy >= 64 || (dy >= 28 && velocity >= 0.42)) {
+        if (playChime) playChime('pop');
+        panelEl.style.transition = 'transform 240ms cubic-bezier(0.22, 1, 0.36, 1)';
+        panelEl.style.transform = 'translate3d(0, 105%, 0)';
+        if (backdropEl) {
+          backdropEl.style.transition = 'opacity 220ms ease';
+          backdropEl.style.opacity = '0';
+        }
+        clearTimeout(moreSheetCloseTimerRef.current);
+        moreSheetCloseTimerRef.current = setTimeout(() => {
+          setMobileQuickSheetOpen(false);
+          requestAnimationFrame(resetSheetInline);
+        }, 230);
+      } else {
+        panelEl.style.transition = 'transform 320ms cubic-bezier(0.22, 1.18, 0.36, 1)';
+        panelEl.style.transform = 'translate3d(0, 0, 0) scale(1)';
+        if (backdropEl) {
+          backdropEl.style.transition = 'opacity 220ms ease';
+          backdropEl.style.opacity = '1';
+        }
+        snapResetTimer = setTimeout(resetSheetInline, 320);
+      }
+    };
+
+    panelEl.addEventListener('pointerdown', onPointerDown, { passive: true });
+    panelEl.addEventListener('touchmove', onTouchMove, { passive: false });
+    window.addEventListener('pointermove', onPointerMove, { passive: true });
+    window.addEventListener('pointerup', finishGesture);
+    window.addEventListener('pointercancel', finishGesture);
+
+    return () => {
+      clearTimeout(snapResetTimer);
+      clearTimeout(moreSheetCloseTimerRef.current);
+      moreSheetGestureRef.current.down = false;
+      moreSheetGestureRef.current.dragging = false;
+      panelEl.removeEventListener('pointerdown', onPointerDown);
+      panelEl.removeEventListener('touchmove', onTouchMove);
+      window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('pointerup', finishGesture);
+      window.removeEventListener('pointercancel', finishGesture);
+    };
+  }, [mobileQuickSheetOpen, playChime]);
 
   const desktopSearchBoxRef   = useRef(null);
   const desktopSearchInputRef = useRef(null);
@@ -1753,6 +1913,7 @@ export default function TopNavPill() {
           Clean Theme-Adaptive Sheet (No Glass Reflections, No Border Glow)
       ════════════════════════════════════════════ */}
       <div
+        data-no-page-swipe="true"
         className={`md:hidden fixed inset-0 z-50 flex items-end justify-center sheet-container-smooth ${
           mobileQuickSheetOpen ? 'open' : ''
         }`}
@@ -1760,40 +1921,46 @@ export default function TopNavPill() {
       >
         {/* Subtle Backdrop with buttery fade */}
         <div
+          ref={moreSheetBackdropRef}
           className="fixed inset-0 overlay-backdrop sheet-backdrop-smooth"
           onMouseDown={(e) => {
             e.preventDefault();
             e.stopPropagation();
           }}
-          onTouchEnd={(e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            setMobileQuickSheetOpen(false);
-          }}
           onClick={(e) => {
             e.preventDefault();
             e.stopPropagation();
+            if (playChime) playChime('pop');
             setMobileQuickSheetOpen(false);
           }}
         />
 
-        {/* Sheet Panel — 100% Theme Adaptive Canvas with Butter-Smooth Slide Up & Down */}
+        {/* Sheet Panel — 100% Theme Adaptive Canvas with Butter-Smooth Slide Up & Interactive Swipe Down */}
         <div
+          ref={moreSheetPanelRef}
+          onClickCapture={(e) => {
+            if (performance.now() - lastMoreDragAtRef.current < 260) {
+              e.preventDefault();
+              e.stopPropagation();
+            }
+          }}
           className="relative w-full rounded-t-3xl border-t border-x p-4 sm:p-5 pt-3.5 sheet-panel-smooth z-10 max-h-[85dvh] overflow-y-auto custom-scrollbar"
-          onTouchStart={handleTouchStart}
-          onTouchEnd={handleTouchEnd}
-            style={{
-              background: 'var(--bg-card-solid)',
-              borderColor: 'var(--border-card)',
-              boxShadow: isLight
-                ? '0 -10px 30px rgba(0, 0, 0, 0.08)'
-                : '0 -12px 36px rgba(0, 0, 0, 0.65)',
-              paddingBottom: 'max(1.75rem, env(safe-area-inset-bottom, 1.75rem))',
-            }}
-          >
+          style={{
+            background: 'var(--bg-card-solid)',
+            borderColor: 'var(--border-card)',
+            boxShadow: isLight
+              ? '0 -10px 30px rgba(0, 0, 0, 0.08)'
+              : '0 -12px 36px rgba(0, 0, 0, 0.65)',
+            paddingBottom: 'max(1.75rem, env(safe-area-inset-bottom, 1.75rem))',
+            touchAction: 'pan-y',
+            overscrollBehavior: 'contain',
+          }}
+        >
+          <div data-more-drag-header="true" style={{ touchAction: 'none' }}>
             {/* Minimal Centered Drag Handle */}
             <div
-              className="h-1.5 w-12 rounded-full mx-auto mb-4 opacity-30"
+              ref={moreSheetHandleRef}
+              className="h-1.5 w-12 rounded-full mx-auto mb-4 opacity-30 transition-all duration-150"
               style={{ background: 'var(--text-muted)' }}
             />
 
@@ -1816,12 +1983,15 @@ export default function TopNavPill() {
                   className="text-xs font-normal mt-0.5"
                   style={{ color: 'var(--text-muted)' }}
                 >
-                  Settings, themes &amp; arcade
+                  Settings, themes &amp; arcade · Swipe down to close
                 </p>
               </div>
               <button
                 type="button"
-                onClick={() => setMobileQuickSheetOpen(false)}
+                onClick={() => {
+                  if (playChime) playChime('pop');
+                  setMobileQuickSheetOpen(false);
+                }}
                 className="h-9 w-9 shrink-0 rounded-xl flex items-center justify-center border transition-all active:scale-90 cursor-pointer"
                 style={{
                   background: 'var(--bg-surface)',
@@ -1833,6 +2003,7 @@ export default function TopNavPill() {
                 <X size={15} />
               </button>
             </div>
+          </div>
 
             {/* 3 Theme-Consistent Action Cards (Clean, No Glow) */}
             <div className="space-y-2.5 relative z-10">

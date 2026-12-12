@@ -3,8 +3,7 @@ import { Outlet, useNavigate, useLocation } from 'react-router-dom';
 import TopNavPill from './TopNavPill';
 import GhostFibers from './GhostFibers';
 import LoadingScreen from './LoadingScreen';
-import FunZoneAnnouncement from './FunZoneAnnouncement';
-import NotebookAnnouncement from './NotebookAnnouncement';
+import StartupAnnouncements from './StartupAnnouncements';
 import OdeeBuddy from './OdeeBuddy';
 import { useTheme, isLightThemeMode } from '../context/ThemeContext';
 import { useSettings } from '../context/SettingsContext';
@@ -304,14 +303,8 @@ export default function AppLayout() {
       {/* Odee Expressive Tutorial Buddy */}
       <OdeeBuddy />
 
-      {/* Announcements — Notebook Theme & Fun Zone (Responsive Flex Stack with safe area, tucked below modals) */}
-      <div
-        className="fixed z-[45] pointer-events-none inset-x-3.5 flex flex-col items-center gap-3 md:inset-x-auto md:right-5 md:bottom-[88px] xl:bottom-5 md:items-end"
-        style={{ bottom: 'max(86px, calc(76px + env(safe-area-inset-bottom, 0px)))' }}
-      >
-        <NotebookAnnouncement />
-        <FunZoneAnnouncement />
-      </div>
+      {/* Startup Announcements — Themes, Fun Zone Games & Swipe Tabs Tip */}
+      <StartupAnnouncements />
     </div>
   );
 }
