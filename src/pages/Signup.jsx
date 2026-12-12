@@ -1,21 +1,32 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { User, Mail, Lock, Loader2, ArrowRight } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { AuthShell, Field, GoogleAuthButton } from './Login';
 
 export default function Signup() {
-  const { signup, authError } = useAuth();
+  const { signup, authError, clearAuthError } = useAuth();
   const navigate = useNavigate();
   const [form, setForm] = useState({ name: '', email: '', password: '' });
+  const [localError, setLocalError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+
+  useEffect(() => {
+    clearAuthError?.();
+  }, [clearAuthError]);
 
   async function handleSubmit(e) {
     e.preventDefault();
+    const cleanName = form.name.trim();
+    if (!cleanName) {
+      setLocalError('Please enter your name.');
+      return;
+    }
+    setLocalError('');
     setIsLoading(true);
     const ok = await signup({
       ...form,
-      name: form.name.trim(),
+      name: cleanName,
     });
     setIsLoading(false);
     if (ok) navigate('/');
@@ -56,25 +67,25 @@ export default function Signup() {
           onChange={(v) => setForm((f) => ({ ...f, password: v }))}
         />
 
-        {authError && (
+        {(localError || authError) && (
           <div
-            className="p-2 sm:p-2.5 rounded-xl border text-xs font-medium animate-fade-in flex items-start gap-2"
+            className="p-2 sm:p-2.5 rounded-xl border text-xs font-medium animate-fade-in flex items-start gap-2 text-rose-700 dark:text-rose-400"
             style={{
               background: 'rgba(244,63,94,0.1)',
               borderColor: 'rgba(244,63,94,0.25)',
-              color: '#fb7185',
             }}
           >
-            <span>{authError}</span>
+            <span>{localError || authError}</span>
           </div>
         )}
 
         <button
           type="submit"
           disabled={isLoading}
-          className="w-full flex items-center justify-center gap-2 rounded-xl sm:rounded-2xl text-white py-2.5 text-sm font-bold transition-all shadow-md hover:brightness-110 active:scale-[0.98] disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer mt-1"
+          className="w-full flex items-center justify-center gap-2 rounded-xl py-2.5 min-h-[42px] text-sm font-bold transition-all shadow-md hover:brightness-110 active:scale-[0.98] disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer mt-1"
           style={{
             background: 'var(--accent-gradient)',
+            color: 'var(--accent-on-primary, #ffffff)',
             boxShadow: '0 6px 20px var(--accent-glow)',
           }}
         >

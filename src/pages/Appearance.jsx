@@ -10,9 +10,11 @@ import {
   CheckCircle2,
   Zap,
   Layers,
+  Quote,
 } from 'lucide-react';
-import { useTheme, THEMES } from '../context/ThemeContext';
+import { useTheme, THEMES, isLightThemeMode } from '../context/ThemeContext';
 import { useSettings } from '../context/SettingsContext';
+import Toggle from '../components/Toggle';
 
 export default function Appearance() {
   const { theme, setTheme } = useTheme();
@@ -45,7 +47,7 @@ export default function Appearance() {
             if (playChime) playChime('pop');
             navigate('/settings');
           }}
-          className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border text-xs font-semibold w-fit transition-all hover:scale-105 active:scale-95 cursor-pointer shadow-xs"
+          className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border text-xs font-semibold w-fit transition-all hover:scale-105 active:scale-95 cursor-pointer shadow-xs"
           style={{
             background: 'var(--bg-card-solid)',
             borderColor: 'var(--border-subtle)',
@@ -85,7 +87,8 @@ export default function Appearance() {
 
       {/* ── Theme Selection Gallery ─────────────────────────── */}
       <div
-        className="rounded-2xl sm:rounded-3xl border p-4 sm:p-6 backdrop-blur-2xl transition-all duration-300"
+        data-odee-target="appearance-themes"
+        className="rounded-3xl border p-4 sm:p-6 backdrop-blur-2xl transition-all duration-300"
         style={{
           background: 'var(--bg-card)',
           borderColor: 'var(--border-card)',
@@ -116,7 +119,7 @@ export default function Appearance() {
           {THEMES.map((t) => {
             const [bg, surface, accent] = t.preview;
             const active = theme === t.id;
-            const isWhite = t.id === 'light' || t.id === 'notebook-light';
+            const isWhite = isLightThemeMode(t.id);
             const isLocked = Boolean(t.comingSoon);
 
             return (
@@ -126,7 +129,7 @@ export default function Appearance() {
                 onClick={() => handleThemeSelect(t)}
                 disabled={isLocked}
                 aria-disabled={isLocked}
-                className={`group relative flex flex-col justify-between p-3 sm:p-4 rounded-xl sm:rounded-2xl border text-left transition-all duration-200 ${
+                className={`group relative flex flex-col justify-between p-3 sm:p-4 rounded-2xl border text-left transition-all duration-200 ${
                   isLocked
                     ? 'opacity-85 cursor-not-allowed border-dashed hover:border-amber-500/40'
                     : active
@@ -174,17 +177,17 @@ export default function Appearance() {
 
                 <div className="flex items-center justify-between w-full">
                   <div className="min-w-0 pr-1 flex-1">
-                    <div className="flex items-center gap-1.5">
-                      <p className="text-xs sm:text-sm font-bold tracking-tight truncate" style={{ color: 'var(--text-primary)' }}>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <p className="text-xs sm:text-sm font-bold tracking-tight leading-snug break-words" style={{ color: 'var(--text-primary)' }}>
                         {t.name}
                       </p>
                       {isLocked && (
-                        <span className="shrink-0 px-1.5 py-0.5 rounded-md text-[8px] sm:text-[9px] font-extrabold bg-amber-500/15 text-amber-400 border border-amber-500/25 tracking-wide uppercase">
+                        <span className="shrink-0 px-1.5 py-0.5 rounded-lg text-[8px] sm:text-[9px] font-extrabold bg-amber-500/15 text-amber-700 dark:text-amber-400 border border-amber-500/25 tracking-wide uppercase">
                           Soon
                         </span>
                       )}
                     </div>
-                    <p className="text-[10px] sm:text-[11px] truncate mt-0.5" style={{ color: 'var(--text-muted)' }}>
+                    <p className="text-[10px] sm:text-[11px] leading-snug break-words mt-0.5" style={{ color: 'var(--text-muted)' }}>
                       {t.description}
                     </p>
                   </div>
@@ -192,13 +195,14 @@ export default function Appearance() {
                   <div
                     className={`w-4 h-4 sm:w-5 sm:h-5 rounded-full flex items-center justify-center shrink-0 border transition-all ${
                       isLocked
-                        ? 'border-amber-500/30 bg-amber-500/10 text-amber-400'
+                        ? 'border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-400'
                         : active
-                        ? 'border-transparent text-white'
+                        ? 'border-transparent'
                         : 'border-[var(--border-subtle)] opacity-30'
                     }`}
                     style={{
                       background: isLocked ? 'rgba(245, 158, 11, 0.12)' : active ? 'var(--accent-gradient)' : 'transparent',
+                      color: !isLocked && active ? 'var(--accent-on-primary, #ffffff)' : undefined,
                     }}
                   >
                     {isLocked ? (
@@ -216,7 +220,7 @@ export default function Appearance() {
 
       {/* ── Background & Sensory Visuals ────────────────────── */}
       <div
-        className="rounded-2xl sm:rounded-3xl border p-4 sm:p-6 backdrop-blur-2xl transition-all duration-300"
+        className="rounded-3xl border p-4 sm:p-6 backdrop-blur-2xl transition-all duration-300"
         style={{
           background: 'var(--bg-card)',
           borderColor: 'var(--border-card)',
@@ -246,8 +250,16 @@ export default function Appearance() {
         <div className="space-y-3">
           {/* Ambient Background Waves */}
           <div
+            role="button"
+            tabIndex={0}
             onClick={() => handleToggleSetting('ghostFibers')}
-            className="flex items-center justify-between gap-3 p-3.5 sm:p-4 rounded-xl sm:rounded-2xl border transition-all cursor-pointer hover:border-[var(--accent-color)] active:scale-[0.99]"
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                handleToggleSetting('ghostFibers');
+              }
+            }}
+            className="flex items-center justify-between gap-3 p-3.5 sm:p-4 rounded-2xl border transition-all cursor-pointer hover:border-[var(--accent-color)] active:scale-[0.99] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-color)]"
             style={{
               background: 'var(--bg-surface)',
               borderColor: 'var(--border-subtle)',
@@ -265,7 +277,7 @@ export default function Appearance() {
                 <Layers size={14} />
               </div>
               <div className="min-w-0">
-                <p className="text-xs sm:text-sm font-semibold truncate" style={{ color: 'var(--text-primary)' }}>
+                <p className="text-xs sm:text-sm font-semibold leading-snug break-words" style={{ color: 'var(--text-primary)' }}>
                   Ambient Background Waves
                 </p>
                 <p className="text-[10px] sm:text-xs mt-0.5 leading-relaxed" style={{ color: 'var(--text-muted)' }}>
@@ -283,8 +295,16 @@ export default function Appearance() {
 
           {/* Sound & Audio Feedback */}
           <div
+            role="button"
+            tabIndex={0}
             onClick={() => handleToggleSetting('soundEffects')}
-            className="flex items-center justify-between gap-3 p-3.5 sm:p-4 rounded-xl sm:rounded-2xl border transition-all cursor-pointer hover:border-[var(--accent-color)] active:scale-[0.99]"
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                handleToggleSetting('soundEffects');
+              }
+            }}
+            className="flex items-center justify-between gap-3 p-3.5 sm:p-4 rounded-2xl border transition-all cursor-pointer hover:border-[var(--accent-color)] active:scale-[0.99] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-color)]"
             style={{
               background: 'var(--bg-surface)',
               borderColor: 'var(--border-subtle)',
@@ -302,7 +322,7 @@ export default function Appearance() {
                 {settings?.soundEffects !== false ? <Volume2 size={14} /> : <VolumeX size={14} />}
               </div>
               <div className="min-w-0">
-                <p className="text-xs sm:text-sm font-semibold truncate" style={{ color: 'var(--text-primary)' }}>
+                <p className="text-xs sm:text-sm font-semibold leading-snug break-words" style={{ color: 'var(--text-primary)' }}>
                   Interactive Sound Effects
                 </p>
                 <p className="text-[10px] sm:text-xs mt-0.5 leading-relaxed" style={{ color: 'var(--text-muted)' }}>
@@ -338,8 +358,16 @@ export default function Appearance() {
 
           {/* Tactile Spring Physics */}
           <div
+            role="button"
+            tabIndex={0}
             onClick={() => handleToggleSetting('bouncyAnimations')}
-            className="flex items-center justify-between gap-3 p-3.5 sm:p-4 rounded-xl sm:rounded-2xl border transition-all cursor-pointer hover:border-[var(--accent-color)] active:scale-[0.99]"
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                handleToggleSetting('bouncyAnimations');
+              }
+            }}
+            className="flex items-center justify-between gap-3 p-3.5 sm:p-4 rounded-2xl border transition-all cursor-pointer hover:border-[var(--accent-color)] active:scale-[0.99] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-color)]"
             style={{
               background: 'var(--bg-surface)',
               borderColor: 'var(--border-subtle)',
@@ -357,7 +385,7 @@ export default function Appearance() {
                 <Zap size={14} />
               </div>
               <div className="min-w-0">
-                <p className="text-xs sm:text-sm font-semibold truncate" style={{ color: 'var(--text-primary)' }}>
+                <p className="text-xs sm:text-sm font-semibold leading-snug break-words" style={{ color: 'var(--text-primary)' }}>
                   Tactile Spring Physics
                 </p>
                 <p className="text-[10px] sm:text-xs mt-0.5 leading-relaxed" style={{ color: 'var(--text-muted)' }}>
@@ -375,8 +403,16 @@ export default function Appearance() {
 
           {/* Due Task Badges */}
           <div
+            role="button"
+            tabIndex={0}
             onClick={() => handleToggleSetting('dueTaskBadges')}
-            className="flex items-center justify-between gap-3 p-3.5 sm:p-4 rounded-xl sm:rounded-2xl border transition-all cursor-pointer hover:border-[var(--accent-color)] active:scale-[0.99]"
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                handleToggleSetting('dueTaskBadges');
+              }
+            }}
+            className="flex items-center justify-between gap-3 p-3.5 sm:p-4 rounded-2xl border transition-all cursor-pointer hover:border-[var(--accent-color)] active:scale-[0.99] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-color)]"
             style={{
               background: 'var(--bg-surface)',
               borderColor: 'var(--border-subtle)',
@@ -394,7 +430,7 @@ export default function Appearance() {
                 <CheckCircle2 size={14} />
               </div>
               <div className="min-w-0">
-                <p className="text-xs sm:text-sm font-semibold truncate" style={{ color: 'var(--text-primary)' }}>
+                <p className="text-xs sm:text-sm font-semibold leading-snug break-words" style={{ color: 'var(--text-primary)' }}>
                   Due Task Navigation Badges
                 </p>
                 <p className="text-[10px] sm:text-xs mt-0.5 leading-relaxed" style={{ color: 'var(--text-muted)' }}>
@@ -409,35 +445,100 @@ export default function Appearance() {
               label="Toggle due task badges"
             />
           </div>
+
+          {/* Hourly Quote Top Bar */}
+          <div
+            data-odee-target="settings-quotes-toggle"
+            role="button"
+            tabIndex={0}
+            onClick={() => handleToggleSetting('topBarQuotes')}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                handleToggleSetting('topBarQuotes');
+              }
+            }}
+            className="flex items-center justify-between gap-3 p-3.5 sm:p-4 rounded-2xl border transition-all cursor-pointer hover:border-[var(--accent-color)] active:scale-[0.99] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-color)]"
+            style={{
+              background: 'var(--bg-surface)',
+              borderColor: 'var(--border-subtle)',
+            }}
+          >
+            <div className="flex items-center gap-3 min-w-0">
+              <div
+                className="w-8 h-8 rounded-xl border flex items-center justify-center shrink-0"
+                style={{
+                  background: 'var(--bg-card-solid)',
+                  borderColor: 'var(--border-subtle)',
+                  color: 'var(--accent-color)',
+                }}
+              >
+                <Quote size={14} />
+              </div>
+              <div className="min-w-0">
+                <p className="text-xs sm:text-sm font-semibold leading-snug break-words" style={{ color: 'var(--text-primary)' }}>
+                  Top Bar Hourly Quotes
+                </p>
+                <p className="text-[10px] sm:text-xs mt-0.5 leading-relaxed" style={{ color: 'var(--text-muted)' }}>
+                  Show hourly quotes in a joined top bar; turn off to divide into two floating corner pills.
+                </p>
+              </div>
+            </div>
+
+            <Toggle
+              on={settings?.topBarQuotes !== false}
+              onToggle={() => handleToggleSetting('topBarQuotes')}
+              label="Toggle top bar hourly quotes"
+            />
+          </div>
+
+          {/* Odee Tutorial Buddy */}
+          <div
+            data-odee-target="settings-odee-toggle"
+            role="button"
+            tabIndex={0}
+            onClick={() => handleToggleSetting('showOdee')}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                handleToggleSetting('showOdee');
+              }
+            }}
+            className="flex items-center justify-between gap-3 p-3.5 sm:p-4 rounded-2xl border transition-all cursor-pointer hover:border-[var(--accent-color)] active:scale-[0.99] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-color)]"
+            style={{
+              background: 'var(--bg-surface)',
+              borderColor: 'var(--border-subtle)',
+            }}
+          >
+            <div className="flex items-center gap-3 min-w-0">
+              <div
+                className="w-8 h-8 rounded-xl border flex items-center justify-center shrink-0"
+                style={{
+                  background: 'var(--bg-card-solid)',
+                  borderColor: 'var(--border-subtle)',
+                  color: 'var(--accent-color)',
+                }}
+              >
+                <Sparkles size={14} />
+              </div>
+              <div className="min-w-0">
+                <p className="text-xs sm:text-sm font-semibold leading-snug break-words" style={{ color: 'var(--text-primary)' }}>
+                  Odee Tutorial Buddy
+                </p>
+                <p className="text-[10px] sm:text-xs mt-0.5 leading-relaxed" style={{ color: 'var(--text-muted)' }}>
+                  Show interactive floating orb buddy with animated expressions &amp; page walkthroughs.
+                </p>
+              </div>
+            </div>
+
+            <Toggle
+              on={settings?.showOdee !== false}
+              onToggle={() => handleToggleSetting('showOdee')}
+              label="Toggle Odee tutorial buddy"
+            />
+          </div>
         </div>
       </div>
     </div>
-  );
-}
-
-function Toggle({ on, onToggle, label }) {
-  return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={on}
-      aria-label={label}
-      onClick={(e) => {
-        e.stopPropagation();
-        onToggle();
-      }}
-      className={`relative inline-flex h-5 w-9 sm:h-6 sm:w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
-        on ? 'bg-indigo-600' : 'bg-stone-300 dark:bg-stone-700'
-      }`}
-      style={{
-        background: on ? 'var(--accent-gradient)' : undefined,
-      }}
-    >
-      <span
-        className={`pointer-events-none inline-block h-4 w-4 sm:h-5 sm:w-5 transform rounded-full bg-white shadow-md ring-0 transition duration-200 ease-in-out ${
-          on ? 'translate-x-4 sm:translate-x-5' : 'translate-x-0'
-        }`}
-      />
-    </button>
   );
 }

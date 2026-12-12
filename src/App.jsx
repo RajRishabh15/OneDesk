@@ -15,8 +15,15 @@ import CalendarPage from './pages/Calendar';
 // import Analytics from './pages/Analytics';
 import Settings from './pages/Settings';
 import Appearance from './pages/Appearance';
+import OdeeSettings from './pages/OdeeSettings';
 import FunZone from './pages/FunZone';
+import BubblePopGame from './pages/BubblePopGame';
+import OneStrokePathGame from './pages/OneStrokePathGame';
+import EchoGridGame from './pages/EchoGridGame';
+import ReactionSpeedGame from './pages/ReactionSpeedGame';
 import Landing from './pages/Landing';
+
+
 
 export default function App() {
   return (
@@ -28,6 +35,7 @@ export default function App() {
             <Route path="/landing" element={<Landing />} />
             <Route path="/login" element={<Login />} />
             <Route path="/signup" element={<Signup />} />
+
             <Route
               element={
                 <ProtectedRoute>
@@ -47,7 +55,13 @@ export default function App() {
               <Route path="/settings" element={<Settings />} />
               <Route path="/settings/appearance" element={<Appearance />} />
               <Route path="/appearance" element={<Appearance />} />
+              <Route path="/settings/odee" element={<OdeeSettings />} />
+              <Route path="/odee" element={<OdeeSettings />} />
               <Route path="/fun-zone" element={<FunZone />} />
+              <Route path="/fun-zone/bubble-pop" element={<BubblePopGame />} />
+              <Route path="/fun-zone/one-stroke" element={<OneStrokePathGame />} />
+              <Route path="/fun-zone/echo-grid" element={<EchoGridGame />} />
+              <Route path="/fun-zone/reaction-speed" element={<ReactionSpeedGame />} />
             </Route>
           </Routes>
         </BrowserRouter>

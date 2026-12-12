@@ -10,6 +10,13 @@ const DEFAULT_SETTINGS = {
   bouncyAnimations: true,
   soundEffects: true,
   ghostFibers: true,
+  topBarQuotes: true,
+  showOdee: true,
+  odeeName: 'Odee',
+  odeeTheme: 'sky-mint',
+  odeeShowLabel: true,
+  odeeRestingMood: 'happy',
+  odeeScale: 100,
 };
 
 export function SettingsProvider({ children }) {

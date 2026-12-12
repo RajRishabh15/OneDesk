@@ -23,6 +23,118 @@ export const THEMES = [
     mode: 'light',
   },
   {
+    id: 'sky-mint',
+    name: 'Sky Mint',
+    description: 'Bright airy sky & mint light mode',
+    preview: ['#e0f2fe', '#ffffff', '#0ea5e9'],
+    color: '#7dd3fc',
+    mode: 'light',
+  },
+  {
+    id: 'sky-mint-dark',
+    name: 'Sky Mint Dark',
+    description: 'Deep twilight sky & crisp mint dark mode',
+    preview: ['#04111c', '#0b2234', '#38bdf8'],
+    color: '#38bdf8',
+    mode: 'dark',
+  },
+  {
+    id: 'peach-bloom',
+    name: 'Peach Bloom',
+    description: 'Bright warm peach & coral light mode',
+    preview: ['#ffedd5', '#ffffff', '#fb7185'],
+    color: '#fda4af',
+    mode: 'light',
+  },
+  {
+    id: 'peach-bloom-dark',
+    name: 'Peach Bloom Dark',
+    description: 'Deep warm ember peach & coral dark mode',
+    preview: ['#180b0b', '#2b1315', '#fb923c'],
+    color: '#fb923c',
+    mode: 'dark',
+  },
+  {
+    id: 'cotton-candy',
+    name: 'Cotton Candy',
+    description: 'Bright pastel lilac & sky light mode',
+    preview: ['#fae8ff', '#ffffff', '#c084fc'],
+    color: '#e879f9',
+    mode: 'light',
+  },
+  {
+    id: 'cotton-candy-dark',
+    name: 'Cotton Candy Dark',
+    description: 'Deep twilight fuchsia & sky dark mode',
+    preview: ['#12091c', '#221235', '#e879f9'],
+    color: '#e879f9',
+    mode: 'dark',
+  },
+  {
+    id: 'sunny-citrus',
+    name: 'Sunny Citrus',
+    description: 'Bright lemon & tangerine light mode',
+    preview: ['#fef9c3', '#ffffff', '#f59e0b'],
+    color: '#fde047',
+    mode: 'light',
+  },
+  {
+    id: 'sunny-citrus-dark',
+    name: 'Sunny Citrus Dark',
+    description: 'Deep roasted gold & citrus dark mode',
+    preview: ['#140f02', '#261d06', '#facc15'],
+    color: '#facc15',
+    mode: 'dark',
+  },
+  {
+    id: 'matcha-frost',
+    name: 'Matcha Frost',
+    description: 'Bright pastel mint & green light mode',
+    preview: ['#dcfce7', '#ffffff', '#10b981'],
+    color: '#6ee7b7',
+    mode: 'light',
+  },
+  {
+    id: 'matcha-frost-dark',
+    name: 'Matcha Frost Dark',
+    description: 'Deep forest jade & icy mint dark mode',
+    preview: ['#03140e', '#08271c', '#34d399'],
+    color: '#34d399',
+    mode: 'dark',
+  },
+  {
+    id: 'pearl-rose',
+    name: 'Pearl Rose',
+    description: 'Bright rosewater & pearl light mode',
+    preview: ['#ffe4e6', '#ffffff', '#f472b6'],
+    color: '#f9a8d4',
+    mode: 'light',
+  },
+  {
+    id: 'pearl-rose-dark',
+    name: 'Pearl Rose Dark',
+    description: 'Deep velvet rose & pearl glow dark mode',
+    preview: ['#170610', '#2b0d1e', '#f472b6'],
+    color: '#f472b6',
+    mode: 'dark',
+  },
+  {
+    id: 'aurora-ice',
+    name: 'Aurora Ice',
+    description: 'Bright icy cyan & violet light mode',
+    preview: ['#cffafe', '#ffffff', '#06b6d4'],
+    color: '#67e8f9',
+    mode: 'light',
+  },
+  {
+    id: 'aurora-ice-dark',
+    name: 'Aurora Ice Dark',
+    description: 'Deep arctic cyan & periwinkle dark mode',
+    preview: ['#04101a', '#0c2032', '#22d3ee'],
+    color: '#22d3ee',
+    mode: 'dark',
+  },
+  {
     id: 'notebook-light',
     name: 'Notebook Light',
     description: 'Warm parchment & fountain pen ink',
@@ -39,72 +151,23 @@ export const THEMES = [
     comingSoon: true,
     mode: 'dark',
   },
-  {
-    id: 'aurora',
-    name: 'Aurora',
-    description: 'Northern lights green',
-    preview: ['#030d0a', '#052e16', '#34d399'],
-    color: '#34d399',
-    mode: 'dark',
-  },
-  {
-    id: 'ocean',
-    name: 'Ocean',
-    description: 'Deep sea cyan blue',
-    preview: ['#030d18', '#0c2340', '#38bdf8'],
-    color: '#38bdf8',
-    mode: 'dark',
-  },
-  {
-    id: 'rose',
-    name: 'Rosé',
-    description: 'Soft pink & warm cream',
-    preview: ['#1a0a0f', '#4c0519', '#fb7185'],
-    color: '#fb7185',
-    mode: 'dark',
-  },
-  {
-    id: 'amber',
-    name: 'Ember',
-    description: 'Warm amber & gold',
-    preview: ['#1a0f00', '#451a03', '#fbbf24'],
-    color: '#fbbf24',
-    mode: 'dark',
-  },
-  {
-    id: 'peacock',
-    name: 'Peacock',
-    description: 'Teal blue-green blend',
-    preview: ['#021616', '#04322e', '#14b8a6'],
-    color: '#2dd4bf',
-    mode: 'dark',
-  },
-  {
-    id: 'lavender',
-    name: 'Lavender',
-    description: 'Ethereal violet & lilac',
-    preview: ['#0e0719', '#24103c', '#c084fc'],
-    color: '#c084fc',
-    mode: 'dark',
-  },
-  {
-    id: 'babypink',
-    name: 'Baby Pink',
-    description: 'Pastel cotton candy & sakura',
-    preview: ['#150610', '#36102a', '#f472b6'],
-    color: '#f472b6',
-    mode: 'dark',
-  },
 ];
+
+export function isLightThemeMode(themeId) {
+  const found = THEMES.find((t) => t.id === themeId);
+  return found ? found.mode === 'light' : themeId === 'light' || themeId === 'notebook-light';
+}
 
 function applyTheme(themeId) {
   const root = document.documentElement;
   // Remove all theme classes
   THEMES.forEach((t) => root.classList.remove(`theme-${t.id}`));
   root.classList.add(`theme-${themeId}`);
-  // Also toggle dark class for Tailwind dark: variants
-  const isDark = themeId !== 'light' && themeId !== 'notebook-light';
+  // Also toggle dark / light-theme classes for Tailwind & CSS rules
+  const isLight = isLightThemeMode(themeId);
+  const isDark = !isLight;
   root.classList.toggle('dark', isDark);
+  root.classList.toggle('light-theme', isLight);
   document.body.classList.toggle('dark', isDark);
 }
 
@@ -112,7 +175,7 @@ export function ThemeProvider({ children }) {
   const [theme, setThemeState] = useState(() => {
     const saved = loadData(STORAGE_KEYS.THEME, 'dark');
     const themeObj = THEMES.find((t) => t.id === saved);
-    if (themeObj?.comingSoon) {
+    if (!themeObj || themeObj?.comingSoon) {
       saveData(STORAGE_KEYS.THEME, 'dark');
       return 'dark';
     }
@@ -282,7 +345,7 @@ export function ThemeProvider({ children }) {
 
   // Legacy toggle kept for any components still using it
   function toggleTheme() {
-    setTheme(theme === 'light' || theme === 'notebook-light' ? 'dark' : 'light');
+    setTheme(isLightThemeMode(theme) ? 'dark' : 'light');
   }
 
   return (

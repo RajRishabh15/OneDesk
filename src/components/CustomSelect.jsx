@@ -3,10 +3,10 @@ import { createPortal } from 'react-dom';
 import { ChevronDown, Check } from 'lucide-react';
 
 /**
- * CustomSelect - Glassmorphic, accessible, beautiful dropdown replacement for <select>.
- * 
+ * CustomSelect - Glassmorphic, accessible dropdown replacement for <select>.
+ *
  * @param {string} value - Current selected value
- * @param {function} onChange - Change handler receiving either (value) or ({ target: { value } })
+ * @param {function} onChange - Change handler receiving ({ target: { value } })
  * @param {Array<string|{value: string, label: string, color?: string, icon?: React.ReactNode}>} options
  * @param {string} placeholder
  * @param {boolean} disabled
@@ -23,67 +23,13 @@ export default function CustomSelect({
   style = {},
 }) {
   const [open, setOpen] = useState(false);
-  const [coords, setCoords] = useState({ top: null, bottom: null, left: 0, width: 160 });
+  const [coords, setCoords] = useState({ top: null, bottom: null, left: 8, width: 160, maxHeight: 240 });
+  const [focusIdx, setFocusIdx] = useState(0);
   const containerRef = useRef(null);
   const menuRef = useRef(null);
 
-  const updatePosition = useCallback(() => {
-    if (!containerRef.current) return;
-    const rect = containerRef.current.getBoundingClientRect();
-    const spaceBelow = window.innerHeight - rect.bottom - 12;
-    const spaceAbove = rect.top - 12;
-    const placeBelow = spaceBelow >= 180 || spaceBelow >= spaceAbove;
-    setCoords({
-      left: rect.left,
-      width: rect.width,
-      top: placeBelow ? rect.bottom + 6 : null,
-      bottom: placeBelow ? null : window.innerHeight - rect.top + 6,
-    });
-  }, []);
-
-  useEffect(() => {
-    if (!open) return;
-    updatePosition();
-    window.addEventListener('resize', updatePosition);
-    window.addEventListener('scroll', updatePosition, true);
-    return () => {
-      window.removeEventListener('resize', updatePosition);
-      window.removeEventListener('scroll', updatePosition, true);
-    };
-  }, [open, updatePosition]);
-
-  // Close on outside click or Escape
-  useEffect(() => {
-    function handleClickOutside(e) {
-      const inTrigger = containerRef.current && containerRef.current.contains(e.target);
-      const inMenu = menuRef.current && menuRef.current.contains(e.target);
-      if (!inTrigger && !inMenu) {
-        setOpen(false);
-      }
-    }
-    function handleKeyDown(e) {
-      if (e.key === 'Escape') {
-        e.stopPropagation();
-        setOpen(false);
-      }
-    }
-
-    if (open) {
-      document.addEventListener('mousedown', handleClickOutside);
-      document.addEventListener('touchstart', handleClickOutside);
-      document.addEventListener('keydown', handleKeyDown, true);
-    }
-    return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
-      document.removeEventListener('touchstart', handleClickOutside);
-      document.removeEventListener('keydown', handleKeyDown, true);
-    };
-  }, [open]);
-
-  // Normalize options into { value, label, color, icon }
   const normalizedOptions = options.map((opt) => {
     if (typeof opt === 'string') {
-      // Auto-assign colors for common known priorities & statuses
       let color;
       const lower = opt.toLowerCase();
       if (lower === 'high') color = '#f43f5e';
@@ -96,35 +42,107 @@ export default function CustomSelect({
       else if (lower === 'meeting') color = '#a855f7';
       else if (lower === 'personal') color = '#fb7185';
       else if (lower === 'urgent') color = '#f43f5e';
-
       return { value: opt, label: opt, color };
     }
     return opt;
   });
+
+  const updatePosition = useCallback(() => {
+    if (!containerRef.current) return;
+    const rect = containerRef.current.getBoundingClientRect();
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const spaceBelow = Math.max(80, vh - rect.bottom - 12);
+    const spaceAbove = Math.max(80, rect.top - 12);
+    const placeBelow = spaceBelow >= 180 || spaceBelow >= spaceAbove;
+    const availHeight = placeBelow ? spaceBelow : spaceAbove;
+    const maxHeight = Math.min(240, Math.max(110, availHeight - 8));
+    const width = Math.min(Math.max(120, rect.width), vw - 16);
+    const left = Math.max(8, Math.min(rect.left, vw - width - 8));
+
+    setCoords({
+      left,
+      width,
+      maxHeight,
+      top: placeBelow ? rect.bottom + 6 : null,
+      bottom: placeBelow ? null : vh - rect.top + 6,
+    });
+  }, []);
+
+  useEffect(() => {
+    if (!open) return;
+    updatePosition();
+    const curIdx = normalizedOptions.findIndex((o) => o.value === value);
+    setFocusIdx(curIdx >= 0 ? curIdx : 0);
+    window.addEventListener('resize', updatePosition);
+    window.addEventListener('scroll', updatePosition, true);
+    return () => {
+      window.removeEventListener('resize', updatePosition);
+      window.removeEventListener('scroll', updatePosition, true);
+    };
+  }, [open, updatePosition]);
+
+  useEffect(() => {
+    function handleOutsidePointer(e) {
+      const inTrigger = containerRef.current && containerRef.current.contains(e.target);
+      const inMenu = menuRef.current && menuRef.current.contains(e.target);
+      if (!inTrigger && !inMenu) {
+        setOpen(false);
+      }
+    }
+    function handleKeyDown(e) {
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        setOpen(false);
+      } else if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        setFocusIdx((i) => (i + 1) % Math.max(1, normalizedOptions.length));
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        setFocusIdx((i) => (i - 1 + Math.max(1, normalizedOptions.length)) % Math.max(1, normalizedOptions.length));
+      } else if (e.key === 'Home') {
+        e.preventDefault();
+        setFocusIdx(0);
+      } else if (e.key === 'End') {
+        e.preventDefault();
+        setFocusIdx(Math.max(0, normalizedOptions.length - 1));
+      } else if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        const picked = normalizedOptions[focusIdx];
+        if (picked) handleSelect(picked.value);
+      }
+    }
+
+    if (open) {
+      document.addEventListener('pointerdown', handleOutsidePointer);
+      document.addEventListener('keydown', handleKeyDown, true);
+    }
+    return () => {
+      document.removeEventListener('pointerdown', handleOutsidePointer);
+      document.removeEventListener('keydown', handleKeyDown, true);
+    };
+  }, [open, focusIdx, normalizedOptions.length]);
 
   const selectedOpt = normalizedOptions.find((opt) => opt.value === value);
 
   function handleSelect(val) {
     if (disabled) return;
     if (typeof onChange === 'function') {
-      // Support both function(val) and function(syntheticEvent)
-      const syntheticEvent = { target: { value: val } };
-      onChange(syntheticEvent);
+      onChange({ target: { value: val } });
     }
     setOpen(false);
   }
 
   return (
-    <div ref={containerRef} className={`relative w-full ${className}`}>
-      {/* Trigger Button */}
+    <div ref={containerRef} className={`relative w-full min-w-0 ${className}`}>
       <button
         type="button"
         disabled={disabled}
         onClick={() => !disabled && setOpen((prev) => !prev)}
         className={[
-          'w-full rounded-2xl px-3.5 py-2.5 text-xs sm:text-sm outline-none border transition-all select-none',
+          'w-full rounded-2xl px-3.5 py-2.5 text-sm outline-none border transition-all select-none',
           'flex items-center justify-between gap-2 text-left cursor-pointer',
-          'hover:border-white/20 active:scale-[0.99]',
+          'hover:border-[var(--accent-color)] active:scale-[0.99]',
           disabled ? 'opacity-50 cursor-not-allowed' : '',
           open ? 'ring-2 ring-[var(--accent-glow)] border-[var(--accent-color)]' : '',
         ].join(' ')}
@@ -137,7 +155,7 @@ export default function CustomSelect({
         aria-haspopup="listbox"
         aria-expanded={open}
       >
-        <span className="flex items-center gap-2 truncate">
+        <span className="flex items-center gap-2 truncate min-w-0">
           {selectedOpt?.color && (
             <span
               className="h-2 w-2 rounded-full shrink-0 shadow-sm"
@@ -156,45 +174,47 @@ export default function CustomSelect({
         />
       </button>
 
-      {/* Floating Dropdown Menu (Portaled so it never clips inside modals) */}
       {open &&
         createPortal(
           <div
             ref={menuRef}
             role="listbox"
             onClick={(e) => e.stopPropagation()}
-            className="rounded-2xl p-1.5 space-y-0.5 shadow-2xl border animate-fade-up max-h-60 overflow-y-auto custom-scrollbar"
+            className="rounded-2xl p-1.5 space-y-0.5 shadow-2xl border animate-fade-up overflow-y-auto custom-scrollbar"
             style={{
               position: 'fixed',
               zIndex: 90,
               left: `${coords.left}px`,
               width: `${coords.width}px`,
+              maxHeight: `${coords.maxHeight}px`,
               ...(coords.top !== null ? { top: `${coords.top}px` } : {}),
               ...(coords.bottom !== null ? { bottom: `${coords.bottom}px` } : {}),
               background: 'var(--bg-card-solid)',
               borderColor: 'var(--border-card)',
-              boxShadow: '0 16px 40px rgba(0,0,0,0.65), 0 0 0 1px rgba(255,255,255,0.06)',
-              backdropFilter: 'blur(36px)',
-              WebkitBackdropFilter: 'blur(36px)',
+              boxShadow: '0 16px 40px rgba(0,0,0,0.34)',
+              backdropFilter: 'blur(16px)',
+              WebkitBackdropFilter: 'blur(16px)',
             }}
           >
-            {normalizedOptions.map((opt) => {
+            {normalizedOptions.map((opt, idx) => {
               const isSelected = opt.value === value;
+              const isFocused = idx === focusIdx;
               return (
                 <button
                   key={opt.value}
                   type="button"
                   role="option"
                   aria-selected={isSelected}
+                  onMouseEnter={() => setFocusIdx(idx)}
                   onClick={() => handleSelect(opt.value)}
-                  className={[
-                    'w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium transition-all text-left cursor-pointer',
-                    isSelected
-                      ? 'bg-white/10 text-[var(--text-primary)] font-semibold'
-                      : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-white/[0.06]',
-                  ].join(' ')}
+                  className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-sm font-medium transition-all text-left cursor-pointer"
+                  style={{
+                    background: isSelected || isFocused ? 'var(--bg-surface)' : 'transparent',
+                    color: isSelected ? 'var(--text-primary)' : 'var(--text-secondary)',
+                    fontWeight: isSelected ? 600 : 500,
+                  }}
                 >
-                  <div className="flex items-center gap-2 truncate">
+                  <div className="flex items-center gap-2 truncate min-w-0">
                     {opt.color && (
                       <span
                         className="h-2 w-2 rounded-full shrink-0"

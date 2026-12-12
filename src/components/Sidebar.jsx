@@ -27,7 +27,7 @@ export default function Sidebar({ mobileOpen, onClose }) {
     <>
       {mobileOpen && (
         <div
-          className="fixed inset-0 z-40 bg-stone-900/40 backdrop-blur-xs md:hidden"
+          className="fixed inset-0 z-40 overlay-backdrop md:hidden"
           onClick={onClose}
         />
       )}

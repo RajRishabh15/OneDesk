@@ -28,6 +28,8 @@ import { useTheme, THEMES } from '../context/ThemeContext';
 import { useAuth } from '../context/AuthContext';
 import { useData } from '../context/DataContext';
 import { useSettings } from '../context/SettingsContext';
+import { OdeeAvatar } from '../components/OdeeBuddy';
+import { getOdeeTheme } from '../utils/odeeThemes';
 import Toggle from '../components/Toggle';
 import Modal from '../components/Modal';
 
@@ -54,10 +56,10 @@ const PRESET_AVATARS = [
 
 /* ─── Clean UI Card & Row Primitives ──────────────────────── */
 
-function SettingCard({ children, className = '' }) {
+function SettingCard({ icon, title, description, action, children, className = '' }) {
   return (
     <div
-      className={`rounded-2xl sm:rounded-3xl border p-4 sm:p-6 md:p-7 backdrop-blur-2xl transition-all duration-200 relative overflow-hidden shadow-sm ${className}`}
+      className={`rounded-3xl border p-4 sm:p-6 md:p-7 backdrop-blur-2xl transition-all duration-200 relative overflow-hidden shadow-sm ${className}`}
       style={{
         background: 'var(--bg-card)',
         borderColor: 'var(--border-card)',
@@ -70,6 +72,9 @@ function SettingCard({ children, className = '' }) {
           background: 'linear-gradient(90deg, transparent, rgba(255,255,255,0.12), transparent)',
         }}
       />
+      {(title || icon) && (
+        <SectionHeader icon={icon} title={title} description={description} action={action} />
+      )}
       {children}
     </div>
   );
@@ -111,21 +116,33 @@ function SettingRow({ icon: Icon, label, description, children, onClick, danger 
   return (
     <div
       onClick={onClick}
-      className={`group flex items-center justify-between gap-2.5 sm:gap-4 p-3 sm:p-4 rounded-xl sm:rounded-2xl border transition-all duration-150 ${onClick ? 'cursor-pointer hover:border-[var(--accent-color)] active:scale-[0.99] select-none' : ''
+      role={onClick ? 'button' : undefined}
+      tabIndex={onClick ? 0 : undefined}
+      onKeyDown={
+        onClick
+          ? (e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                onClick();
+              }
+            }
+          : undefined
+      }
+      className={`group flex flex-wrap sm:flex-nowrap items-center justify-between gap-2.5 sm:gap-4 p-3 sm:p-4 min-h-[44px] rounded-2xl border transition-all duration-150 ${onClick ? 'cursor-pointer hover:border-[var(--accent-color)] active:scale-[0.99] select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-color)]' : ''
         }`}
       style={{
-        background: danger ? 'rgba(251,113,133,0.04)' : 'var(--bg-surface)',
-        borderColor: danger ? 'rgba(251,113,133,0.2)' : 'var(--border-subtle)',
+        background: danger ? 'rgba(244,63,94,0.05)' : 'var(--bg-surface)',
+        borderColor: danger ? 'rgba(244,63,94,0.22)' : 'var(--border-subtle)',
       }}
     >
       <div className="flex items-center gap-2.5 sm:gap-3.5 flex-1 min-w-0 pr-1">
         {Icon && (
           <div
-            className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl border flex items-center justify-center shrink-0 transition-colors"
+            className={`w-8 h-8 rounded-xl border flex items-center justify-center shrink-0 transition-colors ${danger ? 'text-rose-600 dark:text-rose-400' : ''}`}
             style={{
-              background: danger ? 'rgba(251,113,133,0.1)' : 'var(--bg-card-solid)',
-              borderColor: danger ? 'rgba(251,113,133,0.3)' : 'var(--border-subtle)',
-              color: danger ? '#fb7185' : 'var(--accent-color)',
+              background: danger ? 'rgba(244,63,94,0.1)' : 'var(--bg-card-solid)',
+              borderColor: danger ? 'rgba(244,63,94,0.3)' : 'var(--border-subtle)',
+              color: danger ? undefined : 'var(--accent-color)',
             }}
           >
             <Icon size={14} />
@@ -133,19 +150,19 @@ function SettingRow({ icon: Icon, label, description, children, onClick, danger 
         )}
         <div className="min-w-0 flex-1">
           <p
-            className="text-xs sm:text-sm font-semibold leading-snug truncate"
-            style={{ color: danger ? '#fb7185' : 'var(--text-primary)' }}
+            className={`text-xs sm:text-sm font-semibold leading-snug break-words ${danger ? 'text-rose-600 dark:text-rose-400' : ''}`}
+            style={{ color: danger ? undefined : 'var(--text-primary)' }}
           >
             {label}
           </p>
           {description && (
-            <p className="text-[10px] sm:text-xs mt-0.5 leading-relaxed line-clamp-2" style={{ color: 'var(--text-muted)' }}>
+            <p className="text-[10px] sm:text-xs mt-0.5 leading-relaxed break-words" style={{ color: 'var(--text-muted)' }}>
               {description}
             </p>
           )}
         </div>
       </div>
-      <div className="shrink-0 flex items-center gap-1.5 sm:gap-2">{children}</div>
+      <div className="shrink-0 flex flex-wrap items-center justify-end gap-1.5 sm:gap-2">{children}</div>
     </div>
   );
 }
@@ -155,7 +172,7 @@ function SettingRow({ icon: Icon, label, description, children, onClick, danger 
 export default function Settings() {
   const { theme } = useTheme();
   const { user, updateProfile, logout, deleteAccount, changePassword } = useAuth();
-  const { notes, tasks, events, clearAll, addNote, addTask, addEvent } = useData();
+  const { clearAll } = useData();
   const {
     settings,
     updateSetting,
@@ -165,6 +182,9 @@ export default function Settings() {
   } = useSettings();
   const navigate = useNavigate();
   const photoFileRef = useRef(null);
+  const modalTimerRef = useRef(null);
+  const pwTimerRef = useRef(null);
+  const testTimerRef = useRef(null);
 
   // Edit Profile States
   const [editProfileOpen, setEditProfileOpen] = useState(false);
@@ -199,29 +219,47 @@ export default function Settings() {
   // Latest Updates Modal State
   const [changelogModalOpen, setChangelogModalOpen] = useState(false);
 
+  const currentBuddyName = (settings?.odeeName || '').trim() || 'Odee';
+  const currentBuddyTheme = getOdeeTheme(settings?.odeeTheme || 'sky-mint');
+
   const location = useLocation();
+
+  useEffect(() => {
+    return () => {
+      clearTimeout(modalTimerRef.current);
+      clearTimeout(pwTimerRef.current);
+      clearTimeout(testTimerRef.current);
+    };
+  }, []);
 
   // Auto-open modal when navigated from global search with state
   useEffect(() => {
     const modal = location.state?.openModal;
     if (!modal) return;
-    // Clear state so refresh doesn't re-open
-    window.history.replaceState({}, '');
-    if (modal === 'editProfile') {
-      // Small delay so the page has rendered
-      setTimeout(() => handleOpenEditProfile(), 80);
-    } else if (modal === 'changePassword') {
-      setTimeout(() => {
+    // Clear route state safely via React Router
+    navigate('/settings', { replace: true, state: {} });
+    clearTimeout(modalTimerRef.current);
+    modalTimerRef.current = setTimeout(() => {
+      if (modal === 'editProfile') {
+        handleOpenEditProfile();
+      } else if (modal === 'changePassword') {
         setPasswordError('');
         setPasswordSuccess(false);
         setCurrentPassword('');
         setNewPassword('');
         setConfirmPassword('');
         setPasswordModalOpen(true);
-      }, 80);
-    }
+      } else if (modal === 'changelog') {
+        setChangelogModalOpen(true);
+      } else if (modal === 'deleteAccount') {
+        setDeleteError('');
+        setDeletePassword('');
+        setRequirePassword(false);
+        setDeleteModalOpen(true);
+      }
+    }, 80);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [location.state]);
 
   function handleOpenEditProfile() {
     setEditName(user?.name || user?.displayName || '');
@@ -309,13 +347,7 @@ export default function Settings() {
     setDeleteError('');
 
     try {
-      try {
-        await clearAll();
-      } catch (clearErr) {
-        console.warn('Workspace cleanup note:', clearErr);
-      }
-
-      const res = await deleteAccount(deletePassword);
+      const res = await deleteAccount(deletePassword, clearAll);
       if (!res.success) {
         if (res.requiresPassword) {
           setRequirePassword(true);
@@ -370,7 +402,8 @@ export default function Settings() {
 
     setPasswordSuccess(true);
     if (playChime) playChime('success');
-    setTimeout(() => {
+    clearTimeout(pwTimerRef.current);
+    pwTimerRef.current = setTimeout(() => {
       setPasswordModalOpen(false);
       setCurrentPassword('');
       setNewPassword('');
@@ -442,13 +475,13 @@ export default function Settings() {
             {/* Non-changeable Name & Email */}
             <div className="min-w-0 flex-1">
               <h2
-                className="text-sm sm:text-lg md:text-xl font-bold font-display tracking-tight truncate"
+                className="text-sm sm:text-lg md:text-xl font-bold font-display tracking-tight leading-snug break-words"
                 style={{ color: 'var(--text-primary)' }}
               >
                 {user?.name || 'User'}
               </h2>
               <p
-                className="text-xs sm:text-sm truncate mt-0.5"
+                className="text-xs sm:text-sm break-all leading-snug mt-0.5"
                 style={{ color: 'var(--text-muted)' }}
               >
                 {user?.email || 'No email associated'}
@@ -485,7 +518,7 @@ export default function Settings() {
         <div className="mt-4 pt-3.5 sm:mt-5 sm:pt-4 border-t border-[var(--border-subtle)] flex flex-row items-center justify-between gap-2 text-xs">
           <div className="flex items-center gap-2 min-w-0" style={{ color: 'var(--text-muted)' }}>
             <Key size={13} className="shrink-0" />
-            <span className="truncate">Password &amp; Security</span>
+            <span className="leading-snug break-words">Password &amp; Security</span>
           </div>
           <button
             type="button"
@@ -497,7 +530,7 @@ export default function Settings() {
               setConfirmPassword('');
               setPasswordModalOpen(true);
             }}
-            className="inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-1.5 rounded-full border text-[11px] sm:text-xs font-semibold transition-all hover:border-[var(--accent-color)] hover:text-[var(--text-primary)] active:scale-95 cursor-pointer shadow-xs whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-1.5 rounded-xl border text-[11px] sm:text-xs font-semibold transition-all hover:border-[var(--accent-color)] hover:text-[var(--text-primary)] active:scale-95 cursor-pointer shadow-xs whitespace-nowrap shrink-0"
             style={{
               background: 'var(--bg-surface)',
               borderColor: 'var(--border-subtle)',
@@ -513,6 +546,7 @@ export default function Settings() {
       {/* ── 2. Appearance & Interaction (Dedicated Page Link for all screens) ── */}
       <SettingCard>
         <div
+          data-odee-target="settings-themes-card"
           onClick={() => {
             if (playChime) playChime('pop');
             navigate('/settings/appearance');
@@ -564,7 +598,70 @@ export default function Settings() {
         </div>
       </SettingCard>
 
-      {/* ── 3. Desktop Notifications & System Alerts ───────── */}
+      {/* ── 3. Odee Tutorial Buddy (Dedicated Page Link like Themes) ── */}
+      <SettingCard>
+        <div
+          data-odee-target="settings-odee-card"
+          role="button"
+          tabIndex={0}
+          onClick={() => {
+            if (playChime) playChime('pop');
+            navigate('/settings/odee');
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              if (playChime) playChime('pop');
+              navigate('/settings/odee');
+            }
+          }}
+          className="flex items-center justify-between gap-3 cursor-pointer select-none group active:scale-[0.99] transition-all p-0.5 rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-color)]"
+        >
+          <div className="flex items-center gap-3 sm:gap-3.5 min-w-0">
+            <div className="shrink-0 transition-transform group-hover:scale-105">
+              <OdeeAvatar
+                mood={settings?.odeeRestingMood || 'happy'}
+                size="sm"
+                themeId={settings?.odeeTheme || 'sky-mint'}
+              />
+            </div>
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <h2 className="text-sm sm:text-base font-bold font-display tracking-tight" style={{ color: 'var(--text-primary)' }}>
+                  {currentBuddyName} Tutorial Buddy
+                </h2>
+                <span
+                  className="inline-flex items-center gap-1.5 text-[10px] font-bold px-2 py-0.5 rounded-lg border"
+                  style={{
+                    background: 'var(--bg-surface)',
+                    borderColor: 'var(--border-subtle)',
+                    color: 'var(--text-primary)',
+                  }}
+                >
+                  <span
+                    className="w-2 h-2 rounded-full shrink-0"
+                    style={{ background: currentBuddyTheme.dotColor }}
+                  />
+                  {settings?.showOdee === false ? 'Hidden' : currentBuddyTheme.label}
+                </span>
+              </div>
+              <p className="text-[11px] sm:text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>
+                Rename companion, bright light palettes, idle expression &amp; orb controls
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            <span
+              className="w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-md border border-white/60 shadow-xs"
+              style={{ background: currentBuddyTheme.gradient }}
+            />
+            <ChevronRight size={17} className="transition-transform group-hover:translate-x-0.5" style={{ color: 'var(--text-muted)' }} />
+          </div>
+        </div>
+      </SettingCard>
+
+      {/* ── 4. Desktop Notifications & System Alerts ───────── */}
       <SettingCard>
         <SectionHeader
           icon={Bell}
@@ -586,7 +683,7 @@ export default function Settings() {
               }
             }}
           >
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center justify-end gap-2">
               {settings?.reminderAlerts && (
                 <button
                   type="button"
@@ -597,10 +694,11 @@ export default function Settings() {
                     });
                     if (ok) {
                       setTestSent(true);
-                      setTimeout(() => setTestSent(false), 2500);
+                      clearTimeout(testTimerRef.current);
+                      testTimerRef.current = setTimeout(() => setTestSent(false), 2500);
                     }
                   }}
-                  className="px-2.5 py-1 text-[11px] font-bold rounded-lg border transition-all hover:brightness-110 active:scale-95 cursor-pointer"
+                  className="px-2.5 py-1 min-h-[32px] text-[11px] font-bold rounded-lg border transition-all hover:brightness-110 active:scale-95 cursor-pointer whitespace-nowrap"
                   style={{
                     background: 'var(--bg-surface)',
                     borderColor: 'var(--border-subtle)',
@@ -654,14 +752,14 @@ export default function Settings() {
                     color: 'var(--accent-color)',
                   }}
                 >
-                  v3.12
+                  v4.12
                 </span>
                 <span className="text-[11px] font-mono" style={{ color: 'var(--text-muted)' }}>
-                  Build #OD3.12-2
+                  Build #OD-4.12-3
                 </span>
               </div>
               <p className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>
-                Last updated: <span className="font-medium" style={{ color: 'var(--text-primary)' }}>December 3, 2026</span>
+                Last updated: <span className="font-medium" style={{ color: 'var(--text-primary)' }}>December 12, 2026</span>
               </p>
             </div>
           </div>
@@ -737,7 +835,7 @@ export default function Settings() {
         <div className="space-y-2.5 sm:space-y-3">
           {/* Clear Workspace Data */}
           <div
-            className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 sm:p-4 rounded-xl sm:rounded-2xl border transition-all"
+            className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 sm:p-4 rounded-2xl border transition-all"
             style={{
               background: 'var(--bg-surface)',
               borderColor: 'var(--border-subtle)',
@@ -745,11 +843,10 @@ export default function Settings() {
           >
             <div className="flex items-start sm:items-center gap-3 min-w-0">
               <div
-                className="w-8 h-8 rounded-xl border flex items-center justify-center shrink-0"
+                className="w-8 h-8 rounded-xl border flex items-center justify-center shrink-0 text-rose-600 dark:text-rose-400"
                 style={{
                   background: 'rgba(244,63,94,0.08)',
                   borderColor: 'rgba(244,63,94,0.2)',
-                  color: '#fb7185',
                 }}
               >
                 <Trash2 size={15} />
@@ -772,7 +869,7 @@ export default function Settings() {
                   if (playChime) playChime('pop');
                 }
               }}
-              className="w-full sm:w-auto px-3.5 py-2 rounded-xl border text-xs font-semibold text-rose-400 hover:text-white hover:bg-rose-500/20 transition-all active:scale-95 cursor-pointer shrink-0 text-center"
+              className="w-full sm:w-auto px-3.5 py-2 min-h-[38px] rounded-xl border text-xs font-semibold text-rose-600 dark:text-rose-400 hover:text-white hover:bg-rose-600 transition-all active:scale-95 cursor-pointer shrink-0 text-center"
               style={{
                 background: 'rgba(244,63,94,0.08)',
                 borderColor: 'rgba(244,63,94,0.22)',
@@ -784,7 +881,7 @@ export default function Settings() {
 
           {/* Delete Account */}
           <div
-            className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 sm:p-4 rounded-xl sm:rounded-2xl border transition-all"
+            className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 sm:p-4 rounded-2xl border transition-all"
             style={{
               background: 'var(--bg-surface)',
               borderColor: 'var(--border-subtle)',
@@ -792,11 +889,10 @@ export default function Settings() {
           >
             <div className="flex items-start sm:items-center gap-3 min-w-0">
               <div
-                className="w-8 h-8 rounded-xl border flex items-center justify-center shrink-0"
+                className="w-8 h-8 rounded-xl border flex items-center justify-center shrink-0 text-rose-600 dark:text-rose-400"
                 style={{
                   background: 'rgba(244,63,94,0.08)',
                   borderColor: 'rgba(244,63,94,0.2)',
-                  color: '#fb7185',
                 }}
               >
                 <AlertTriangle size={15} />
@@ -819,7 +915,7 @@ export default function Settings() {
                 setRequirePassword(false);
                 setDeleteModalOpen(true);
               }}
-              className="w-full sm:w-auto px-3.5 py-2 rounded-xl border text-xs font-semibold text-rose-400 hover:text-white hover:bg-rose-600 transition-all active:scale-95 cursor-pointer shrink-0 text-center shadow-xs"
+              className="w-full sm:w-auto px-3.5 py-2 min-h-[38px] rounded-xl border text-xs font-semibold text-rose-600 dark:text-rose-400 hover:text-white hover:bg-rose-600 transition-all active:scale-95 cursor-pointer shrink-0 text-center shadow-xs"
               style={{
                 background: 'rgba(244,63,94,0.12)',
                 borderColor: 'rgba(244,63,94,0.3)',
@@ -940,7 +1036,7 @@ export default function Settings() {
                       type="button"
                       onClick={() => setEditPhoto(av.url)}
                       title={av.label}
-                      className={`aspect-square rounded-lg sm:rounded-xl overflow-hidden border-2 transition-all cursor-pointer active:scale-90 touch-manipulation ${editPhoto === av.url
+                      className={`aspect-square rounded-xl overflow-hidden border-2 transition-all cursor-pointer active:scale-90 touch-manipulation ${editPhoto === av.url
                         ? 'ring-2 ring-[var(--accent-color)] border-[var(--accent-color)] scale-105 shadow-sm'
                         : 'border-transparent opacity-75 hover:opacity-100 hover:scale-102'
                         }`}
@@ -968,7 +1064,7 @@ export default function Settings() {
                       type="button"
                       onClick={() => setEditPhoto(av.url)}
                       title={av.label}
-                      className={`aspect-square rounded-lg sm:rounded-xl overflow-hidden border-2 transition-all cursor-pointer active:scale-90 touch-manipulation ${editPhoto === av.url
+                      className={`aspect-square rounded-xl overflow-hidden border-2 transition-all cursor-pointer active:scale-90 touch-manipulation ${editPhoto === av.url
                         ? 'ring-2 ring-[var(--accent-color)] border-[var(--accent-color)] scale-105 shadow-sm'
                         : 'border-transparent opacity-75 hover:opacity-100 hover:scale-102'
                         }`}
@@ -1038,7 +1134,7 @@ export default function Settings() {
 
           {/* Error Message */}
           {editError && (
-            <div className="p-3 rounded-xl border bg-rose-500/10 border-rose-500/25 text-xs text-rose-400 font-medium">
+            <div className="p-3 rounded-xl border bg-rose-500/10 border-rose-500/25 text-xs text-rose-700 dark:text-rose-400 font-medium">
               {editError}
             </div>
           )}
@@ -1049,7 +1145,7 @@ export default function Settings() {
               type="button"
               disabled={editSaving}
               onClick={() => setEditProfileOpen(false)}
-              className="w-full sm:w-auto inline-flex items-center justify-center px-4 py-2.5 rounded-full border text-xs font-semibold transition-all hover:brightness-110 active:scale-95 disabled:opacity-50 cursor-pointer"
+              className="w-full sm:w-auto inline-flex items-center justify-center px-4 py-2.5 min-h-[40px] rounded-xl border text-xs font-semibold transition-all hover:brightness-110 active:scale-95 disabled:opacity-50 cursor-pointer"
               style={{
                 background: 'var(--bg-surface)',
                 borderColor: 'var(--border-subtle)',
@@ -1061,9 +1157,10 @@ export default function Settings() {
             <button
               type="submit"
               disabled={editSaving}
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full text-xs font-bold text-white transition-all shadow-md active:scale-95 disabled:opacity-50 cursor-pointer"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 min-h-[40px] rounded-xl text-xs font-bold transition-all shadow-md active:scale-95 disabled:opacity-50 cursor-pointer"
               style={{
                 background: 'var(--accent-gradient)',
+                color: 'var(--accent-on-primary, #ffffff)',
                 boxShadow: '0 4px 14px var(--accent-glow)',
               }}
             >
@@ -1090,11 +1187,11 @@ export default function Settings() {
         title="Delete Account"
       >
         <div className="space-y-5">
-          <div className="flex items-start gap-3.5 p-3.5 rounded-2xl border bg-rose-500/10 border-rose-500/20 text-rose-300">
-            <AlertTriangle size={20} className="shrink-0 text-rose-400 mt-0.5" />
+          <div className="flex items-start gap-3.5 p-3.5 rounded-2xl border bg-rose-500/10 border-rose-500/25 text-rose-800 dark:text-rose-300">
+            <AlertTriangle size={20} className="shrink-0 text-rose-600 dark:text-rose-400 mt-0.5" />
             <div className="text-xs space-y-1">
-              <p className="font-bold text-rose-200">Warning: This action is permanent and irreversible</p>
-              <p className="text-rose-300/80 leading-relaxed">
+              <p className="font-bold text-rose-900 dark:text-rose-200">Warning: This action is permanent and irreversible</p>
+              <p className="opacity-90 leading-relaxed">
                 Deleting your account will permanently wipe your credentials, tasks, notes, calendar events, and custom preferences. You will be logged out completely.
               </p>
             </div>
@@ -1103,7 +1200,7 @@ export default function Settings() {
           <form onSubmit={handleDeleteAccount} className="space-y-4">
             <div>
               <label className="block text-[11px] font-bold uppercase tracking-wider mb-1.5" style={{ color: 'var(--text-muted)' }}>
-                Confirm with your password {requirePassword && <span className="text-rose-400 font-bold">*</span>}
+                Confirm with your password {requirePassword && <span className="text-rose-600 dark:text-rose-400 font-bold">*</span>}
               </label>
               <div className="relative">
                 <input
@@ -1115,18 +1212,18 @@ export default function Settings() {
                   }}
                   placeholder="Enter your account password"
                   required={requirePassword}
-                  className="w-full rounded-xl px-3.5 py-2.5 pr-10 text-sm outline-none border transition-all"
+                  className="w-full rounded-xl px-3.5 py-2.5 pr-10 text-base sm:text-sm outline-none border transition-all"
                   style={{
                     background: 'var(--bg-surface)',
                     borderColor: deleteError ? '#f43f5e' : 'var(--border-card)',
                     color: 'var(--text-primary)',
                   }}
-                  autoFocus
+                  autoFocus={typeof window !== 'undefined' && window.innerWidth >= 640}
                 />
                 <button
                   type="button"
                   onClick={() => setShowDeletePassword((v) => !v)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-stone-400 hover:text-white p-1"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--text-primary)] p-1 cursor-pointer"
                   tabIndex={-1}
                   aria-label="Toggle password visibility"
                 >
@@ -1134,22 +1231,22 @@ export default function Settings() {
                 </button>
               </div>
               <p className="text-[11px] mt-1.5" style={{ color: 'var(--text-muted)' }}>
-                Deleting account for <strong style={{ color: 'var(--text-primary)' }}>{user?.email}</strong>
+                Deleting account for <strong className="break-all" style={{ color: 'var(--text-primary)' }}>{user?.email}</strong>
               </p>
             </div>
 
             {deleteError && (
-              <div className="p-3 rounded-xl border bg-rose-500/10 border-rose-500/25 text-xs text-rose-400 font-medium">
+              <div className="p-3 rounded-xl border bg-rose-500/10 border-rose-500/25 text-xs text-rose-700 dark:text-rose-400 font-medium">
                 {deleteError}
               </div>
             )}
 
-            <div className="flex items-center justify-end gap-2.5 pt-2">
+            <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-2 sm:gap-2.5 pt-2">
               <button
                 type="button"
                 disabled={deleting}
                 onClick={() => setDeleteModalOpen(false)}
-                className="px-4 py-2.5 rounded-xl border text-xs font-semibold transition-all hover:brightness-110 active:scale-95 disabled:opacity-50 cursor-pointer"
+                className="w-full sm:w-auto px-4 py-2.5 min-h-[40px] rounded-xl border text-xs font-semibold transition-all hover:brightness-110 active:scale-95 disabled:opacity-50 cursor-pointer"
                 style={{
                   background: 'var(--bg-surface)',
                   borderColor: 'var(--border-subtle)',
@@ -1161,7 +1258,7 @@ export default function Settings() {
               <button
                 type="submit"
                 disabled={deleting}
-                className="flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold text-white bg-rose-600 hover:bg-rose-500 transition-all shadow-md active:scale-95 disabled:opacity-50 cursor-pointer"
+                className="w-full sm:w-auto flex items-center justify-center gap-2 px-5 py-2.5 min-h-[40px] rounded-xl text-xs font-bold text-white bg-rose-600 hover:bg-rose-500 transition-all shadow-md active:scale-95 disabled:opacity-50 cursor-pointer"
               >
                 {deleting ? (
                   <>
@@ -1191,7 +1288,7 @@ export default function Settings() {
             {/* Current Password */}
             <div>
               <label className="block text-[11px] font-bold uppercase tracking-wider mb-1.5" style={{ color: 'var(--text-muted)' }}>
-                Current Password <span className="text-rose-400">*</span>
+                Current Password <span className="text-rose-600 dark:text-rose-400">*</span>
               </label>
               <div className="relative">
                 <input
@@ -1203,8 +1300,8 @@ export default function Settings() {
                   }}
                   placeholder="Enter current password"
                   required
-                  autoFocus
-                  className="w-full rounded-xl px-3.5 py-2.5 pr-10 text-sm outline-none border transition-all"
+                  autoFocus={typeof window !== 'undefined' && window.innerWidth >= 640}
+                  className="w-full rounded-xl px-3.5 py-2.5 pr-10 text-base sm:text-sm outline-none border transition-all"
                   style={{
                     background: 'var(--bg-surface)',
                     borderColor: 'var(--border-card)',
@@ -1214,7 +1311,7 @@ export default function Settings() {
                 <button
                   type="button"
                   onClick={() => setShowCurrentPassword((v) => !v)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-stone-400 hover:text-white p-1 cursor-pointer"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--text-primary)] p-1 cursor-pointer"
                   tabIndex={-1}
                   aria-label="Toggle current password visibility"
                 >
@@ -1226,7 +1323,7 @@ export default function Settings() {
             {/* New Password */}
             <div>
               <label className="block text-[11px] font-bold uppercase tracking-wider mb-1.5" style={{ color: 'var(--text-muted)' }}>
-                New Password <span className="text-rose-400">*</span>
+                New Password <span className="text-rose-600 dark:text-rose-400">*</span>
               </label>
               <div className="relative">
                 <input
@@ -1239,7 +1336,7 @@ export default function Settings() {
                   placeholder="Minimum 6 characters"
                   minLength={6}
                   required
-                  className="w-full rounded-xl px-3.5 py-2.5 pr-10 text-sm outline-none border transition-all"
+                  className="w-full rounded-xl px-3.5 py-2.5 pr-10 text-base sm:text-sm outline-none border transition-all"
                   style={{
                     background: 'var(--bg-surface)',
                     borderColor: 'var(--border-card)',
@@ -1249,7 +1346,7 @@ export default function Settings() {
                 <button
                   type="button"
                   onClick={() => setShowNewPassword((v) => !v)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-stone-400 hover:text-white p-1 cursor-pointer"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--text-primary)] p-1 cursor-pointer"
                   tabIndex={-1}
                   aria-label="Toggle new password visibility"
                 >
@@ -1261,7 +1358,7 @@ export default function Settings() {
             {/* Confirm New Password */}
             <div>
               <label className="block text-[11px] font-bold uppercase tracking-wider mb-1.5" style={{ color: 'var(--text-muted)' }}>
-                Confirm New Password <span className="text-rose-400">*</span>
+                Confirm New Password <span className="text-rose-600 dark:text-rose-400">*</span>
               </label>
               <div className="relative">
                 <input
@@ -1273,7 +1370,7 @@ export default function Settings() {
                   }}
                   placeholder="Re-enter new password"
                   required
-                  className="w-full rounded-xl px-3.5 py-2.5 pr-10 text-sm outline-none border transition-all"
+                  className="w-full rounded-xl px-3.5 py-2.5 pr-10 text-base sm:text-sm outline-none border transition-all"
                   style={{
                     background: 'var(--bg-surface)',
                     borderColor: 'var(--border-card)',
@@ -1283,7 +1380,7 @@ export default function Settings() {
                 <button
                   type="button"
                   onClick={() => setShowConfirmPassword((v) => !v)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-stone-400 hover:text-white p-1 cursor-pointer"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--text-primary)] p-1 cursor-pointer"
                   tabIndex={-1}
                   aria-label="Toggle confirm password visibility"
                 >
@@ -1294,25 +1391,25 @@ export default function Settings() {
 
             {/* Error Message */}
             {passwordError && (
-              <div className="p-3 rounded-xl border bg-rose-500/10 border-rose-500/25 text-xs text-rose-400 font-medium animate-fade-in">
+              <div className="p-3 rounded-xl border bg-rose-500/10 border-rose-500/25 text-xs text-rose-700 dark:text-rose-400 font-medium animate-fade-in">
                 {passwordError}
               </div>
             )}
 
             {/* Success Message */}
             {passwordSuccess && (
-              <div className="p-3 rounded-xl border bg-emerald-500/10 border-emerald-500/25 text-xs text-emerald-400 font-medium flex items-center gap-2 animate-fade-in">
+              <div className="p-3 rounded-xl border bg-emerald-500/10 border-emerald-500/25 text-xs text-emerald-700 dark:text-emerald-400 font-medium flex items-center gap-2 animate-fade-in">
                 <Check size={14} className="shrink-0" />
                 <span>Password updated successfully!</span>
               </div>
             )}
 
-            <div className="flex items-center justify-end gap-2.5 pt-2">
+            <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-2 sm:gap-2.5 pt-2">
               <button
                 type="button"
                 disabled={passwordLoading}
                 onClick={() => setPasswordModalOpen(false)}
-                className="px-4 py-2.5 rounded-full border text-xs font-semibold transition-all hover:brightness-110 active:scale-95 disabled:opacity-50 cursor-pointer"
+                className="w-full sm:w-auto px-4 py-2.5 min-h-[40px] rounded-xl border text-xs font-semibold transition-all hover:brightness-110 active:scale-95 disabled:opacity-50 cursor-pointer"
                 style={{
                   background: 'var(--bg-surface)',
                   borderColor: 'var(--border-subtle)',
@@ -1324,9 +1421,10 @@ export default function Settings() {
               <button
                 type="submit"
                 disabled={passwordLoading || passwordSuccess}
-                className="flex items-center gap-2 px-5 py-2.5 rounded-full text-xs font-bold text-white transition-all shadow-md active:scale-95 disabled:opacity-50 cursor-pointer"
+                className="w-full sm:w-auto flex items-center justify-center gap-2 px-5 py-2.5 min-h-[40px] rounded-xl text-xs font-bold transition-all shadow-md active:scale-95 disabled:opacity-50 cursor-pointer"
                 style={{
                   background: 'var(--accent-gradient)',
+                  color: 'var(--accent-on-primary, #ffffff)',
                   boxShadow: '0 4px 14px var(--accent-glow)',
                 }}
               >
@@ -1366,7 +1464,7 @@ export default function Settings() {
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2 flex-wrap">
                 <span className="text-xs sm:text-sm font-bold" style={{ color: 'var(--text-primary)' }}>
-                  Release v3.12
+                  Release v4.12
                 </span>
                 <span
                   className="text-[10px] px-2 py-0.5 rounded-full font-bold border shrink-0"
@@ -1380,7 +1478,7 @@ export default function Settings() {
                 </span>
               </div>
               <p className="text-[11px] mt-0.5 break-words" style={{ color: 'var(--text-muted)' }}>
-                Released on December 3, 2026 • Build #OD3.12-2
+                Released on December 12, 2026 • Build #OD-4.12-3
               </p>
             </div>
             <div
@@ -1399,37 +1497,37 @@ export default function Settings() {
           <div className="space-y-2 sm:space-y-2.5 min-w-0">
             {[
               {
-                title: '🔍 New Improved Global Search',
-                desc: 'Upgraded the global search palette with centralized dock alignment, fluid fly-up/fly-down animations, and instant results across tasks, notes, schedule, themes, and settings.',
+                title: '🤖 Meet Odee, Your Workspace Buddy',
+                desc: 'A friendly floating helper that welcomes you back (or greets you by name on day one), changes faces with soft sound chimes, tracks your cursor, and can be resized, renamed, or moved anywhere on screen. Just ask Odee to switch themes, add tasks, schedule events, or walk you through the whole app step by step.',
               },
               {
-                title: '🧭 New Nav Dock for Handy Access',
-                desc: 'Introduced a sleek floating bottom navigation dock for big-screen & mobile devices with Home, Tasks, Center Search (Ctrl+K), Calendar, and Notes.',
+                title: '👆 Swipe to Move Around & Springy Tab Animations',
+                desc: 'Switching tabs now glides with a smooth, bouncy pill animation. On phones, you can drag your finger straight across the bottom bar or swipe left and right on pages to move between Home, Tasks, Planner, and Notes—and swipe down to tuck Odee away.',
               },
               {
-                title: '✨ New Top Nav Bar with Hourly Quotes',
-                desc: 'Streamlined top navigation bar featuring a rhythmic typewriter quote pill that refreshes with a catchy new thought every hour.',
+                title: '🎨 Bright Pastel & Matching Dark Themes (+ Notebook Mode)',
+                desc: 'Refreshed the look with seven bright light themes—Sky Mint, Peach Bloom, Cotton Candy, Sunny Citrus, Matcha Frost, Pearl Rose, and Aurora Ice—each with a matching dark mode, alongside Midnight, Daylight, and cozy Notebook Light & Dark.',
               },
               {
-                title: '📅 Improved Date & Time Picker',
-                desc: 'Rebuilt viewport-aware, theme-native date and time pickers with quick presets, month/year switcher, interactive steppers, and single-box non-scrollable task & event dialogs.',
+                title: '🎮 Fun Zone: Bubble Pop, One-Stroke & Echo Grid',
+                desc: 'Three quick break-time games on their own clean pages: Zen Bubble Pop with a live stopwatch, One-Stroke Path single-line puzzles, and Echo Grid memory rounds—all saving your personal bests.',
               },
               {
-                title: '🌸 New Circular Bloom Theme Animations',
-                desc: 'Switching themes now blooms outward in a silky GPU-composited ripple with a luminous accent wavefront across all 11 themes.',
+                title: '🔍 Smarter Search, Split Top Bar & Cleaner Overlays',
+                desc: 'Hit Ctrl+K (or tap Search) to jump straight to any task, note, theme, game, or setting. Turning off top-bar quotes in Settings splits the bar smoothly into two floating pills, and background blur behind pop-ups is now lighter and consistent everywhere.',
               },
               {
-                title: '🛡️ Improved Password Security',
-                desc: 'Strengthened account credential protection, Google OAuth sign-in support, and enhanced password reset & update security.',
+                title: '📅 Handy Planner & Refreshed Notes Page',
+                desc: 'A cleaner Calendar built for both laptops and phones (keeping the calendar right at the top on mobile), rounded squircle buttons throughout, and a tidier Notes layout with quick starters and clickable checklist boxes.',
               },
               {
-                title: '🗑️ Permanent Account Deletion Option',
-                desc: 'Added a secure self-service Danger Zone option in Settings to permanently delete your account and wipe all workspace data.',
+                title: '🛡️ Password Security & Full Data Control',
+                desc: 'Sign in with email or Google, update or reset your password safely, back up and restore your workspace as a JSON file anytime, or permanently delete your account from Settings whenever you choose.',
               },
             ].map((item) => (
               <div
                 key={item.title}
-                className="p-3 sm:p-3.5 rounded-xl sm:rounded-2xl border space-y-1 min-w-0"
+                className="p-3 sm:p-3.5 rounded-2xl border space-y-1 min-w-0"
                 style={{
                   background: 'var(--bg-surface)',
                   borderColor: 'var(--border-subtle)',
@@ -1452,7 +1550,7 @@ export default function Settings() {
             <button
               type="button"
               onClick={() => setChangelogModalOpen(false)}
-              className="w-full sm:w-auto px-5 py-2 rounded-full border text-xs font-semibold transition-all hover:brightness-110 active:scale-95 cursor-pointer shadow-xs text-center"
+              className="w-full sm:w-auto px-5 py-2 rounded-xl border text-xs font-semibold transition-all hover:brightness-110 active:scale-95 cursor-pointer shadow-xs text-center"
               style={{
                 background: 'var(--bg-surface)',
                 borderColor: 'var(--border-subtle)',

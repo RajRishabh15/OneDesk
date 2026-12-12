@@ -1,19 +1,22 @@
-import { useMemo, useState, useEffect } from 'react';
+import { useMemo, useState, useEffect, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
 import {
   ChevronLeft,
   ChevronRight,
+  ChevronUp,
+  ChevronDown,
   Plus,
   Calendar as CalendarIcon,
   Clock,
   Trash2,
+  Pencil,
   CheckCircle2,
   CalendarDays,
-  Sparkles,
   Layers,
   ListTodo,
   Tag,
-  AlertCircle
+  AlertCircle,
+  Bell,
 } from 'lucide-react';
 import Card from '../components/Card';
 import Modal from '../components/Modal';
@@ -21,21 +24,30 @@ import EmptyState from '../components/EmptyState';
 import Toggle from '../components/Toggle';
 import CustomDatePicker from '../components/CustomDatePicker';
 import CustomTimePicker from '../components/CustomTimePicker';
+import SlidingIndicator from '../components/SlidingHighlight';
 import { useData } from '../context/DataContext';
 import { useTheme } from '../context/ThemeContext';
+import { useSettings } from '../context/SettingsContext';
 
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const MONTHS = [
   'January', 'February', 'March', 'April', 'May', 'June',
-  'July', 'August', 'September', 'October', 'November', 'December'
+  'July', 'August', 'September', 'October', 'November', 'December',
 ];
 
 const CATEGORIES = [
-  { id: 'work', label: 'Work', color: '#818cf8', bg: 'rgba(99,102,241,0.12)' },
-  { id: 'personal', label: 'Personal', color: '#34d399', bg: 'rgba(52,211,153,0.12)' },
-  { id: 'meeting', label: 'Meeting', color: '#38bdf8', bg: 'rgba(56,189,248,0.12)' },
-  { id: 'urgent', label: 'Urgent', color: '#fb7185', bg: 'rgba(251,113,133,0.12)' },
+  { id: 'work',     label: 'Work',     color: '#818cf8', bg: 'rgba(99,102,241,0.14)', border: 'rgba(99,102,241,0.34)' },
+  { id: 'personal', label: 'Personal', color: '#34d399', bg: 'rgba(52,211,153,0.14)', border: 'rgba(52,211,153,0.34)' },
+  { id: 'meeting',  label: 'Meeting',  color: '#38bdf8', bg: 'rgba(56,189,248,0.14)', border: 'rgba(56,189,248,0.34)' },
+  { id: 'urgent',   label: 'Urgent',   color: '#fb7185', bg: 'rgba(251,113,133,0.14)', border: 'rgba(251,113,133,0.34)' },
 ];
+
+const getCatMeta = (id, isTask) => {
+  if (isTask) {
+    return { id: 'task', label: 'Task', color: '#f59e0b', bg: 'rgba(245,158,11,0.14)', border: 'rgba(245,158,11,0.34)' };
+  }
+  return CATEGORIES.find((c) => c.id === id) || CATEGORIES[0];
+};
 
 const emptyForm = {
   title: '',
@@ -56,24 +68,38 @@ function startOfWeek(d) {
   return c;
 }
 
+function getMonthGridDays(year, month) {
+  const firstDay = new Date(year, month, 1);
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const totalCells = Math.ceil((firstDay.getDay() + daysInMonth) / 7) * 7;
+  const gridStart = startOfWeek(firstDay);
+  return Array.from({ length: totalCells }, (_, i) => {
+    const d = new Date(gridStart);
+    d.setDate(d.getDate() + i);
+    return d;
+  });
+}
+
 function relativeDay(iso) {
+  if (!iso) return '';
+  const parsed = new Date(iso + 'T00:00:00');
+  if (Number.isNaN(parsed.getTime())) return iso;
   const today = localISO(new Date());
   const tomorrow = localISO(new Date(Date.now() + 86400000));
   if (iso === today) return 'Today';
   if (iso === tomorrow) return 'Tomorrow';
-  return new Date(iso + 'T00:00:00').toLocaleDateString(undefined, {
+  return parsed.toLocaleDateString(undefined, {
     weekday: 'short',
     month: 'short',
     day: 'numeric',
   });
 }
 
-/* ── Themed form field ──────────────────────────────────── */
 function Field({ label, children }) {
   return (
     <div>
       <label
-        className="block text-[10px] font-bold uppercase tracking-[0.1em] mb-1.5"
+        className="block text-[10px] font-bold uppercase tracking-[0.1em] mb-1"
         style={{ color: 'var(--text-muted)' }}
       >
         {label}
@@ -83,39 +109,53 @@ function Field({ label, children }) {
   );
 }
 
-const inputCls = 'w-full rounded-2xl px-4 py-2.5 text-sm outline-none border transition-all';
 const inputStyle = {
   background: 'var(--bg-surface)',
   borderColor: 'var(--border-card)',
   color: 'var(--text-primary)',
 };
 
-/* ── Main Schedule Page ─────────────────────────────────── */
 export default function CalendarPage() {
   const { events, tasks, addEvent, updateEvent, deleteEvent } = useData();
   const { theme } = useTheme();
+  const { playChime } = useSettings();
   const isNotebook = theme === 'notebook-light' || theme === 'notebook-dark';
+
   const [view, setView] = useState('planner'); // 'planner' | 'agenda' | 'week' | 'month'
   const [cursor, setCursor] = useState(new Date());
   const [filterType, setFilterType] = useState('all'); // 'all' | 'events' | 'tasks'
+  const [mobileCalCompact, setMobileCalCompact] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState(null);
   const [form, setForm] = useState(emptyForm);
   const location = useLocation();
+  const routeTimerRef = useRef(null);
+  const viewSwitchRef = useRef(null);
+  const filterSwitchRef = useRef(null);
 
   useEffect(() => {
     if (location.state?.createEvent) {
+      const prefill = location.state?.prefillTitle || '';
       window.history.replaceState({}, '');
       setEditing(null);
-      setForm(emptyForm);
-      setTimeout(() => setModalOpen(true), 60);
+      setForm({ ...emptyForm, title: prefill, date: localISO(new Date()) });
+      clearTimeout(routeTimerRef.current);
+      routeTimerRef.current = setTimeout(() => setModalOpen(true), 60);
+    } else if (location.state?.openEventId) {
+      const target = events.find((ev) => ev.id === location.state.openEventId);
+      window.history.replaceState({}, '');
+      if (target) {
+        clearTimeout(routeTimerRef.current);
+        routeTimerRef.current = setTimeout(() => openEdit(target), 60);
+      }
     }
-  }, [location.state]);
+    return () => clearTimeout(routeTimerRef.current);
+  }, [location.state, events]);
 
   const today = localISO(new Date());
   const tomorrow = localISO(new Date(Date.now() + 86400000));
+  const selectedIso = localISO(cursor);
 
-  // Task deadlined items
   const taskEvents = useMemo(
     () =>
       tasks
@@ -133,14 +173,11 @@ export default function CalendarPage() {
     [tasks]
   );
 
-  const allItems = useMemo(() => {
-    return [
-      ...events.map((e) => ({ ...e, isTask: false })),
-      ...taskEvents,
-    ];
-  }, [events, taskEvents]);
+  const allItems = useMemo(
+    () => [...events.map((e) => ({ ...e, isTask: false })), ...taskEvents],
+    [events, taskEvents]
+  );
 
-  // Filtered items based on filterType
   const filteredItems = useMemo(() => {
     if (filterType === 'events') return allItems.filter((i) => !i.isTask);
     if (filterType === 'tasks') return allItems.filter((i) => i.isTask);
@@ -153,52 +190,41 @@ export default function CalendarPage() {
       .sort((a, b) => (a.time || '').localeCompare(b.time || ''));
   }
 
-  const upcomingDeadlines = useMemo(() => {
+  const todayCount = useMemo(
+    () => allItems.filter((i) => i.date === today).length,
+    [allItems, today]
+  );
+
+  const spotlightItems = useMemo(() => {
     return [...allItems]
       .filter((i) => i.date >= today)
-      .sort((a, b) => a.date.localeCompare(b.date) || (a.time || '').localeCompare(b.time || ''))
-      .slice(0, 6);
-  }, [allItems, today]);
-
-  const displayImportantItems = useMemo(() => {
-    const urgentOrNear = allItems.filter((i) => {
-      const isUrgent = i.category === 'urgent' || i.priority === 'High' || i.priority === 'Urgent';
-      const isDueSoon = i.date === today || i.date === tomorrow;
-      return isUrgent || isDueSoon;
-    });
-
-    const sorted = [...urgentOrNear].sort((a, b) => {
-      if (a.date <= today && b.date > today) return -1;
-      if (b.date <= today && a.date > today) return 1;
-      return a.date.localeCompare(b.date) || (a.time || '').localeCompare(b.time || '');
-    });
-
-    const combined = [...sorted];
-    for (const item of upcomingDeadlines) {
-      if (!combined.some((c) => c.id === item.id)) {
-        combined.push(item);
-      }
-      if (combined.length >= 5) break;
-    }
-    return combined.slice(0, 5);
-  }, [allItems, today, tomorrow, upcomingDeadlines]);
+      .sort((a, b) => {
+        const aScore = (a.date === today ? 4 : a.date === tomorrow ? 2 : 0) + (a.category === 'urgent' || a.priority === 'High' ? 3 : 0);
+        const bScore = (b.date === today ? 4 : b.date === tomorrow ? 2 : 0) + (b.category === 'urgent' || b.priority === 'High' ? 3 : 0);
+        if (bScore !== aScore) return bScore - aScore;
+        return a.date.localeCompare(b.date) || (a.time || '').localeCompare(b.time || '');
+      })
+      .slice(0, 4);
+  }, [allItems, today, tomorrow]);
 
   function openNew(dateStr, timeStr = '09:00') {
+    if (playChime) playChime('pop');
     setEditing(null);
     setForm({
       ...emptyForm,
-      date: dateStr || localISO(cursor),
+      date: dateStr || selectedIso,
       time: timeStr,
     });
     setModalOpen(true);
   }
 
   function openEdit(event) {
+    if (playChime) playChime('pop');
     setEditing(event);
     setForm({
       title: event.title || '',
-      date: event.date || localISO(cursor),
-      time: event.time || '09:00',
+      date: event.date || selectedIso,
+      time: event.isTask ? (event.time || '') : (event.time || '09:00'),
       category: event.category || 'work',
       description: event.description || '',
       reminder: !!event.reminder,
@@ -206,21 +232,34 @@ export default function CalendarPage() {
     setModalOpen(true);
   }
 
+  function handleQuickDelete(e, item) {
+    e.stopPropagation();
+    if (item.isTask) return;
+    if (playChime) playChime('warning');
+    deleteEvent(item.id);
+  }
+
   function handleSubmit(e) {
     e.preventDefault();
-    if (editing) updateEvent(editing.id, form);
-    else addEvent(form);
+    const cleanTitle = form.title.trim();
+    if (!cleanTitle || !form.date) return;
+    const payload = { ...form, title: cleanTitle };
+    if (editing) updateEvent(editing.id, payload);
+    else addEvent(payload);
+    if (playChime) playChime('success');
     setModalOpen(false);
   }
 
   function handleDelete() {
     if (editing && !editing.isTask) {
       deleteEvent(editing.id);
+      if (playChime) playChime('warning');
     }
     setModalOpen(false);
   }
 
   function shift(amount) {
+    if (playChime) playChime('pop');
     const next = new Date(cursor);
     if (view === 'month') next.setMonth(next.getMonth() + amount);
     else if (view === 'week') next.setDate(next.getDate() + amount * 7);
@@ -228,487 +267,364 @@ export default function CalendarPage() {
     setCursor(next);
   }
 
-  const title =
+  const headerDateTitle =
     view === 'month'
       ? `${MONTHS[cursor.getMonth()]} ${cursor.getFullYear()}`
       : view === 'week'
-      ? `Week of ${startOfWeek(cursor).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}`
-      : cursor.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+      ? `Week of ${startOfWeek(cursor).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}`
+      : cursor.toLocaleDateString(undefined, { weekday: 'short', month: 'long', day: 'numeric' });
+
+  const VIEW_MODES = [
+    { id: 'planner', label: 'Day', icon: Clock },
+    { id: 'agenda',  label: 'Agenda', icon: ListTodo },
+    { id: 'week',    label: 'Week', icon: Layers },
+    { id: 'month',   label: 'Month', icon: CalendarDays },
+  ];
 
   return (
-    <div className="space-y-6 animate-fade-up max-w-7xl mx-auto pb-32 sm:pb-12">
-      {/* ── Page Header ────────────────────────────────────────── */}
+    <div className="w-full min-w-0 space-y-3.5 sm:space-y-5 animate-fade-up max-w-7xl mx-auto pb-28 sm:pb-12">
+      {/* ── Unified Command Header ────────────────────────────── */}
       <div
-        className="flex flex-wrap items-center justify-between gap-4 pb-4"
+        className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-3.5 min-w-0"
         style={{ borderBottom: isNotebook ? '2px solid var(--nb-rule-color)' : '1px solid var(--border-subtle)' }}
       >
-        <div>
-          {isNotebook && (
-            <div className="text-xs font-semibold mb-1 tracking-wider uppercase nb-hand text-[var(--accent-color)]">
-              ✎ Daily Agenda &amp; Planner · {new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })}
-            </div>
-          )}
-          <div className="flex items-center gap-2">
-            <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight" style={{ color: 'var(--text-primary)' }}>
-              Schedule &amp; Planner
-            </h1>
-            <span
-              className={`inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-0.5 rounded-full border${isNotebook ? ' nb-stamp nb-stamp-memo' : ''}`}
-              style={isNotebook ? {} : {
-                color: 'var(--accent-color)',
-                borderColor: 'var(--border-card)',
+        {/* Top Row: Title + Live Today Pill + Mobile Single CTA */}
+        <div className="flex items-center justify-between gap-2.5 min-w-0">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div
+              className="h-10 w-10 rounded-2xl border flex items-center justify-center shrink-0 shadow-xs"
+              style={{
                 background: 'var(--bg-surface)',
+                borderColor: 'var(--border-card)',
+                color: 'var(--accent-color)',
               }}
             >
-              <Sparkles size={11} /> Unified View
-            </span>
-          </div>
-          <p className="text-xs sm:text-sm mt-1" style={{ color: 'var(--text-muted)' }}>
-            Seamlessly plan events, manage time blocks, and monitor task deadlines.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-3">
-          <button
-            onClick={() => openNew()}
-            className="btn-glass-primary rounded-full px-5 py-2.5 text-xs font-bold text-white transition-all shadow-lg active:scale-95"
-            style={{
-              boxShadow: '0 4px 18px var(--accent-glow)',
-            }}
-          >
-            <Plus size={15} /> New event
-          </button>
-        </div>
-      </div>
-
-      {/* ── TOP HERO ROW: Interactive Calendar Matrix & Important Items ── */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
-        
-        {/* TOP LEFT (5 cols): Interactive Calendar & Date Navigator */}
-        <div className="lg:col-span-5 flex flex-col">
-          <Card className={`p-4 sm:p-5 flex-1 flex flex-col justify-between${isNotebook ? ' nb-brass-corner' : ''}`} hover={false}>
-            {isNotebook && (
-              <div className="nb-wire-binder -mt-2 -mx-2 mb-3">
-                <div className="nb-wire-ring" />
-                <div className="nb-wire-ring" />
-                <div className="nb-wire-ring" />
-                <div className="nb-wire-ring" />
-                <div className="nb-wire-ring" />
-                <div className="nb-wire-ring" />
-              </div>
-            )}
-            <div>
-              <div className="flex flex-wrap items-center justify-between gap-2 mb-3.5 pb-2.5" style={{ borderBottom: isNotebook ? '2px solid var(--nb-rule-color)' : '1px solid var(--border-subtle)' }}>
-                <div className="flex items-center gap-2.5">
-                  <div
-                    className="flex h-8 w-8 items-center justify-center rounded-xl"
-                    style={{ background: 'rgba(99,102,241,0.12)', border: '1px solid rgba(99,102,241,0.25)' }}
-                  >
-                    <CalendarIcon size={15} style={{ color: 'var(--accent-color, #818cf8)' }} />
-                  </div>
-                  <div>
-                    <span className="text-sm font-bold font-display" style={{ color: 'var(--text-primary)' }}>
-                      {MONTHS[cursor.getMonth()]} {cursor.getFullYear()}
-                    </span>
-                    <span className="text-[10px] font-mono block opacity-70" style={{ color: 'var(--text-muted)' }}>
-                      {cursor.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}
-                    </span>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-1.5">
-                  <button
-                    onClick={() => setCursor(new Date())}
-                    className="btn-glass rounded-full px-2.5 py-1 text-[11px] font-bold"
-                    style={{ color: 'var(--accent-color, #818cf8)' }}
-                  >
-                    Today
-                  </button>
-                  <div className="flex items-center gap-1">
-                    <button
-                      onClick={() => {
-                        const prev = new Date(cursor);
-                        prev.setMonth(prev.getMonth() - 1);
-                        setCursor(prev);
-                      }}
-                      className="h-7 w-7 flex items-center justify-center rounded-full btn-glass text-xs"
-                      aria-label="Previous month"
-                    >
-                      <ChevronLeft size={13} />
-                    </button>
-                    <button
-                      onClick={() => {
-                        const next = new Date(cursor);
-                        next.setMonth(next.getMonth() + 1);
-                        setCursor(next);
-                      }}
-                      className="h-7 w-7 flex items-center justify-center rounded-full btn-glass text-xs"
-                      aria-label="Next month"
-                    >
-                      <ChevronRight size={13} />
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-              {/* Mini Weekday Row */}
-              <div className="grid grid-cols-7 gap-1 text-center text-[10px] font-bold uppercase tracking-wider mb-1.5" style={{ color: 'var(--text-muted)' }}>
-                {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d, i) => (
-                  <div key={i} className="py-0.5">{d}</div>
-                ))}
-              </div>
-
-              {/* Mini Days Matrix */}
-              <div className="grid grid-cols-7 gap-1">
-                {(() => {
-                  const year = cursor.getFullYear();
-                  const month = cursor.getMonth();
-                  const firstDay = new Date(year, month, 1);
-                  const startDay = startOfWeek(firstDay);
-                  const days = Array.from({ length: 35 }, (_, i) => {
-                    const d = new Date(startDay);
-                    d.setDate(d.getDate() + i);
-                    return d;
-                  });
-
-                  return days.map((d) => {
-                    const iso = localISO(d);
-                    const inCurrentMonth = d.getMonth() === month;
-                    const isSelected = iso === localISO(cursor);
-                    const isToday = iso === today;
-                    const dayHasItems = filteredItems.some((item) => item.date === iso);
-
-                    return (
-                      <button
-                        key={iso}
-                        onClick={() => setCursor(new Date(d))}
-                        className="relative h-8 w-full flex flex-col items-center justify-center rounded-xl text-[11px] font-semibold transition-all active:scale-95"
-                        style={{
-                          background: isSelected
-                            ? 'var(--accent-gradient)'
-                            : isToday
-                            ? 'var(--bg-surface)'
-                            : 'transparent',
-                          color: isSelected
-                            ? '#ffffff'
-                            : isToday
-                            ? 'var(--accent-color)'
-                            : inCurrentMonth
-                            ? 'var(--text-primary)'
-                            : 'var(--text-muted)',
-                          opacity: inCurrentMonth ? 1 : 0.35,
-                          border: isToday && !isSelected ? '1px solid var(--border-card)' : '1px solid transparent',
-                                                  }}
-                      >
-                        <span>{d.getDate()}</span>
-                        {dayHasItems && (
-                          <span
-                            className="absolute bottom-1 h-1 w-1 rounded-full"
-                            style={{
-                              background: isSelected ? '#ffffff' : 'var(--accent-color)',
-                            }}
-                          />
-                        )}
-                      </button>
-                    );
-                  });
-                })()}
-              </div>
+              <CalendarIcon size={18} strokeWidth={2.2} />
             </div>
-
-            {/* Bottom info */}
-            <div className="flex items-center justify-between mt-3 pt-2.5 border-t border-[var(--border-subtle)] text-[11px]">
-              <span className="font-mono text-[10px]" style={{ color: 'var(--text-muted)' }}>
-                {filteredItems.filter((i) => i.date === localISO(cursor)).length} items on {relativeDay(localISO(cursor))}
-              </span>
-              <button
-                onClick={() => openNew(localISO(cursor))}
-                className="text-[11px] font-bold flex items-center gap-1 hover:underline"
-                style={{ color: 'var(--accent-color)' }}
-              >
-                <Plus size={12} /> Schedule event
-              </button>
-            </div>
-          </Card>
-        </div>
-
-        {/* TOP RIGHT (7 cols): Important Items & Deadlines */}
-        <div className="lg:col-span-7 flex flex-col">
-          <Card className={`p-4 sm:p-5 flex-1 flex flex-col justify-between relative overflow-hidden${isNotebook ? ' nb-brass-corner' : ''}`} hover={false}>
-            {isNotebook && <div className="nb-ribbon-bookmark" />}
-            {isNotebook && <div className="nb-paperclip" />}
-            <div>
-              <div className="flex flex-wrap items-center justify-between gap-2 mb-3.5 pb-2.5" style={{ borderBottom: isNotebook ? '2px solid var(--nb-rule-color)' : '1px solid var(--border-subtle)' }}>
-                <div className="flex items-center gap-2.5">
-                  <div
-                    className="flex h-8 w-8 items-center justify-center rounded-xl"
-                    style={{ background: 'rgba(251,113,133,0.12)', border: '1px solid rgba(251,113,133,0.25)' }}
-                  >
-                    <AlertCircle size={15} style={{ color: '#fb7185' }} />
-                  </div>
-                  <div>
-                    <h3 className="text-sm font-bold flex items-center gap-2" style={{ color: 'var(--text-primary)' }}>
-                      Important Items &amp; Deadlines
-                      <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-rose-500/10 text-rose-400 border border-rose-500/20">
-                        {displayImportantItems.length}
-                      </span>
-                    </h3>
-                    <p className="text-[10px]" style={{ color: 'var(--text-muted)' }}>
-                      High-priority tasks, urgent milestones &amp; nearest deadlines
-                    </p>
-                  </div>
-                </div>
-
-                <button
-                  onClick={() => openNew()}
-                  className="btn-glass rounded-full px-3 py-1.5 text-xs font-bold flex items-center gap-1"
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 min-w-0">
+                <h1
+                  className={`font-display text-lg sm:text-2xl font-extrabold tracking-tight leading-tight${isNotebook ? ' nb-hand text-2xl sm:text-3xl' : ''}`}
+                  style={{ color: 'var(--text-primary)' }}
                 >
-                  <Plus size={12} /> Add
+                  Schedule
+                </h1>
+                <button
+                  type="button"
+                  data-odee-target="cal-today-btn"
+                  onClick={() => {
+                    if (playChime) playChime('pop');
+                    setCursor(new Date());
+                    setView('planner');
+                  }}
+                  className="inline-flex items-center gap-1.5 text-[10px] sm:text-[11px] font-bold px-2.5 py-1 rounded-xl border cursor-pointer transition-all hover:brightness-110 active:scale-95 shrink-0 whitespace-nowrap"
+                  style={{
+                    color: todayCount > 0 ? 'var(--accent-color)' : 'var(--text-muted)',
+                    borderColor: todayCount > 0 ? 'color-mix(in srgb, var(--accent-color) 35%, transparent)' : 'var(--border-subtle)',
+                    background: todayCount > 0 ? 'color-mix(in srgb, var(--accent-color) 12%, transparent)' : 'var(--bg-surface)',
+                  }}
+                  title="Jump to Today"
+                >
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse shrink-0" />
+                  {todayCount} Today
                 </button>
               </div>
-
-              {displayImportantItems.length === 0 ? (
-                <div className="flex flex-col items-center justify-center py-8 text-center">
-                  <CheckCircle2 size={30} className="text-emerald-400 mb-2 opacity-80" />
-                  <p className="text-xs font-semibold" style={{ color: 'var(--text-primary)' }}>
-                    All clear! No urgent items or near deadlines.
-                  </p>
-                  <p className="text-[11px] mt-0.5" style={{ color: 'var(--text-muted)' }}>
-                    Your schedule is completely up-to-date.
-                  </p>
-                </div>
-              ) : (
-                <div className="space-y-2">
-                  {displayImportantItems.map((item) => {
-                    const isToday = item.date === today;
-                    const isTmrw = item.date === tomorrow;
-                    const accentColor = isToday ? '#fb7185' : isTmrw ? '#fbbf24' : 'var(--text-muted)';
-                    const bgColor = isToday
-                      ? 'rgba(251,113,133,0.08)'
-                      : isTmrw
-                      ? 'rgba(251,191,36,0.08)'
-                      : 'var(--bg-surface)';
-                    const borderColor = isToday
-                      ? 'rgba(251,113,133,0.25)'
-                      : isTmrw
-                      ? 'rgba(251,191,36,0.25)'
-                      : 'var(--border-subtle)';
-
-                    return (
-                      <button
-                        key={item.id}
-                        onClick={() => openEdit(item)}
-                        className="w-full flex items-center gap-3 p-2.5 rounded-2xl border text-left transition-all hover:scale-[1.01] hover:brightness-110"
-                        style={{ background: bgColor, borderColor }}
-                      >
-                        {/* Date badge */}
-                        <div
-                          className="shrink-0 flex flex-col items-center justify-center w-10 h-10 rounded-xl border text-center"
-                          style={{ background: bgColor, borderColor, color: accentColor }}
-                        >
-                          <span className="text-[8px] font-bold uppercase leading-none">
-                            {new Date(item.date + 'T00:00:00').toLocaleDateString(undefined, { month: 'short' })}
-                          </span>
-                          <span className="text-sm font-black leading-tight">
-                            {new Date(item.date + 'T00:00:00').getDate()}
-                          </span>
-                        </div>
-
-                        <div className="flex-1 min-w-0">
-                          <p className="text-xs font-semibold truncate" style={{ color: 'var(--text-primary)' }}>
-                            {item.isTask ? '☑ ' : '📅 '}
-                            {item.title}
-                          </p>
-                          <p className="text-[10px] font-mono mt-0.5" style={{ color: 'var(--text-muted)' }}>
-                            {relativeDay(item.date)}
-                            {item.time ? ` · ${item.time}` : ''}
-                            {item.priority ? ` · ${item.priority} priority` : ''}
-                          </p>
-                        </div>
-
-                        <span
-                          className="shrink-0 text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full border"
-                          style={{ color: accentColor, borderColor, background: bgColor }}
-                        >
-                          {isToday ? 'Today' : isTmrw ? 'Tmrw' : relativeDay(item.date)}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
+              <p className="text-[11px] sm:text-xs truncate" style={{ color: 'var(--text-muted)' }}>
+                {new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}
+              </p>
             </div>
-
-            <div className="flex items-center justify-between mt-3 pt-2.5 border-t border-[var(--border-subtle)] text-[11px]">
-              <span className="text-[10px] font-mono" style={{ color: 'var(--text-muted)' }}>
-                {allItems.length} total calendar &amp; task items tracked
-              </span>
-              <button
-                onClick={() => setFilterType('all')}
-                className="text-[11px] font-bold hover:underline"
-                style={{ color: 'var(--accent-color)' }}
-              >
-                View full schedule ↓
-              </button>
-            </div>
-          </Card>
-        </div>
-
-      </div>
-
-      {/* ── Controls Bar: Schedule Navigation, Filter Views & Segmented View Switcher ── */}
-      <div
-        className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 p-3 sm:p-3.5 rounded-[26px] border glass-card"
-        style={{ borderColor: 'var(--border-card)' }}
-      >
-        {/* Prev / Title / Next */}
-        <div className="flex items-center justify-between sm:justify-start gap-2">
-          <NavBtn onClick={() => shift(-1)}>
-            <ChevronLeft size={15} />
-          </NavBtn>
-          <div className="px-2 text-center flex-1 sm:flex-initial min-w-0 sm:min-w-[200px]">
-            <p className="text-sm sm:text-base font-bold font-display truncate" style={{ color: 'var(--text-primary)' }}>
-              {title}
-            </p>
-            {localISO(cursor) === today && (
-              <span className="inline-block text-[9px] font-bold uppercase tracking-wider text-emerald-400">
-                ● Today
-              </span>
-            )}
-          </div>
-          <NavBtn onClick={() => shift(1)}>
-            <ChevronRight size={15} />
-          </NavBtn>
-          <button
-            onClick={() => setCursor(new Date())}
-            className="btn-glass rounded-full px-2.5 sm:px-3 py-1 text-[11px] font-bold shrink-0"
-            style={{
-              color: 'var(--accent-color, #818cf8)',
-            }}
-          >
-            Today
-          </button>
-        </div>
-
-        {/* Filter Chips & View Switcher */}
-        <div className="flex flex-wrap sm:flex-nowrap items-center justify-between sm:justify-end gap-2">
-          {/* Filter Chips: All, Events, Tasks */}
-          <div
-            className="flex items-center gap-1 p-1 rounded-full border shrink-0"
-            style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
-          >
-            {[
-              { id: 'all', label: 'All', count: allItems.length },
-              { id: 'events', label: 'Events', count: events.length },
-              { id: 'tasks', label: 'Tasks', count: taskEvents.length },
-            ].map((tab) => (
-              <button
-                key={tab.id}
-                onClick={() => setFilterType(tab.id)}
-                className={`px-2.5 sm:px-3 py-1 rounded-full text-xs font-semibold transition-all ${
-                  filterType === tab.id
-                    ? 'btn-glass-primary shadow-sm text-white'
-                    : 'text-[var(--text-muted)] hover:text-white'
-                }`}
-              >
-                {tab.label} <span className="text-[10px] opacity-70 font-mono">({tab.count})</span>
-              </button>
-            ))}
           </div>
 
-          {/* Segmented View Switcher */}
+          {/* Mobile & Tablet Single CTA (wrapped in plain div so .btn-glass-primary never overrides lg:hidden) */}
+          <div className="lg:hidden shrink-0">
+            <button
+              type="button"
+              onClick={() => openNew()}
+              className="btn-glass-primary rounded-xl px-3.5 py-2 text-xs font-bold text-white shadow-md active:scale-95 cursor-pointer whitespace-nowrap"
+            >
+              <Plus size={14} className="shrink-0" />
+              <span>New</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Bottom Row on Mobile / Right Side on Desktop: Full-Width Switcher + Desktop CTA */}
+        <div className="flex items-center justify-between lg:justify-end gap-2.5 min-w-0 w-full lg:w-auto">
           <div
-            className="flex rounded-full p-1 gap-1 shrink-0"
-            style={{ background: 'var(--bg-surface)', border: '1px solid var(--border-card)' }}
+            ref={viewSwitchRef}
+            data-odee-target="cal-view-modes"
+            className="relative grid grid-cols-4 sm:inline-flex rounded-2xl p-1 gap-1 w-full sm:w-auto border min-w-0"
+            style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-card)' }}
           >
-            {[
-              { id: 'planner', label: 'Planner', icon: Clock },
-              { id: 'agenda', label: 'Agenda', icon: ListTodo },
-              { id: 'week', label: 'Week', icon: Layers },
-              { id: 'month', label: 'Month', icon: CalendarDays },
-            ].map((mode) => {
-              const Icon = mode.icon;
-              const active = view === mode.id;
+            <SlidingIndicator
+              containerRef={viewSwitchRef}
+              activeKey={view}
+              className="rounded-xl"
+              style={{
+                background: 'var(--accent-gradient)',
+                boxShadow: '0 2px 10px var(--accent-glow)',
+              }}
+            />
+            {VIEW_MODES.map((m) => {
+              const Icon = m.icon;
+              const active = view === m.id;
               return (
                 <button
-                  key={mode.id}
-                  onClick={() => setView(mode.id)}
-                  className="flex items-center gap-1 sm:gap-1.5 rounded-full px-2.5 sm:px-3 py-1.5 text-xs font-semibold transition-all"
-                  style={
-                    active
-                      ? {
-                          background: 'var(--bg-card)',
-                          color: 'var(--text-primary)',
-                          boxShadow: '0 2px 8px rgba(0,0,0,0.25)',
-                          border: '1px solid var(--border-card)',
-                        }
-                      : { color: 'var(--text-muted)' }
-                  }
-                  title={mode.label}
+                  key={m.id}
+                  data-slide-key={m.id}
+                  type="button"
+                  onClick={() => {
+                    if (playChime) playChime('pop');
+                    setView(m.id);
+                  }}
+                  className="relative z-10 flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 rounded-xl px-1 sm:px-3.5 py-1.5 text-[11px] sm:text-xs font-bold transition-colors duration-200 cursor-pointer min-w-0 whitespace-nowrap"
+                  style={{
+                    color: active ? 'var(--accent-on-primary, #ffffff)' : 'var(--text-muted)',
+                  }}
                 >
-                  <Icon size={13} />
-                  <span className="hidden sm:inline">{mode.label}</span>
+                  <Icon size={13} className="shrink-0" />
+                  <span>{m.label}</span>
                 </button>
               );
             })}
           </div>
+
+          {/* Desktop CTA (wrapped in plain div so .btn-glass-primary never overrides hidden) */}
+          <div className="hidden lg:block shrink-0">
+            <button
+              type="button"
+              onClick={() => openNew()}
+              className="btn-glass-primary rounded-xl px-4 py-2 text-xs font-bold text-white transition-all shadow-lg active:scale-95 cursor-pointer whitespace-nowrap"
+              style={{ boxShadow: '0 4px 18px var(--accent-glow)' }}
+            >
+              <Plus size={15} className="shrink-0" />
+              <span>New event</span>
+            </button>
+          </div>
         </div>
       </div>
 
-      {/* ── Active View Rendering (Full-width 12 cols!) ── */}
-      <div className="space-y-4">
-        {view === 'planner' && (
-          <PlannerView
-            cursor={cursor}
-            today={today}
-            itemsOn={itemsOn}
-            onSlotClick={(time) => openNew(localISO(cursor), time)}
-            onItemClick={openEdit}
-            isNotebook={isNotebook}
-          />
+      {/* ── Main Workspace Grid ────────────────────────────────── */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-start min-w-0">
+        {/* ── MOBILE TOP CALENDAR (Upper side right below view switcher for Day/Agenda) ── */}
+        {view !== 'month' && view !== 'week' && (
+          <div data-odee-target="cal-date-jump" className="lg:hidden min-w-0">
+            <DateJumpCard
+              cursor={cursor}
+              selectedIso={selectedIso}
+              today={today}
+              filteredItems={filteredItems}
+              compact={mobileCalCompact}
+              onToggleCompact={() => setMobileCalCompact((v) => !v)}
+              onSelectDate={(d) => {
+                if (playChime) playChime('pop');
+                setCursor(d);
+              }}
+              onToday={() => {
+                if (playChime) playChime('pop');
+                setCursor(new Date());
+              }}
+              onQuickSchedule={() => openNew(selectedIso)}
+              selectedDayCount={itemsOn(selectedIso).length}
+              isNotebook={isNotebook}
+              showCompactToggle
+            />
+          </div>
         )}
 
-        {view === 'agenda' && (
-          <AgendaView
-            allItems={filteredItems}
-            today={today}
-            onItemClick={openEdit}
-            onNewClick={openNew}
-            isNotebook={isNotebook}
-          />
+        {/* ── DESKTOP LEFT STICKY RAIL (Calendar + Priority Spotlight on lg+) ── */}
+        {view !== 'month' && view !== 'week' && (
+          <div data-odee-target="cal-date-jump" className="hidden lg:block lg:col-span-4 space-y-4 lg:sticky lg:top-24 min-w-0">
+            <DateJumpCard
+              cursor={cursor}
+              selectedIso={selectedIso}
+              today={today}
+              filteredItems={filteredItems}
+              compact={false}
+              onSelectDate={(d) => {
+                if (playChime) playChime('pop');
+                setCursor(d);
+              }}
+              onToday={() => {
+                if (playChime) playChime('pop');
+                setCursor(new Date());
+              }}
+              onQuickSchedule={() => openNew(selectedIso)}
+              selectedDayCount={itemsOn(selectedIso).length}
+              isNotebook={isNotebook}
+            />
+
+            <PrioritySpotlightCard
+              spotlightItems={spotlightItems}
+              onItemClick={openEdit}
+              isNotebook={isNotebook}
+            />
+          </div>
         )}
 
-        {view === 'week' && (
-          <WeekView
-            cursor={cursor}
-            today={today}
-            itemsOn={itemsOn}
-            onDayClick={(iso) => openNew(iso)}
-            onItemClick={openEdit}
-            isNotebook={isNotebook}
-          />
-        )}
+        {/* ── PRIMARY SCHEDULE WORKSPACE ───────────────────────── */}
+        <div className={`${view === 'month' || view === 'week' ? 'lg:col-span-12' : 'lg:col-span-8'} space-y-4 min-w-0`}>
+          {/* Workspace Sub-Toolbar: Navigation + Quick Filters */}
+          <div
+            className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 p-2.5 sm:px-3.5 sm:py-2.5 rounded-2xl border glass-card min-w-0 overflow-hidden"
+            style={{ borderColor: 'var(--border-card)' }}
+          >
+            {/* Date Shift Controls */}
+            <div className="flex items-center justify-between sm:justify-start gap-1.5 min-w-0 w-full sm:w-auto">
+              <div className="flex items-center gap-1 min-w-0 flex-1 sm:flex-initial">
+                <NavBtn onClick={() => shift(-1)} ariaLabel="Previous">
+                  <ChevronLeft size={14} />
+                </NavBtn>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (playChime) playChime('pop');
+                    setCursor(new Date());
+                  }}
+                  className="px-2 py-1 rounded-xl text-xs sm:text-sm font-extrabold font-display tracking-tight hover:brightness-125 cursor-pointer transition-all min-w-0 flex-1 sm:flex-initial truncate text-center sm:text-left"
+                  style={{ color: 'var(--text-primary)' }}
+                  title="Click to jump to Today"
+                >
+                  {headerDateTitle}
+                </button>
+                <NavBtn onClick={() => shift(1)} ariaLabel="Next">
+                  <ChevronRight size={14} />
+                </NavBtn>
+              </div>
+              {selectedIso !== today && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (playChime) playChime('pop');
+                    setCursor(new Date());
+                  }}
+                  className="px-2.5 py-1 rounded-xl text-[10px] font-bold border cursor-pointer shrink-0 whitespace-nowrap"
+                  style={{
+                    background: 'color-mix(in srgb, var(--accent-color) 14%, transparent)',
+                    borderColor: 'color-mix(in srgb, var(--accent-color) 35%, transparent)',
+                    color: 'var(--accent-color)',
+                  }}
+                >
+                  Today
+                </button>
+              )}
+            </div>
 
-        {view === 'month' && (
-          <MonthView
-            cursor={cursor}
-            today={today}
-            itemsOn={itemsOn}
-            onDayClick={(iso) => openNew(iso)}
-            onItemClick={openEdit}
-            isNotebook={isNotebook}
-          />
+            {/* Filter Chips: All / Events / Tasks */}
+            <div
+              ref={filterSwitchRef}
+              className="relative grid grid-cols-3 sm:inline-flex items-center gap-1 p-1 rounded-xl border w-full sm:w-auto shrink-0 min-w-0"
+              style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
+            >
+              <SlidingIndicator
+                containerRef={filterSwitchRef}
+                activeKey={filterType}
+                observeKey={`${events.length}-${taskEvents.length}`}
+                className="rounded-lg"
+                style={{
+                  background: 'var(--bg-card-solid)',
+                  boxShadow: '0 2px 6px rgba(0,0,0,0.2)',
+                }}
+              />
+              {[
+                { id: 'all', label: 'All', count: allItems.length },
+                { id: 'events', label: 'Events', count: events.length },
+                { id: 'tasks', label: 'Tasks', count: taskEvents.length },
+              ].map((tab) => {
+                const active = filterType === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    data-slide-key={tab.id}
+                    type="button"
+                    onClick={() => {
+                      if (playChime) playChime('pop');
+                      setFilterType(tab.id);
+                    }}
+                    className="relative z-10 flex items-center justify-center gap-1 px-2 sm:px-2.5 py-1 rounded-lg text-[11px] font-bold transition-colors duration-200 cursor-pointer min-w-0 whitespace-nowrap"
+                    style={{
+                      color: active ? 'var(--text-primary)' : 'var(--text-muted)',
+                    }}
+                  >
+                    <span className="truncate">{tab.label}</span>
+                    <span className="opacity-65 font-mono text-[10px] shrink-0">({tab.count})</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Active View Canvas */}
+          {view === 'planner' && (
+            <DayPlannerView
+              cursor={cursor}
+              today={today}
+              itemsOn={itemsOn}
+              onSlotClick={(time) => openNew(selectedIso, time)}
+              onItemClick={openEdit}
+              onQuickDelete={handleQuickDelete}
+              isNotebook={isNotebook}
+            />
+          )}
+
+          {view === 'agenda' && (
+            <AgendaView
+              allItems={filteredItems}
+              today={today}
+              selectedIso={selectedIso}
+              onItemClick={openEdit}
+              onQuickDelete={handleQuickDelete}
+              onNewClick={openNew}
+              isNotebook={isNotebook}
+            />
+          )}
+
+          {view === 'week' && (
+            <WeekView
+              cursor={cursor}
+              today={today}
+              itemsOn={itemsOn}
+              onDayClick={(iso) => openNew(iso)}
+              onItemClick={openEdit}
+              onQuickDelete={handleQuickDelete}
+              isNotebook={isNotebook}
+            />
+          )}
+
+          {view === 'month' && (
+            <MonthView
+              cursor={cursor}
+              today={today}
+              selectedIso={selectedIso}
+              itemsOn={itemsOn}
+              onSelectDay={(d) => setCursor(d)}
+              onDayDoubleOrAdd={(iso) => openNew(iso)}
+              onItemClick={openEdit}
+              onQuickDelete={handleQuickDelete}
+              isNotebook={isNotebook}
+            />
+          )}
+        </div>
+
+        {/* ── MOBILE PRIORITY SPOTLIGHT (Neatly tucked below active schedule) ── */}
+        {view !== 'month' && view !== 'week' && (
+          <div className="lg:hidden min-w-0">
+            <PrioritySpotlightCard
+              spotlightItems={spotlightItems}
+              onItemClick={openEdit}
+              isNotebook={isNotebook}
+            />
+          </div>
         )}
       </div>
 
-      {/* ── Event Modal (Single Unified Non-Scrollable Box) ────────────────────────────────────────── */}
+      {/* ── Event Modal (Single Unified Non-Scrollable Box) ─────── */}
       <Modal
         open={modalOpen}
         onClose={() => setModalOpen(false)}
         title={editing ? (editing.isTask ? 'View task deadline' : 'Edit event') : 'New event'}
       >
         <form onSubmit={handleSubmit} className="space-y-2.5">
-          {/* Title */}
           <Field label="Title">
             <input
               required
@@ -716,13 +632,12 @@ export default function CalendarPage() {
               disabled={editing?.isTask}
               onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))}
               placeholder="e.g., Team Standup, Product Launch…"
-              className="w-full rounded-2xl px-3.5 py-2 text-xs sm:text-sm outline-none border transition-all"
+              className="w-full rounded-2xl px-3.5 py-2 text-base sm:text-sm outline-none border transition-all"
               style={inputStyle}
             />
           </Field>
 
-          {/* Date & Time */}
-          <div className="grid grid-cols-2 gap-2.5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             <Field label="Date">
               <CustomDatePicker
                 required
@@ -743,7 +658,6 @@ export default function CalendarPage() {
             </Field>
           </div>
 
-          {/* Category / Tag Accent */}
           {!editing?.isTask && (
             <div>
               <label
@@ -752,23 +666,20 @@ export default function CalendarPage() {
               >
                 Category
               </label>
-              <div className="grid grid-cols-4 gap-1.5">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
                 {CATEGORIES.map((cat) => (
                   <button
                     key={cat.id}
                     type="button"
                     onClick={() => setForm((f) => ({ ...f, category: cat.id }))}
-                    className="flex items-center justify-center gap-1 rounded-xl py-1.5 px-1.5 text-[11px] font-semibold border transition-all active:scale-95 cursor-pointer truncate"
+                    className="flex items-center justify-center gap-1 rounded-xl py-1.5 px-2 text-[11px] font-semibold border transition-all active:scale-95 cursor-pointer min-w-0"
                     style={{
                       background: form.category === cat.id ? cat.bg : 'var(--bg-surface)',
                       borderColor: form.category === cat.id ? cat.color : 'var(--border-subtle)',
                       color: form.category === cat.id ? cat.color : 'var(--text-muted)',
                     }}
                   >
-                    <span
-                      className="h-1.5 w-1.5 rounded-full shrink-0"
-                      style={{ background: cat.color }}
-                    />
+                    <span className="h-1.5 w-1.5 rounded-full shrink-0" style={{ background: cat.color }} />
                     <span className="truncate">{cat.label}</span>
                   </button>
                 ))}
@@ -776,7 +687,6 @@ export default function CalendarPage() {
             </div>
           )}
 
-          {/* Description */}
           <Field label="Agenda / Notes">
             <textarea
               value={form.description}
@@ -784,12 +694,11 @@ export default function CalendarPage() {
               onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
               rows={2}
               placeholder="Add details, Zoom link, or location…"
-              className="w-full rounded-2xl px-3.5 py-2 text-xs outline-none border transition-all resize-none leading-relaxed"
+              className="w-full rounded-2xl px-3.5 py-2 text-base sm:text-xs outline-none border transition-all resize-none leading-relaxed"
               style={inputStyle}
             />
           </Field>
 
-          {/* Reminder Toggle */}
           {!editing?.isTask && (
             <div
               className="flex items-center justify-between rounded-2xl px-3.5 py-2"
@@ -811,16 +720,15 @@ export default function CalendarPage() {
             </div>
           )}
 
-          {/* Modal Actions */}
           <div
-            className="flex items-center justify-between pt-2"
+            className="flex flex-wrap items-center justify-between gap-2 pt-2"
             style={{ borderTop: '1px solid var(--border-subtle)' }}
           >
             {editing && !editing.isTask ? (
               <button
                 type="button"
                 onClick={handleDelete}
-                className="flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all hover:brightness-125 cursor-pointer"
+                className="flex items-center gap-1.5 rounded-xl px-3 sm:px-3.5 py-1.5 text-xs font-semibold transition-all hover:brightness-125 cursor-pointer shrink-0 whitespace-nowrap"
                 style={{
                   background: 'rgba(251,113,133,0.1)',
                   border: '1px solid rgba(251,113,133,0.3)',
@@ -833,18 +741,18 @@ export default function CalendarPage() {
               <div />
             )}
 
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
               <button
                 type="button"
                 onClick={() => setModalOpen(false)}
-                className="btn-glass rounded-full px-4 py-1.5 text-xs font-semibold cursor-pointer"
+                className="btn-glass rounded-xl px-3.5 sm:px-4 py-1.5 text-xs font-semibold cursor-pointer whitespace-nowrap"
               >
                 Cancel
               </button>
               {!editing?.isTask && (
                 <button
                   type="submit"
-                  className="btn-glass-primary rounded-full px-5 py-1.5 text-xs font-bold text-white shadow-md active:scale-95 cursor-pointer"
+                  className="btn-glass-primary rounded-xl px-4 sm:px-5 py-1.5 text-xs font-bold text-white shadow-md active:scale-95 cursor-pointer whitespace-nowrap"
                 >
                   {editing ? 'Save changes' : 'Add event'}
                 </button>
@@ -857,195 +765,233 @@ export default function CalendarPage() {
   );
 }
 
-/* ── VIEW 1: Hourly Planner / Timeline View ──────────────── */
-function PlannerView({ cursor, today, itemsOn, onSlotClick, onItemClick, isNotebook }) {
+/* ── VIEW 1: Clean Unclustered Day Planner ───────────────── */
+function DayPlannerView({ cursor, today, itemsOn, onSlotClick, onItemClick, onQuickDelete, isNotebook }) {
   const iso = localISO(cursor);
   const dayItems = itemsOn(iso);
   const isToday = iso === today;
+  const [showAllHours, setShowAllHours] = useState(false);
 
-  // Split into timed vs all-day/tasks
-  const timedItems = dayItems.filter((i) => i.time);
-  const allDayItems = dayItems.filter((i) => !i.time);
+  const timedItems = dayItems.filter((i) => i.time && i.time.toLowerCase() !== 'all day');
+  const allDayItems = dayItems.filter((i) => !i.time || i.time.toLowerCase() === 'all day');
 
-  // 16 hours from 07:00 to 22:00
-  const hours = Array.from({ length: 16 }, (_, i) => i + 7);
+  // Show business hours (08:00-20:00) by default, or all 06:00-23:00 if expanded
+  const allHours = Array.from({ length: 18 }, (_, i) => i + 6);
+  const visibleHours = showAllHours
+    ? allHours
+    : allHours.filter((h) => {
+        const prefix = String(h).padStart(2, '0');
+        const hasItem = timedItems.some((i) => i.time.startsWith(prefix));
+        return hasItem || (h >= 8 && h <= 20);
+      });
 
-  // Live indicator for current hour/minute
-  const [currentMinutePercent, setCurrentMinutePercent] = useState(null);
-
-  useEffect(() => {
-    if (!isToday) {
-      setCurrentMinutePercent(null);
-      return;
-    }
-    function updateTime() {
-      const now = new Date();
-      const h = now.getHours();
-      const m = now.getMinutes();
-      if (h >= 7 && h <= 22) {
-        const totalMinutes = (h - 7) * 60 + m;
-        const totalDayMinutes = 16 * 60;
-        setCurrentMinutePercent((totalMinutes / totalDayMinutes) * 100);
-      } else {
-        setCurrentMinutePercent(null);
-      }
-    }
-    updateTime();
-    const timer = setInterval(updateTime, 60000);
-    return () => clearInterval(timer);
-  }, [isToday]);
+  const currentHour = new Date().getHours();
 
   return (
-    <div className="space-y-4">
-      {/* Notebook Diary Header Bar */}
-      {isNotebook && (
-        <div
-          className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 rounded-2xl border text-xs"
-          style={{
-            background: 'var(--bg-surface)',
-            borderColor: 'var(--nb-rule-color)',
-            boxShadow: 'var(--nb-shadow)',
-          }}
-        >
-          <span className="nb-hand text-base font-bold text-[var(--accent-color)]">
-            ✎ Daily Diary &amp; Schedule · {new Date(iso + 'T00:00:00').toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })}
-          </span>
-          <div className="flex items-center gap-3 text-[11px] font-mono opacity-80">
-            <span>Weather: ☀️ ⛅ 🌧️ ❄️</span>
-            <span>·</span>
-            <span>Mood: ⚡ ☕ 🎯 📖</span>
-          </div>
-        </div>
-      )}
-
-      {/* Top Banner for All-day / Unscheduled items */}
+    <div className="space-y-4 min-w-0">
+      {/* All-Day & Task Deadlines Strip */}
       {allDayItems.length > 0 && (
-        <Card className={`p-3.5${isNotebook ? ' nb-ruled nb-dog-ear' : ''}`} hover={false}>
-          <div className="flex items-center gap-2 mb-2">
-            <Tag size={12} style={{ color: '#818cf8' }} />
-            <span className={`text-[11px] font-bold uppercase tracking-wider${isNotebook ? ' nb-stamp nb-stamp-memo' : ''}`} style={isNotebook ? {} : { color: 'var(--text-muted)' }}>
-              All-Day &amp; Due Deadlines ({allDayItems.length})
+        <Card className={`p-3 sm:p-3.5 overflow-hidden${isNotebook ? ' nb-ruled nb-dog-ear' : ''}`} hover={false}>
+          <div className="flex items-center gap-2 mb-2 min-w-0">
+            <Tag size={12} className="shrink-0" style={{ color: 'var(--accent-color)' }} />
+            <span className="text-[10px] font-bold uppercase tracking-wider truncate" style={{ color: 'var(--text-muted)' }}>
+              All-Day &amp; Task Deadlines ({allDayItems.length})
             </span>
           </div>
-          <div className="flex flex-wrap gap-2">
-            {allDayItems.map((item) => (
-              <div
-                key={item.id}
-                onClick={() => onItemClick(item)}
-                className={`flex items-center gap-2 px-3 py-1.5 rounded-xl border text-xs font-medium cursor-pointer transition-all hover:brightness-125${isNotebook ? ' nb-dog-ear' : ''}`}
-                style={{
-                  background: item.isTask ? 'rgba(251,191,36,0.12)' : 'rgba(99,102,241,0.12)',
-                  borderColor: item.isTask ? 'rgba(251,191,36,0.3)' : 'rgba(99,102,241,0.3)',
-                  color: item.isTask ? '#fbbf24' : '#818cf8',
-                }}
-              >
-                <span>{item.isTask ? '☑' : '📅'}</span>
-                <span className="font-semibold">{item.title}</span>
-                {item.priority && (
-                  <span className={`text-[9px] uppercase px-1.5 py-0.2 rounded-full border opacity-80${isNotebook ? ' nb-stamp' : ''}`}>
-                    {item.priority}
-                  </span>
-                )}
-              </div>
-            ))}
+          <div className="flex flex-wrap gap-2 min-w-0">
+            {allDayItems.map((item) => {
+              const meta = getCatMeta(item.category, item.isTask);
+              return (
+                <div
+                  key={item.id}
+                  onClick={() => onItemClick(item)}
+                  className="group flex items-center gap-2 px-2.5 sm:px-3 py-1.5 rounded-xl border text-xs font-semibold cursor-pointer transition-all hover:brightness-110 max-w-full min-w-0"
+                  style={{
+                    background: meta.bg,
+                    borderColor: meta.border,
+                    color: 'var(--text-primary)',
+                  }}
+                >
+                  <span className="h-2 w-2 rounded-full shrink-0" style={{ background: meta.color }} />
+                  <span className="truncate">{item.title}</span>
+                  {item.priority && (
+                    <span className="text-[9px] font-mono uppercase px-1.5 py-0.5 rounded shrink-0" style={{ background: 'var(--bg-card-solid)', color: meta.color }}>
+                      {item.priority}
+                    </span>
+                  )}
+                  {!item.isTask && (
+                    <button
+                      type="button"
+                      onClick={(e) => onQuickDelete(e, item)}
+                      className="opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 touch-always-visible p-1 rounded hover:text-rose-600 dark:hover:text-rose-400 cursor-pointer shrink-0"
+                      aria-label="Delete event"
+                    >
+                      <Trash2 size={11} />
+                    </button>
+                  )}
+                </div>
+              );
+            })}
           </div>
         </Card>
       )}
 
-      {/* Hourly Timeline Grid */}
-      <Card className={`p-4 sm:p-5 relative overflow-hidden${isNotebook ? ' nb-ruled nb-margin nb-brass-corner' : ''}`} hover={false}>
-        {isNotebook && (
-          <div className="nb-wire-binder -mt-2 -mx-2 mb-3">
-            <div className="nb-wire-ring" />
-            <div className="nb-wire-ring" />
-            <div className="nb-wire-ring" />
-            <div className="nb-wire-ring" />
-            <div className="nb-wire-ring" />
-            <div className="nb-wire-ring" />
-            <div className="nb-wire-ring" />
-            <div className="nb-wire-ring" />
-          </div>
-        )}
-
-        {/* Current Time Bar Indicator */}
-        {currentMinutePercent !== null && (
-          <div
-            className="absolute left-0 right-0 z-20 pointer-events-none flex items-center"
-            style={{
-              top: `${50 + (currentMinutePercent / 100) * 880}px`,
-            }}
-          >
-            <div className="h-2.5 w-2.5 rounded-full bg-rose-500 shadow-[0_0_10px_#f43f5e] -ml-1 animate-pulse" />
-            <div className="h-[2px] w-full bg-rose-500/80 shadow-[0_0_8px_#f43f5e]" />
-            <span className="bg-rose-500 text-white text-[9px] font-black px-1.5 py-0.5 rounded-l shadow mr-2">
-              NOW
+      {/* Hourly Day Timeline */}
+      <div data-odee-target="cal-main-stream">
+      <Card className={`p-3 sm:p-5 overflow-hidden${isNotebook ? ' nb-ruled nb-margin nb-brass-corner' : ''}`} hover={false}>
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-3 pb-2.5 border-b min-w-0" style={{ borderColor: 'var(--border-subtle)' }}>
+          <div className="flex items-center gap-2 min-w-0">
+            <Clock size={14} className="shrink-0" style={{ color: 'var(--accent-color)' }} />
+            <span className="text-xs font-bold truncate" style={{ color: 'var(--text-primary)' }}>
+              {relativeDay(iso)} Timeline
+            </span>
+            <span className="text-[10px] font-mono px-2 py-0.5 rounded-lg shrink-0 whitespace-nowrap" style={{ background: 'var(--bg-surface)', color: 'var(--text-muted)' }}>
+              {timedItems.length} scheduled
             </span>
           </div>
+
+          <button
+            type="button"
+            onClick={() => setShowAllHours((v) => !v)}
+            className="btn-glass px-2.5 py-1 rounded-xl text-[11px] font-semibold cursor-pointer shrink-0 whitespace-nowrap"
+            style={{ color: 'var(--accent-color)' }}
+          >
+            {showAllHours ? 'Work hours (8–20)' : 'All hours (6–23)'}
+          </button>
+        </div>
+
+        {timedItems.length === 0 && (
+          <div
+            className="flex flex-wrap items-center justify-between gap-2 mb-3 px-3 py-2 rounded-2xl border min-w-0"
+            style={{
+              background: 'color-mix(in srgb, var(--accent-color) 7%, var(--bg-surface))',
+              borderColor: 'color-mix(in srgb, var(--accent-color) 22%, transparent)',
+            }}
+          >
+            <span className="text-[11px] font-semibold" style={{ color: 'var(--text-secondary)' }}>
+              Open day · quick plan:
+            </span>
+            <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+              {[
+                { label: '09:00', tag: 'Morning' },
+                { label: '14:00', tag: 'Afternoon' },
+                { label: '18:00', tag: 'Evening' },
+              ].map((slot) => (
+                <button
+                  key={slot.label}
+                  type="button"
+                  onClick={() => onSlotClick(slot.label)}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-[10px] font-bold border cursor-pointer transition-all hover:brightness-125 active:scale-95 whitespace-nowrap"
+                  style={{
+                    background: 'var(--bg-card-solid)',
+                    borderColor: 'var(--border-subtle)',
+                    color: 'var(--accent-color)',
+                  }}
+                >
+                  <Plus size={10} className="shrink-0" />
+                  <span className="font-mono">{slot.label}</span>
+                  <span className="hidden sm:inline opacity-75">{slot.tag}</span>
+                </button>
+              ))}
+            </div>
+          </div>
         )}
 
-        <div className="space-y-0 divide-y divide-[var(--border-subtle)]">
-          {hours.map((hour) => {
+        <div className="divide-y divide-[var(--border-subtle)]">
+          {visibleHours.map((hour) => {
             const timePrefix = String(hour).padStart(2, '0');
             const hourSlot = `${timePrefix}:00`;
-            const slotItems = timedItems.filter((i) => i.time && i.time.startsWith(timePrefix));
+            const slotItems = timedItems.filter((i) => i.time.startsWith(timePrefix));
+            const isNowHour = isToday && hour === currentHour;
 
             return (
               <div
                 key={hour}
-                className="group relative flex min-h-[58px] py-1.5 transition-colors hover:bg-[var(--bg-surface)]"
+                className="group relative flex items-center min-h-[48px] py-1.5 transition-colors rounded-xl px-1 sm:px-1.5 min-w-0"
+                style={{
+                  background: isNowHour ? 'color-mix(in srgb, var(--accent-color) 7%, transparent)' : undefined,
+                }}
               >
-                {/* Time label */}
-                <div className="w-14 sm:w-16 shrink-0 pt-0.5 text-right pr-3 sm:pr-4">
-                  <span className={`font-mono text-xs font-bold${isNotebook ? ' nb-hand text-sm' : ''}`} style={{ color: 'var(--text-muted)' }}>
+                {/* Time Label */}
+                <div className="w-12 sm:w-16 shrink-0 text-right pr-2 sm:pr-3 flex items-center justify-end gap-1">
+                  {isNowHour && (
+                    <span className="h-1.5 w-1.5 sm:h-2 sm:w-2 rounded-full bg-rose-500 animate-pulse shrink-0" title="Current hour" />
+                  )}
+                  <span
+                    className="font-mono text-[10px] sm:text-[11px] font-bold"
+                    style={{ color: isNowHour ? '#f43f5e' : 'var(--text-muted)' }}
+                  >
                     {hourSlot}
                   </span>
                 </div>
 
-                {/* Event track */}
-                <div className="flex-1 min-w-0 flex flex-wrap items-center gap-2 pl-2">
+                {/* Slot Items or Clean Add Button */}
+                <div className="flex-1 min-w-0 flex flex-col gap-1.5 pl-1.5 sm:pl-2">
                   {slotItems.length > 0 ? (
-                    slotItems.map((item) => (
-                      <div
-                        key={item.id}
-                        onClick={() => onItemClick(item)}
-                        className={`group/item flex items-center justify-between gap-3 px-3 py-2 rounded-xl border text-xs font-semibold cursor-pointer transition-all hover:scale-[1.01] hover:brightness-110 shadow-sm${isNotebook ? ' nb-dog-ear' : ''}`}
-                        style={{
-                          background: item.isTask ? 'rgba(251,191,36,0.12)' : 'rgba(99,102,241,0.14)',
-                          borderColor: item.isTask ? 'rgba(251,191,36,0.3)' : 'rgba(99,102,241,0.3)',
-                          color: 'var(--text-primary)',
-                        }}
-                      >
-                        <div className="flex items-center gap-2 min-w-0">
-                          <span
-                            className={`font-mono text-[10px] px-1.5 py-0.5 rounded-md font-bold${isNotebook ? ' nb-stamp' : ''}`}
-                            style={isNotebook ? {} : {
-                              background: item.isTask ? 'rgba(251,191,36,0.2)' : 'rgba(99,102,241,0.2)',
-                              color: item.isTask ? '#fbbf24' : '#818cf8',
-                            }}
-                          >
-                            {item.time}
-                          </span>
-                          <span className={`truncate${isNotebook ? ' nb-hand text-sm font-bold' : ''}`}>{item.title}</span>
+                    slotItems.map((item) => {
+                      const meta = getCatMeta(item.category, item.isTask);
+                      return (
+                        <div
+                          key={item.id}
+                          onClick={() => onItemClick(item)}
+                          className="group/item flex items-center justify-between gap-2 sm:gap-3 px-2.5 sm:px-3 py-2 rounded-xl border cursor-pointer transition-all hover:brightness-110 min-w-0 overflow-hidden"
+                          style={{
+                            background: meta.bg,
+                            borderColor: meta.border,
+                            borderLeft: `4px solid ${meta.color}`,
+                            color: 'var(--text-primary)',
+                          }}
+                        >
+                          <div className="flex items-center gap-2 min-w-0 flex-1">
+                            <span className="font-mono text-[10px] font-bold shrink-0" style={{ color: meta.color }}>
+                              {item.time}
+                            </span>
+                            <span className="text-xs sm:text-sm font-bold truncate">{item.title}</span>
+                            {item.reminder && <Bell size={11} className="shrink-0 opacity-75" style={{ color: meta.color }} />}
+                          </div>
+
+                          <div className="flex items-center gap-0.5 sm:gap-1 shrink-0">
+                            {!item.isTask && (
+                              <>
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    onItemClick(item);
+                                  }}
+                                  className="opacity-100 md:opacity-0 md:group-hover/item:opacity-100 md:group-focus-within/item:opacity-100 touch-always-visible p-1 rounded-lg hover:bg-[var(--bg-surface)] cursor-pointer shrink-0"
+                                  aria-label="Edit event"
+                                  style={{ color: 'var(--text-muted)' }}
+                                >
+                                  <Pencil size={12} />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={(e) => onQuickDelete(e, item)}
+                                  className="opacity-100 md:opacity-0 md:group-hover/item:opacity-100 md:group-focus-within/item:opacity-100 touch-always-visible p-1 rounded-lg hover:bg-rose-500/15 hover:text-rose-600 dark:hover:text-rose-400 cursor-pointer shrink-0"
+                                  aria-label="Delete event"
+                                  style={{ color: 'var(--text-muted)' }}
+                                >
+                                  <Trash2 size={12} />
+                                </button>
+                              </>
+                            )}
+                          </div>
                         </div>
-                        {item.description && (
-                          <span className="hidden md:inline text-[11px] truncate max-w-[200px]" style={{ color: 'var(--text-muted)' }}>
-                            · {item.description}
-                          </span>
-                        )}
-                      </div>
-                    ))
+                      );
+                    })
                   ) : (
                     <button
                       type="button"
                       onClick={() => onSlotClick(hourSlot)}
-                      className="opacity-40 sm:opacity-0 sm:group-hover:opacity-100 hover:opacity-100 flex items-center gap-1 text-[11px] font-semibold py-1 px-2.5 rounded-lg border transition-all hover:border-indigo-400"
+                      className="opacity-70 md:opacity-0 md:group-hover:opacity-100 touch-always-visible hover:opacity-100 w-fit max-w-full flex items-center gap-1 text-[11px] font-semibold py-1 px-2.5 rounded-lg border transition-all cursor-pointer whitespace-nowrap"
                       style={{
                         color: 'var(--text-muted)',
                         background: 'var(--bg-surface)',
                         borderColor: 'var(--border-subtle)',
                       }}
                     >
-                      <Plus size={11} /> Schedule at {hourSlot}
+                      <Plus size={11} className="shrink-0" /> Add at {hourSlot}
                     </button>
                   )}
                 </div>
@@ -1054,130 +1000,132 @@ function PlannerView({ cursor, today, itemsOn, onSlotClick, onItemClick, isNoteb
           })}
         </div>
       </Card>
+      </div>
     </div>
   );
 }
 
-/* ── VIEW 2: Chronological Agenda Stream ──────────────────── */
-function AgendaView({ allItems, today, onItemClick, onNewClick, isNotebook }) {
-  const tomorrow = localISO(new Date(Date.now() + 86400000));
-  const weekLater = localISO(new Date(Date.now() + 7 * 86400000));
-
-  // Sections
-  const todayItems = allItems.filter((i) => i.date === today);
-  const tomorrowItems = allItems.filter((i) => i.date === tomorrow);
-  const thisWeekItems = allItems.filter((i) => i.date > tomorrow && i.date <= weekLater);
-  const upcomingItems = allItems.filter((i) => i.date > weekLater);
+/* ── VIEW 2: Clean Agenda Stream ─────────────────────────── */
+function AgendaView({ allItems, today, selectedIso, onItemClick, onQuickDelete, onNewClick, isNotebook }) {
+  const anchorIso = selectedIso || today;
+  const anchorDate = new Date(anchorIso + 'T00:00:00');
+  const nextDayIso = localISO(new Date(anchorDate.getTime() + 86400000));
+  const weekLaterIso = localISO(new Date(anchorDate.getTime() + 7 * 86400000));
+  const anchorLabel = anchorIso === today ? 'Today' : relativeDay(anchorIso);
+  const nextLabel = anchorIso === today ? 'Tomorrow' : 'Next Day';
 
   const sections = [
-    { id: 'today', title: 'Today', subtitle: 'Immediate focus', items: todayItems, accent: '#818cf8' },
-    { id: 'tomorrow', title: 'Tomorrow', subtitle: 'Next on the docket', items: tomorrowItems, accent: '#38bdf8' },
-    { id: 'thisWeek', title: 'Later this week', subtitle: 'Upcoming days', items: thisWeekItems, accent: '#fbbf24' },
-    { id: 'upcoming', title: 'Upcoming horizon', subtitle: 'Further ahead', items: upcomingItems, accent: 'var(--text-muted)' },
+    { id: 'selected', title: anchorLabel,       items: allItems.filter((i) => i.date === anchorIso), accent: '#818cf8' },
+    { id: 'next',     title: nextLabel,         items: allItems.filter((i) => i.date === nextDayIso), accent: '#38bdf8' },
+    { id: 'thisWeek', title: 'Later that week', items: allItems.filter((i) => i.date > nextDayIso && i.date <= weekLaterIso), accent: '#fbbf24' },
+    { id: 'upcoming', title: 'Upcoming',        items: allItems.filter((i) => i.date > weekLaterIso), accent: 'var(--text-muted)' },
   ];
 
-  const totalActive = todayItems.length + tomorrowItems.length + thisWeekItems.length + upcomingItems.length;
+  const totalActive = sections.reduce((acc, s) => acc + s.items.length, 0);
 
   if (totalActive === 0) {
     return (
       <Card className={`p-8 text-center${isNotebook ? ' nb-ruled' : ''}`} hover={false}>
         <EmptyState
           icon={CalendarDays}
-          title="No upcoming events or deadlines"
-          description="Your schedule is completely clear! Click below to create your next event."
+          title={anchorIso === today ? 'No upcoming events or deadlines' : `Nothing planned from ${anchorLabel}`}
+          description="Your schedule is clear! Tap below to create an event."
           actionLabel="Add new event"
-          onAction={() => onNewClick()}
+          onAction={() => onNewClick(anchorIso)}
         />
       </Card>
     );
   }
 
   return (
-    <div className={`space-y-6${isNotebook ? ' nb-margin' : ''}`}>
+    <div className="space-y-5">
       {sections.map((sec) => {
         if (sec.items.length === 0) return null;
         return (
-          <div key={sec.id} className="space-y-3">
-            <div className="flex items-center justify-between pb-1" style={{ borderBottom: isNotebook ? '2px solid var(--nb-rule-color)' : '1px solid var(--border-subtle)' }}>
+          <div key={sec.id} className="space-y-2.5">
+            <div className="flex items-center justify-between pb-1.5 border-b" style={{ borderColor: 'var(--border-subtle)' }}>
               <div className="flex items-center gap-2">
-                <span className="h-2 w-2 rounded-full" style={{ background: sec.accent }} />
-                <h3 className={`text-sm font-bold font-display${isNotebook ? ' nb-hand text-base' : ''}`} style={{ color: 'var(--text-primary)' }}>
+                <span className="h-2.5 w-2.5 rounded-full" style={{ background: sec.accent }} />
+                <h3 className="text-sm font-extrabold font-display" style={{ color: 'var(--text-primary)' }}>
                   {sec.title}
                 </h3>
-                <span className={`text-[11px]${isNotebook ? ' nb-stamp nb-stamp-memo' : ''}`} style={{ color: 'var(--text-muted)' }}>
-                  ({sec.items.length})
-                </span>
               </div>
-              <span className="text-[10px] uppercase tracking-wider font-semibold" style={{ color: 'var(--text-muted)' }}>
-                {sec.subtitle}
+              <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full" style={{ background: 'var(--bg-surface)', color: 'var(--text-muted)' }}>
+                {sec.items.length}
               </span>
             </div>
 
-            <div className="grid grid-cols-1 gap-2.5">
-              {sec.items.map((item) => (
-                <div
-                  key={item.id}
-                  onClick={() => onItemClick(item)}
-                  className={`flex items-center gap-3 p-3.5 rounded-2xl border cursor-pointer transition-all hover:brightness-110 glass-card${isNotebook ? ' nb-dog-ear nb-ruled' : ''}`}
-                  style={{
-                    borderColor: 'var(--border-card)',
-                  }}
-                >
-                  {/* Date badge */}
+            <div className="space-y-2 min-w-0">
+              {sec.items.map((item) => {
+                const meta = getCatMeta(item.category, item.isTask);
+                return (
                   <div
-                    className={`flex flex-col items-center justify-center w-12 h-12 rounded-xl border shrink-0 text-center${isNotebook ? ' nb-stamp' : ''}`}
-                    style={isNotebook ? {} : {
-                      background: item.isTask ? 'rgba(251,191,36,0.1)' : 'rgba(99,102,241,0.1)',
-                      borderColor: item.isTask ? 'rgba(251,191,36,0.25)' : 'rgba(99,102,241,0.25)',
-                      color: item.isTask ? '#fbbf24' : '#818cf8',
+                    key={item.id}
+                    onClick={() => onItemClick(item)}
+                    className="group flex items-center gap-2.5 sm:gap-3 p-2.5 sm:p-3 rounded-2xl border cursor-pointer transition-all hover:brightness-110 glass-card min-w-0 overflow-hidden"
+                    style={{
+                      borderColor: 'var(--border-card)',
+                      borderLeft: `4px solid ${meta.color}`,
                     }}
                   >
-                    <span className="text-[9px] font-bold uppercase leading-none">
-                      {new Date(item.date + 'T00:00:00').toLocaleDateString(undefined, { month: 'short' })}
-                    </span>
-                    <span className="text-base font-black leading-tight">
-                      {new Date(item.date + 'T00:00:00').getDate()}
-                    </span>
-                  </div>
+                    <div
+                      className="flex flex-col items-center justify-center w-10 h-10 sm:w-11 sm:h-11 rounded-xl border shrink-0 text-center"
+                      style={{ background: meta.bg, borderColor: meta.border, color: meta.color }}
+                    >
+                      <span className="text-[8px] font-bold uppercase leading-none">
+                        {new Date(item.date + 'T00:00:00').toLocaleDateString(undefined, { month: 'short' })}
+                      </span>
+                      <span className="text-xs sm:text-sm font-black leading-tight">
+                        {new Date(item.date + 'T00:00:00').getDate()}
+                      </span>
+                    </div>
 
-                  {/* Content */}
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2">
-                      <p className={`text-sm font-semibold truncate${isNotebook ? ' nb-hand text-base font-bold' : ''}`} style={{ color: 'var(--text-primary)' }}>
-                        {item.title}
-                      </p>
-                      {item.isTask && (
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
+                        <p className="text-xs sm:text-sm font-bold truncate min-w-0 flex-1" style={{ color: 'var(--text-primary)' }}>
+                          {item.title}
+                        </p>
                         <span
-                          className={`shrink-0 text-[9px] font-bold px-2 py-0.5 rounded-full border${isNotebook ? ' nb-stamp nb-stamp-high' : ''}`}
-                          style={isNotebook ? {} : {
-                            background: 'rgba(251,191,36,0.15)',
-                            borderColor: 'rgba(251,191,36,0.3)',
-                            color: '#fbbf24',
-                          }}
+                          className="shrink-0 text-[9px] font-bold uppercase px-1.5 py-0.5 rounded-full whitespace-nowrap"
+                          style={{ background: meta.bg, color: meta.color }}
                         >
-                          Task Deadline
+                          {meta.label}
                         </span>
-                      )}
+                      </div>
+                      <div className="flex items-center gap-2 mt-0.5 text-[11px] min-w-0" style={{ color: 'var(--text-muted)' }}>
+                        <span className="font-mono shrink-0">{item.time || 'All Day'}</span>
+                        {item.description && <span className="truncate">· {item.description}</span>}
+                      </div>
                     </div>
-                    <div className="flex items-center gap-2 mt-1 text-xs" style={{ color: 'var(--text-muted)' }}>
-                      <span className="font-mono">{item.time ? item.time : 'All Day'}</span>
-                      {item.description && <span>· {item.description}</span>}
-                    </div>
-                  </div>
 
-                  {/* Status chip */}
-                  <span
-                    className={`shrink-0 text-[10px] font-bold px-2.5 py-1 rounded-xl border${isNotebook ? ' nb-stamp' : ''}`}
-                    style={isNotebook ? {} : {
-                      background: 'var(--bg-surface)',
-                      borderColor: 'var(--border-subtle)',
-                      color: 'var(--text-muted)',
-                    }}
-                  >
-                    {relativeDay(item.date)}
-                  </span>
-                </div>
-              ))}
+                    {!item.isTask && (
+                      <div className="flex items-center gap-0.5 sm:gap-1 shrink-0">
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onItemClick(item);
+                          }}
+                          className="opacity-100 md:opacity-0 md:group-hover:opacity-100 touch-always-visible p-1.5 rounded-xl hover:bg-[var(--bg-surface)] cursor-pointer shrink-0"
+                          style={{ color: 'var(--text-muted)' }}
+                          aria-label="Edit event"
+                        >
+                          <Pencil size={13} />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={(e) => onQuickDelete(e, item)}
+                          className="opacity-100 md:opacity-0 md:group-hover:opacity-100 touch-always-visible p-1.5 rounded-xl hover:bg-rose-500/15 hover:text-rose-400 cursor-pointer shrink-0"
+                          style={{ color: 'var(--text-muted)' }}
+                          aria-label="Delete event"
+                        >
+                          <Trash2 size={13} />
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
             </div>
           </div>
         );
@@ -1186,8 +1134,8 @@ function AgendaView({ allItems, today, onItemClick, onNewClick, isNotebook }) {
   );
 }
 
-/* ── VIEW 3: 7-Day Horizon Week View ─────────────────────── */
-function WeekView({ cursor, today, itemsOn, onDayClick, onItemClick, isNotebook }) {
+/* ── VIEW 3: 7-Day Week Horizon ──────────────────────────── */
+function WeekView({ cursor, today, itemsOn, onDayClick, onItemClick, onQuickDelete, isNotebook }) {
   const start = startOfWeek(cursor);
   const days = Array.from({ length: 7 }, (_, i) => {
     const d = new Date(start);
@@ -1196,7 +1144,7 @@ function WeekView({ cursor, today, itemsOn, onDayClick, onItemClick, isNotebook 
   });
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-7 gap-2.5">
+    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-7 gap-2.5 min-w-0">
       {days.map((d) => {
         const iso = localISO(d);
         const dayItems = itemsOn(iso);
@@ -1205,25 +1153,24 @@ function WeekView({ cursor, today, itemsOn, onDayClick, onItemClick, isNotebook 
         return (
           <div
             key={iso}
-            className={`rounded-[26px] p-3.5 min-h-[110px] sm:min-h-[220px] flex flex-col border glass-card transition-all${isNotebook ? ' nb-dog-ear nb-ruled' : ''}`}
+            className={`rounded-2xl p-2.5 sm:p-3 min-h-[110px] lg:min-h-[260px] flex flex-col border glass-card transition-all min-w-0 overflow-hidden${isNotebook ? ' nb-dog-ear' : ''}`}
             style={{
-              borderColor: isToday ? (isNotebook ? 'var(--accent-color)' : 'rgba(99,102,241,0.5)') : 'var(--border-card)',
-              boxShadow: isToday ? '0 0 16px rgba(99,102,241,0.15)' : 'none',
+              borderColor: isToday ? 'var(--accent-color)' : 'var(--border-card)',
+              boxShadow: isToday ? '0 0 18px var(--accent-glow)' : 'none',
             }}
           >
-            {/* Day Header */}
-            <div className="flex items-center justify-between pb-2 mb-2" style={{ borderBottom: isNotebook ? '2px solid var(--nb-rule-color)' : '1px solid var(--border-subtle)' }}>
-              <div>
-                <span className={`text-[10px] font-bold uppercase tracking-wider block${isNotebook ? ' nb-hand text-xs' : ''}`} style={{ color: isToday ? '#818cf8' : 'var(--text-muted)' }}>
+            <div className="flex items-center justify-between gap-1.5 pb-2 mb-2 border-b min-w-0" style={{ borderColor: 'var(--border-subtle)' }}>
+              <div className="flex items-center gap-2 lg:block min-w-0">
+                <span className="text-[10px] font-bold uppercase tracking-wider block truncate" style={{ color: isToday ? 'var(--accent-color)' : 'var(--text-muted)' }}>
                   {d.toLocaleDateString(undefined, { weekday: 'short' })}
                 </span>
                 <span
-                  className={`inline-flex h-6 w-6 items-center justify-center rounded-full text-xs font-black mt-0.5${isNotebook && isToday ? ' nb-stamp' : ''}`}
-                  style={{
-                    background: isToday ? 'linear-gradient(135deg,#6366f1,#8b5cf6)' : 'transparent',
-                    color: isToday ? '#ffffff' : 'var(--text-primary)',
-                    boxShadow: isToday ? '0 2px 8px rgba(99,102,241,0.4)' : 'none',
-                  }}
+                  className="inline-flex h-6 w-6 items-center justify-center rounded-lg text-xs font-black lg:mt-0.5 shrink-0"
+                  style={
+                    isToday
+                      ? { background: 'var(--accent-gradient)', color: '#ffffff' }
+                      : { color: 'var(--text-primary)' }
+                  }
                 >
                   {d.getDate()}
                 </span>
@@ -1231,41 +1178,57 @@ function WeekView({ cursor, today, itemsOn, onDayClick, onItemClick, isNotebook 
               <button
                 type="button"
                 onClick={() => onDayClick(iso)}
-                className="h-6 w-6 flex items-center justify-center rounded-full btn-glass transition-all hover:brightness-125"
-                aria-label="Add event on this day"
+                className="h-6 w-6 flex items-center justify-center rounded-lg border cursor-pointer hover:brightness-125 shrink-0"
+                style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
+                aria-label="Add event"
               >
                 <Plus size={12} />
               </button>
             </div>
 
-            {/* Items Column */}
-            <div className="space-y-1.5 flex-1 overflow-y-auto custom-scrollbar">
+            <div className="space-y-1.5 flex-1 min-w-0">
               {dayItems.length === 0 ? (
-                <p className="text-[10px] text-center py-2 sm:py-4 font-mono opacity-40" style={{ color: 'var(--text-muted)' }}>
-                  —
+                <p className="text-[10px] text-center py-4 font-mono opacity-40" style={{ color: 'var(--text-muted)' }}>
+                  Free
                 </p>
               ) : (
-                dayItems.map((item) => (
-                  <div
-                    key={item.id}
-                    onClick={() => onItemClick(item)}
-                    className={`p-2.5 rounded-2xl text-xs font-semibold cursor-pointer transition-all hover:scale-[1.02] border${isNotebook ? ' nb-dog-ear' : ''}`}
-                    style={{
-                      background: item.isTask ? 'rgba(251,191,36,0.1)' : 'rgba(99,102,241,0.12)',
-                      borderColor: item.isTask ? 'rgba(251,191,36,0.25)' : 'rgba(99,102,241,0.25)',
-                      color: item.isTask ? '#fbbf24' : '#818cf8',
-                    }}
-                  >
-                    {item.time && (
-                      <span className="block text-[9px] font-mono opacity-70 mb-0.5">
-                        {item.time}
-                      </span>
-                    )}
-                    <span className={`block truncate text-[11px]${isNotebook ? ' nb-hand text-xs font-bold' : ''}`} style={{ color: 'var(--text-primary)' }}>
-                      {item.isTask ? '☑ ' : ''}{item.title}
-                    </span>
-                  </div>
-                ))
+                dayItems.map((item) => {
+                  const meta = getCatMeta(item.category, item.isTask);
+                  return (
+                    <div
+                      key={item.id}
+                      onClick={() => onItemClick(item)}
+                      className="group/wk flex items-center justify-between gap-1.5 p-2 rounded-xl text-xs font-semibold cursor-pointer transition-all hover:brightness-110 border min-w-0 overflow-hidden"
+                      style={{
+                        background: meta.bg,
+                        borderColor: meta.border,
+                        borderLeft: `3px solid ${meta.color}`,
+                      }}
+                    >
+                      <div className="min-w-0 flex-1">
+                        {item.time && (
+                          <span className="block text-[9px] font-mono leading-tight" style={{ color: meta.color }}>
+                            {item.time}
+                          </span>
+                        )}
+                        <span className="block truncate text-[11px]" style={{ color: 'var(--text-primary)' }}>
+                          {item.title}
+                        </span>
+                      </div>
+                      {!item.isTask && (
+                        <button
+                          type="button"
+                          onClick={(e) => onQuickDelete(e, item)}
+                          className="opacity-100 md:opacity-0 md:group-hover/wk:opacity-100 md:group-focus-within/wk:opacity-100 touch-always-visible p-1 rounded-lg hover:text-rose-600 dark:hover:text-rose-400 cursor-pointer shrink-0 inline-flex"
+                          style={{ color: 'var(--text-muted)' }}
+                          aria-label="Delete event"
+                        >
+                          <Trash2 size={11} />
+                        </button>
+                      )}
+                    </div>
+                  );
+                })
               )}
             </div>
           </div>
@@ -1275,137 +1238,489 @@ function WeekView({ cursor, today, itemsOn, onDayClick, onItemClick, isNotebook 
   );
 }
 
-/* ── VIEW 4: Panoramic Month Matrix ──────────────────────── */
-function MonthView({ cursor, today, itemsOn, onDayClick, onItemClick, isNotebook }) {
+/* ── VIEW 4: Panoramic Month Grid + Selected Day Strip ───── */
+function MonthView({ cursor, today, selectedIso, itemsOn, onSelectDay, onDayDoubleOrAdd, onItemClick, onQuickDelete, isNotebook }) {
   const year = cursor.getFullYear();
   const month = cursor.getMonth();
-  const gridStart = startOfWeek(new Date(year, month, 1));
-  const days = Array.from({ length: 42 }, (_, i) => {
-    const d = new Date(gridStart);
-    d.setDate(d.getDate() + i);
-    return d;
-  });
+  const days = getMonthGridDays(year, month);
+
+  const selectedDayItems = itemsOn(selectedIso);
 
   return (
-    <Card className={`p-2 sm:p-4 md:p-5 overflow-hidden${isNotebook ? ' nb-brass-corner nb-ruled' : ''}`} hover={false}>
-      {/* Weekday headers */}
-      <div className="grid grid-cols-7 gap-1 sm:gap-1.5 text-center text-[10px] font-bold uppercase tracking-widest mb-2 sm:mb-3" style={{ color: 'var(--text-muted)' }}>
-        {WEEKDAYS.map((d) => (
-          <div key={d} className={`py-1${isNotebook ? ' nb-hand text-xs' : ''}`}>
-            <span className="hidden sm:inline">{d}</span>
-            <span className="sm:hidden">{d[0]}</span>
+    <div className="space-y-4">
+      <Card className={`p-2.5 sm:p-4 md:p-5 overflow-hidden${isNotebook ? ' nb-brass-corner nb-ruled' : ''}`} hover={false}>
+        <div className="grid grid-cols-7 gap-1 sm:gap-1.5 text-center text-[10px] font-bold uppercase tracking-widest mb-2" style={{ color: 'var(--text-muted)' }}>
+          {WEEKDAYS.map((d) => (
+            <div key={d} className="py-1">
+              <span className="hidden sm:inline">{d}</span>
+              <span className="sm:hidden">{d[0]}</span>
+            </div>
+          ))}
+        </div>
+
+        <div className="grid grid-cols-7 gap-1 sm:gap-1.5">
+          {days.map((d) => {
+            const iso = localISO(d);
+            const inMonth = d.getMonth() === month;
+            const dayItems = itemsOn(iso);
+            const isToday = iso === today;
+            const isSelected = iso === selectedIso;
+
+            return (
+              <div
+                key={iso}
+                onClick={() => onSelectDay(new Date(d))}
+                onDoubleClick={() => onDayDoubleOrAdd(iso)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    onSelectDay(new Date(d));
+                  }
+                }}
+                role="button"
+                tabIndex={0}
+                aria-label={d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}
+                className="min-h-[50px] sm:min-h-[96px] rounded-xl p-1 sm:p-2 text-left flex flex-col transition-all duration-150 relative group cursor-pointer active:scale-[0.98] min-w-0 overflow-hidden"
+                style={{
+                  background: isSelected
+                    ? 'color-mix(in srgb, var(--accent-color) 14%, var(--bg-surface))'
+                    : isToday
+                    ? 'color-mix(in srgb, var(--accent-color) 8%, transparent)'
+                    : inMonth
+                    ? 'var(--bg-surface)'
+                    : 'transparent',
+                  border: `1px solid ${
+                    isSelected
+                      ? 'var(--accent-color)'
+                      : isToday
+                      ? 'color-mix(in srgb, var(--accent-color) 45%, transparent)'
+                      : inMonth
+                      ? 'var(--border-subtle)'
+                      : 'transparent'
+                  }`,
+                  opacity: inMonth ? 1 : 0.3,
+                }}
+              >
+                <div className="flex items-center justify-center sm:justify-between w-full mb-1 min-w-0">
+                  <span
+                    className="text-[10px] sm:text-[11px] font-bold inline-flex h-5 w-5 items-center justify-center rounded-lg leading-none shrink-0"
+                    style={
+                      isToday
+                        ? { background: 'var(--accent-gradient)', color: 'var(--accent-on-primary, #ffffff)' }
+                        : { color: 'var(--text-primary)' }
+                    }
+                  >
+                    {d.getDate()}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onDayDoubleOrAdd(iso);
+                    }}
+                    className="hidden sm:flex opacity-70 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 touch-always-visible h-5 w-5 rounded-lg items-center justify-center text-[11px] font-bold hover:bg-[var(--bg-surface)] cursor-pointer shrink-0"
+                    style={{ color: 'var(--text-muted)' }}
+                    aria-label="Add event"
+                  >
+                    +
+                  </button>
+                </div>
+
+                {/* Mobile Dot Indicators */}
+                <div className="flex sm:hidden items-center justify-center gap-0.5 mt-auto flex-wrap">
+                  {dayItems.slice(0, 3).map((item, idx) => {
+                    const meta = getCatMeta(item.category, item.isTask);
+                    return (
+                      <span
+                        key={idx}
+                        className="h-1.5 w-1.5 rounded-full shrink-0"
+                        style={{ background: meta.color }}
+                      />
+                    );
+                  })}
+                  {dayItems.length > 3 && (
+                    <span className="text-[8px] font-mono leading-none" style={{ color: 'var(--text-muted)' }}>
+                      +{dayItems.length - 3}
+                    </span>
+                  )}
+                </div>
+
+                {/* Desktop Detailed Pills */}
+                <div className="hidden sm:block space-y-1 w-full flex-1 overflow-hidden">
+                  {dayItems.slice(0, 2).map((item) => {
+                    const meta = getCatMeta(item.category, item.isTask);
+                    return (
+                      <div
+                        key={item.id}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onItemClick(item);
+                        }}
+                        className="truncate rounded-lg px-1.5 py-0.5 text-[10px] font-semibold transition-all hover:brightness-125 border"
+                        style={{
+                          background: meta.bg,
+                          borderColor: meta.border,
+                          color: meta.color,
+                        }}
+                      >
+                        {item.time ? `${item.time} ` : ''}
+                        {item.title}
+                      </div>
+                    );
+                  })}
+                  {dayItems.length > 2 && (
+                    <p className="text-[9px] font-mono px-1" style={{ color: 'var(--text-muted)' }}>
+                      +{dayItems.length - 2} more
+                    </p>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </Card>
+
+      {/* Selected Day Drawer Strip — Handy on mobile & desktop when clicking any date */}
+      <Card className="p-3.5 sm:p-4 overflow-hidden" hover={false}>
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-3 pb-2 border-b min-w-0" style={{ borderColor: 'var(--border-subtle)' }}>
+          <div className="min-w-0">
+            <p className="text-xs sm:text-sm font-extrabold font-display truncate" style={{ color: 'var(--text-primary)' }}>
+              {relativeDay(selectedIso)} · {new Date(selectedIso + 'T00:00:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
+            </p>
+            <p className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
+              {selectedDayItems.length === 0 ? 'Nothing scheduled yet' : `${selectedDayItems.length} item(s) planned`}
+            </p>
           </div>
+          <button
+            type="button"
+            onClick={() => onDayDoubleOrAdd(selectedIso)}
+            className="btn-glass-primary px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer active:scale-95 shrink-0 whitespace-nowrap"
+          >
+            <Plus size={12} className="shrink-0" /> Add Event
+          </button>
+        </div>
+
+        {selectedDayItems.length > 0 && (
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 min-w-0">
+            {selectedDayItems.map((item) => {
+              const meta = getCatMeta(item.category, item.isTask);
+              return (
+                <div
+                  key={item.id}
+                  onClick={() => onItemClick(item)}
+                  className="group flex items-center justify-between gap-2 p-2.5 rounded-xl border cursor-pointer transition-all hover:brightness-110 min-w-0 overflow-hidden"
+                  style={{
+                    background: 'var(--bg-surface)',
+                    borderColor: 'var(--border-subtle)',
+                    borderLeft: `3px solid ${meta.color}`,
+                  }}
+                >
+                  <div className="min-w-0 flex-1">
+                    <p className="text-xs font-bold leading-snug break-words" style={{ color: 'var(--text-primary)' }}>
+                      {item.title}
+                    </p>
+                    <p className="text-[10px] font-mono leading-snug break-words" style={{ color: meta.color }}>
+                      {item.time || (item.isTask ? 'Task Deadline' : 'All Day')}
+                    </p>
+                  </div>
+                  {!item.isTask && (
+                    <div className="flex items-center gap-0.5 sm:gap-1 shrink-0">
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onItemClick(item);
+                        }}
+                        className="opacity-100 md:opacity-0 md:group-hover:opacity-100 touch-always-visible p-1 rounded-lg hover:bg-white/10 cursor-pointer shrink-0"
+                        style={{ color: 'var(--text-muted)' }}
+                        aria-label="Edit event"
+                      >
+                        <Pencil size={12} />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={(e) => onQuickDelete(e, item)}
+                        className="opacity-100 md:opacity-0 md:group-hover:opacity-100 touch-always-visible p-1 rounded-lg hover:text-rose-400 cursor-pointer shrink-0"
+                        style={{ color: 'var(--text-muted)' }}
+                        aria-label="Delete event"
+                      >
+                        <Trash2 size={12} />
+                      </button>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </Card>
+    </div>
+  );
+}
+
+function NavBtn({ children, onClick, ariaLabel = 'Navigate' }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="flex h-7 w-7 items-center justify-center rounded-xl border cursor-pointer transition-all active:scale-90 hover:brightness-125 shrink-0"
+      style={{
+        background: 'var(--bg-surface)',
+        borderColor: 'var(--border-subtle)',
+        color: 'var(--text-primary)',
+      }}
+      aria-label={ariaLabel}
+    >
+      {children}
+    </button>
+  );
+}
+
+/* ── Shared Eye-Catchy Top / Rail Calendar Jump Widget ────── */
+function DateJumpCard({
+  cursor,
+  selectedIso,
+  today,
+  filteredItems,
+  compact = false,
+  showCompactToggle = false,
+  onToggleCompact,
+  onSelectDate,
+  onToday,
+  onQuickSchedule,
+  selectedDayCount = 0,
+  isNotebook,
+}) {
+  const year = cursor.getFullYear();
+  const month = cursor.getMonth();
+
+  const days = compact
+    ? Array.from({ length: 7 }, (_, i) => {
+        const d = new Date(startOfWeek(cursor));
+        d.setDate(d.getDate() + i);
+        return d;
+      })
+    : getMonthGridDays(year, month);
+
+  function stepCalendar(dir) {
+    const next = new Date(cursor);
+    if (compact) next.setDate(next.getDate() + dir * 7);
+    else next.setMonth(next.getMonth() + dir);
+    onSelectDate(next);
+  }
+
+  return (
+    <Card className={`p-3.5 sm:p-4 overflow-hidden${isNotebook ? ' nb-brass-corner' : ''}`} hover={false}>
+      {/* Calendar Card Header */}
+      <div className="flex flex-wrap items-center justify-between gap-1.5 sm:gap-2 mb-3 pb-2 border-b min-w-0" style={{ borderColor: 'var(--border-subtle)' }}>
+        <div className="flex items-center gap-1.5 min-w-0">
+          <CalendarDays size={14} className="shrink-0" style={{ color: 'var(--accent-color)' }} />
+          <span className="text-xs sm:text-sm font-extrabold font-display min-w-0 leading-snug break-words" style={{ color: 'var(--text-primary)' }}>
+            {MONTHS[month]} {year}
+          </span>
+        </div>
+
+        <div className="flex items-center gap-1 shrink-0">
+          {showCompactToggle && (
+            <button
+              type="button"
+              onClick={onToggleCompact}
+              className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-bold border cursor-pointer transition-all hover:brightness-125 whitespace-nowrap shrink-0"
+              style={{
+                background: 'var(--bg-surface)',
+                borderColor: 'var(--border-subtle)',
+                color: 'var(--text-secondary)',
+              }}
+              aria-label={compact ? 'Expand calendar' : 'Collapse to week strip'}
+            >
+              {compact ? <ChevronDown size={11} /> : <ChevronUp size={11} />}
+              <span>{compact ? 'Month' : 'Strip'}</span>
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={onToday}
+            className="px-2 py-1 rounded-lg text-[10px] font-bold border cursor-pointer transition-all hover:brightness-125 whitespace-nowrap shrink-0"
+            style={{
+              background: 'color-mix(in srgb, var(--accent-color) 12%, var(--bg-surface))',
+              borderColor: 'color-mix(in srgb, var(--accent-color) 32%, transparent)',
+              color: 'var(--accent-color)',
+            }}
+          >
+            Today
+          </button>
+          <button
+            type="button"
+            onClick={() => stepCalendar(-1)}
+            className="h-6 w-6 flex items-center justify-center rounded-lg border cursor-pointer hover:brightness-125 shrink-0"
+            style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
+            aria-label="Previous"
+          >
+            <ChevronLeft size={12} />
+          </button>
+          <button
+            type="button"
+            onClick={() => stepCalendar(1)}
+            className="h-6 w-6 flex items-center justify-center rounded-lg border cursor-pointer hover:brightness-125 shrink-0"
+            style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
+            aria-label="Next"
+          >
+            <ChevronRight size={12} />
+          </button>
+        </div>
+      </div>
+
+      {/* Weekday Labels */}
+      <div className="grid grid-cols-7 gap-1 text-center text-[10px] font-bold uppercase tracking-wider mb-1.5" style={{ color: 'var(--text-muted)' }}>
+        {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d, i) => (
+          <div key={i} className="py-0.5">{d}</div>
         ))}
       </div>
 
-      {/* 42-day calendar grid */}
-      <div className="grid grid-cols-7 gap-1 sm:gap-1.5">
+      {/* Date Matrix */}
+      <div className="grid grid-cols-7 gap-1">
         {days.map((d) => {
           const iso = localISO(d);
-          const inMonth = d.getMonth() === month;
-          const dayItems = itemsOn(iso);
+          const inCurrentMonth = d.getMonth() === month;
+          const isSelected = iso === selectedIso;
           const isToday = iso === today;
+          const dayItems = filteredItems.filter((item) => item.date === iso);
 
           return (
             <button
               key={iso}
-              onClick={() => onDayClick(iso)}
-              className={`min-h-[52px] sm:min-h-[92px] rounded-xl sm:rounded-2xl p-1.5 sm:p-2.5 text-left flex flex-col transition-all duration-150 relative group active:scale-[0.98]${isNotebook ? ' nb-dog-ear' : ''}`}
+              type="button"
+              aria-label={d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}
+              onClick={() => onSelectDate(new Date(d))}
+              className={`relative ${compact ? 'h-10' : 'h-8 sm:h-8'} w-full flex flex-col items-center justify-center rounded-xl text-[11px] font-bold transition-all active:scale-95 cursor-pointer`}
               style={{
-                background: isToday
-                  ? 'rgba(99,102,241,0.1)'
-                  : inMonth
-                  ? 'var(--bg-surface)'
+                background: isSelected
+                  ? 'var(--accent-gradient)'
+                  : isToday
+                  ? 'color-mix(in srgb, var(--accent-color) 12%, var(--bg-surface))'
                   : 'transparent',
-                border: `1px solid ${
-                  isToday
-                    ? 'rgba(99,102,241,0.5)'
-                    : inMonth
-                    ? 'var(--border-subtle)'
-                    : 'transparent'
-                }`,
-                opacity: inMonth ? 1 : 0.3,
+                color: isSelected
+                  ? 'var(--accent-on-primary, #ffffff)'
+                  : isToday
+                  ? 'var(--accent-color)'
+                  : inCurrentMonth || compact
+                  ? 'var(--text-primary)'
+                  : 'var(--text-muted)',
+                opacity: inCurrentMonth || compact ? 1 : 0.3,
+                border: isToday && !isSelected ? '1px solid var(--accent-color)' : '1px solid transparent',
+                boxShadow: isSelected ? '0 4px 12px var(--accent-glow)' : undefined,
               }}
             >
-              <div className="flex items-center justify-between w-full mb-0.5 sm:mb-1">
-                <span
-                  className="text-[10px] sm:text-[11px] font-bold inline-flex h-4.5 w-4.5 sm:h-5 sm:w-5 items-center justify-center rounded-full leading-none"
-                  style={{
-                    background: isToday ? 'linear-gradient(135deg,#6366f1,#8b5cf6)' : 'transparent',
-                    color: isToday ? '#fff' : 'var(--text-primary)',
-                    boxShadow: isToday ? '0 2px 8px rgba(99,102,241,0.5)' : 'none',
-                  }}
-                >
-                  {d.getDate()}
+              <span className="leading-none">{d.getDate()}</span>
+              {dayItems.length > 0 && (
+                <span className="flex items-center justify-center gap-0.5 mt-1">
+                  {dayItems.slice(0, 3).map((item, idx) => {
+                    const meta = getCatMeta(item.category, item.isTask);
+                    return (
+                      <span
+                        key={idx}
+                        className="h-1 w-1 rounded-full"
+                        style={{ background: isSelected ? 'var(--accent-on-primary, #ffffff)' : meta.color }}
+                      />
+                    );
+                  })}
                 </span>
-                <span className="opacity-0 group-hover:opacity-100 text-[10px] font-bold" style={{ color: 'var(--text-muted)' }}>
-                  +
-                </span>
-              </div>
-
-              {/* Mobile compact dot indicator */}
-              <div className="flex sm:hidden items-center gap-0.5 mt-auto flex-wrap">
-                {dayItems.slice(0, 3).map((item, idx) => (
-                  <span
-                    key={idx}
-                    className="h-1.5 w-1.5 rounded-full shrink-0"
-                    style={{
-                      background: item.isTask ? '#fbbf24' : '#818cf8',
-                    }}
-                  />
-                ))}
-                {dayItems.length > 3 && (
-                  <span className="text-[7px] font-mono leading-none" style={{ color: 'var(--text-muted)' }}>
-                    +{dayItems.length - 3}
-                  </span>
-                )}
-              </div>
-
-              {/* Desktop detailed preview */}
-              <div className="hidden sm:block space-y-1 w-full flex-1 overflow-hidden">
-                {dayItems.slice(0, 2).map((item) => (
-                  <div
-                    key={item.id}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onItemClick(item);
-                    }}
-                    className="truncate rounded-md px-1.5 py-0.5 text-[10px] font-semibold transition-all hover:brightness-125"
-                    style={{
-                      background: item.isTask ? 'rgba(251,191,36,0.14)' : 'rgba(99,102,241,0.15)',
-                      border: `1px solid ${item.isTask ? 'rgba(251,191,36,0.3)' : 'rgba(99,102,241,0.3)'}`,
-                      color: item.isTask ? '#fbbf24' : '#818cf8',
-                    }}
-                  >
-                    {item.isTask ? '✓ ' : ''}
-                    {item.time ? `${item.time} ` : ''}
-                    {item.title}
-                  </div>
-                ))}
-                {dayItems.length > 2 && (
-                  <p className="text-[9px] font-mono px-1" style={{ color: 'var(--text-muted)' }}>
-                    +{dayItems.length - 2} more
-                  </p>
-                )}
-              </div>
+              )}
             </button>
           );
         })}
+      </div>
+
+      {/* Handy Selected-Day Action Bar */}
+      <div
+        className="mt-3 p-2 rounded-2xl border flex items-center justify-between gap-2 min-w-0"
+        style={{
+          background: 'var(--bg-surface)',
+          borderColor: 'var(--border-subtle)',
+        }}
+      >
+        <div className="min-w-0 pl-1">
+          <p className="text-xs font-extrabold leading-snug break-words" style={{ color: 'var(--text-primary)' }}>
+            {relativeDay(selectedIso)}
+          </p>
+          <p className="text-[10px] font-mono leading-snug break-words" style={{ color: 'var(--text-muted)' }}>
+            {selectedDayCount === 0 ? 'Nothing planned' : `${selectedDayCount} item${selectedDayCount === 1 ? '' : 's'} planned`}
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={onQuickSchedule}
+          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-[11px] font-bold cursor-pointer active:scale-95 transition-all hover:brightness-110 shrink-0 whitespace-nowrap"
+          style={{
+            background: 'var(--accent-gradient)',
+            color: 'var(--accent-on-primary, #ffffff)',
+            boxShadow: '0 2px 10px var(--accent-glow)',
+          }}
+        >
+          <Plus size={12} className="shrink-0" />
+          <span>Schedule</span>
+        </button>
       </div>
     </Card>
   );
 }
 
-/* ── Nav button helper ───────────────────────────────────── */
-function NavBtn({ children, onClick }) {
+/* ── Priority Spotlight Card ────────────────────────────── */
+function PrioritySpotlightCard({ spotlightItems, onItemClick, isNotebook }) {
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="flex h-8 w-8 items-center justify-center rounded-full btn-glass transition-all active:scale-90"
-      aria-label="Navigate"
-    >
-      {children}
-    </button>
+    <Card className={`p-3.5 sm:p-4 overflow-hidden${isNotebook ? ' nb-brass-corner' : ''}`} hover={false}>
+      <div className="flex items-center justify-between gap-2 mb-3 pb-2 border-b min-w-0" style={{ borderColor: 'var(--border-subtle)' }}>
+        <div className="flex items-center gap-2 min-w-0">
+          <AlertCircle size={14} className="text-rose-600 dark:text-rose-400 shrink-0" />
+          <h3 className="text-xs font-extrabold uppercase tracking-wider leading-snug break-words" style={{ color: 'var(--text-primary)' }}>
+            Priority Spotlight
+          </h3>
+        </div>
+        <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full shrink-0" style={{ background: 'var(--bg-surface)', color: 'var(--text-muted)' }}>
+          {spotlightItems.length}
+        </span>
+      </div>
+
+      {spotlightItems.length === 0 ? (
+        <div className="py-4 text-center">
+          <CheckCircle2 size={22} className="mx-auto text-emerald-600 dark:text-emerald-400 mb-1.5 opacity-80" />
+          <p className="text-xs font-semibold" style={{ color: 'var(--text-primary)' }}>All clear ahead</p>
+          <p className="text-[11px]" style={{ color: 'var(--text-muted)' }}>No urgent events or deadlines.</p>
+        </div>
+      ) : (
+        <div className="space-y-2">
+          {spotlightItems.map((item) => {
+            const meta = getCatMeta(item.category, item.isTask);
+            return (
+              <div
+                key={item.id}
+                onClick={() => onItemClick(item)}
+                className="group flex items-center gap-2.5 p-2.5 rounded-xl border cursor-pointer transition-all hover:brightness-110 min-w-0 overflow-hidden"
+                style={{
+                  background: 'var(--bg-surface)',
+                  borderColor: 'var(--border-subtle)',
+                  borderLeft: `3px solid ${meta.color}`,
+                }}
+              >
+                <div className="min-w-0 flex-1">
+                  <p className="text-xs font-bold leading-snug break-words" style={{ color: 'var(--text-primary)' }}>
+                    {item.title}
+                  </p>
+                  <p className="text-[10px] font-mono mt-0.5 leading-snug break-words" style={{ color: 'var(--text-muted)' }}>
+                    {relativeDay(item.date)}{item.time ? ` · ${item.time}` : ''}
+                  </p>
+                </div>
+                <span
+                  className="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded-lg shrink-0 whitespace-nowrap"
+                  style={{ background: meta.bg, color: meta.color }}
+                >
+                  {meta.label}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </Card>
   );
 }

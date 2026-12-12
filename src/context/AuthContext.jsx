@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState } from 'react';
+import { createContext, useContext, useEffect, useState, useCallback } from 'react';
 import {
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
@@ -12,6 +12,7 @@ import {
   sendPasswordResetEmail,
   GoogleAuthProvider,
   signInWithPopup,
+  signInWithRedirect,
 } from 'firebase/auth';
 import { auth } from '../lib/firebase';
 
@@ -153,6 +154,7 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
   const [authError, setAuthError] = useState('');
+  const clearAuthError = useCallback(() => setAuthError(''), []);
 
   // Persist session across page refreshes and devices via Firebase's built-in
   // session management — no localStorage needed.
@@ -172,11 +174,20 @@ export function AuthProvider({ children }) {
       if (firebaseUser) {
         const cachedName = localStorage.getItem(`onedesk_user_name_${firebaseUser.uid}`);
         const cachedPhoto = localStorage.getItem(`onedesk_user_photo_${firebaseUser.uid}`);
+        const createdAt = firebaseUser.metadata?.creationTime || '';
+        const lastSignInAt = firebaseUser.metadata?.lastSignInTime || '';
+        const createdMs = createdAt ? Date.parse(createdAt) : 0;
+        const lastSignInMs = lastSignInAt ? Date.parse(lastSignInAt) : 0;
+        const isFreshAccount =
+          createdMs > 0 && lastSignInMs > 0 && Math.abs(lastSignInMs - createdMs) < 120000;
         setUser({
           id: firebaseUser.uid,
           name: firebaseUser.displayName || cachedName || firebaseUser.email.split('@')[0],
           email: firebaseUser.email,
           photoURL: firebaseUser.photoURL || cachedPhoto || '',
+          createdAt,
+          lastSignInAt,
+          isFreshAccount,
         });
       } else {
         setUser(null);
@@ -211,6 +222,10 @@ export function AuthProvider({ children }) {
         id: cred.user.uid,
         name: trimmedName || cred.user.email.split('@')[0],
         email: cred.user.email,
+        photoURL: '',
+        createdAt: cred.user.metadata?.creationTime || '',
+        lastSignInAt: cred.user.metadata?.lastSignInTime || '',
+        isFreshAccount: true,
       });
 
       return true;
@@ -295,12 +310,15 @@ export function AuthProvider({ children }) {
     }
   }
 
-  async function deleteAccount(password = '') {
+  async function deleteAccount(password = '', onBeforeDelete = null) {
     setAuthError('');
     if (!auth.currentUser) return { success: false, error: 'No user signed in' };
 
     const currentUser = auth.currentUser;
     const uid = currentUser.uid;
+    const usesPasswordProvider = Boolean(
+      currentUser.providerData?.some((p) => p.providerId === 'password')
+    );
 
     try {
       if (password) {
@@ -313,6 +331,20 @@ export function AuthProvider({ children }) {
             requiresPassword: true,
             error: friendlyError(reauthErr.code),
           };
+        }
+      } else if (usesPasswordProvider) {
+        return {
+          success: false,
+          requiresPassword: true,
+          error: 'Please enter your password to confirm account deletion.',
+        };
+      }
+
+      if (typeof onBeforeDelete === 'function') {
+        try {
+          await onBeforeDelete();
+        } catch (clearErr) {
+          console.warn('Workspace cleanup note:', clearErr);
         }
       }
 
@@ -385,11 +417,20 @@ export function AuthProvider({ children }) {
       if (photoURL) {
         localStorage.setItem(`onedesk_user_photo_${fbUser.uid}`, photoURL);
       }
+      const createdAt = fbUser.metadata?.creationTime || '';
+      const lastSignInAt = fbUser.metadata?.lastSignInTime || '';
+      const createdMs = createdAt ? Date.parse(createdAt) : 0;
+      const lastSignInMs = lastSignInAt ? Date.parse(lastSignInAt) : 0;
+      const isFreshAccount =
+        createdMs > 0 && lastSignInMs > 0 && Math.abs(lastSignInMs - createdMs) < 120000;
       setUser({
         id: fbUser.uid,
         name,
         email: fbUser.email,
         photoURL,
+        createdAt,
+        lastSignInAt,
+        isFreshAccount,
       });
       return { success: true, user: fbUser };
     } catch (err) {
@@ -416,7 +457,7 @@ export function AuthProvider({ children }) {
   }
 
   return (
-    <AuthContext.Provider value={{ user, loading, authError, login, signup, logout, updateProfile, deleteAccount, changePassword, resetPassword, signInWithGoogle }}>
+    <AuthContext.Provider value={{ user, loading, authError, clearAuthError, login, signup, logout, updateProfile, deleteAccount, changePassword, resetPassword, signInWithGoogle }}>
       {children}
     </AuthContext.Provider>
   );

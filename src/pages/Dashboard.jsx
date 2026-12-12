@@ -24,6 +24,7 @@ import Modal from '../components/Modal';
 import CustomSelect from '../components/CustomSelect';
 import CustomDatePicker from '../components/CustomDatePicker';
 import CustomTimePicker from '../components/CustomTimePicker';
+import SlidingIndicator from '../components/SlidingHighlight';
 import { LabeledInput } from './Notes';
 import { useAuth } from '../context/AuthContext';
 import { useData } from '../context/DataContext';
@@ -42,6 +43,8 @@ export default function Dashboard() {
   const [inlinePriority, setInlinePriority] = useState('Medium');
   const [priorityOpen, setPriorityOpen] = useState(false);
   const priorityRef = useRef(null);
+  const filterTabsRef = useRef(null);
+  const sideTabsRef = useRef(null);
   const [activeFilter, setActiveFilter] = useState('All'); // 'All' | 'Today' | 'Completed'
 
   // Close priority dropdown on outside click
@@ -75,7 +78,7 @@ export default function Dashboard() {
       title,
       description,
       category: 'Personal',
-      tags: 'scratchpad',
+      tags: ['scratchpad'],
       color: 'violet',
     });
     setScratchpadSaved(true);
@@ -87,13 +90,13 @@ export default function Dashboard() {
     title: '',
     description: '',
     priority: 'Medium',
-    dueDate: new Date().toISOString().slice(0, 10),
+    dueDate: localISO(new Date()),
     category: 'Work',
   });
 
   const [eventForm, setEventForm] = useState({
     title: '',
-    date: new Date().toISOString().slice(0, 10),
+    date: localISO(new Date()),
     time: '10:00',
     category: 'work',
     description: '',
@@ -283,7 +286,7 @@ export default function Dashboard() {
 
         {/* 2. User Name */}
         <h1
-          className="text-2xl sm:text-3xl md:text-4xl font-extrabold tracking-tight pt-1"
+          className="text-2xl sm:text-3xl md:text-4xl font-extrabold tracking-tight pt-1 max-w-full break-words px-2"
           style={{ color: 'var(--text-primary)' }}
         >
           {displayName}
@@ -291,7 +294,7 @@ export default function Dashboard() {
 
         {/* 3. Other Info */}
         <div
-          className="flex items-center justify-center gap-2 text-xs sm:text-sm font-medium pt-0.5"
+          className="flex flex-wrap items-center justify-center gap-2 text-xs sm:text-sm font-medium pt-0.5 px-2"
           style={{ color: 'var(--text-muted)' }}
         >
           <span>{todayFormatted}</span>
@@ -306,7 +309,7 @@ export default function Dashboard() {
           <button
             type="button"
             onClick={() => setTaskModalOpen(true)}
-            className="btn-glass-primary rounded-full px-4 py-2 text-xs font-semibold"
+            className="btn-glass-primary rounded-xl px-4 py-2 text-xs font-semibold cursor-pointer"
           >
             <Plus size={14} />
             <span>New Task</span>
@@ -315,7 +318,7 @@ export default function Dashboard() {
           <button
             type="button"
             onClick={() => setEventModalOpen(true)}
-            className="btn-glass rounded-full px-4 py-2 text-xs font-semibold"
+            className="btn-glass rounded-xl px-4 py-2 text-xs font-semibold cursor-pointer"
           >
             <CalendarIcon size={13} style={{ color: 'var(--accent-color)' }} />
             <span>Schedule</span>
@@ -327,28 +330,28 @@ export default function Dashboard() {
       {/* ══════════════════════════════════════════════════════════════
           2. QUICK UPDATES BAR (GLANCEABLE WORKSPACE INTELLIGENCE)
       ══════════════════════════════════════════════════════════════ */}
-      <div className={`rounded-[28px] glass-panel-fluid p-5 sm:p-6${isNotebook ? ' nb-stitch' : ''}`}>
+      <div data-odee-target="dash-brief" className={`rounded-3xl glass-panel-fluid p-4 sm:p-6${isNotebook ? ' nb-stitch' : ''}`}>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 divide-y sm:divide-y-0 sm:divide-x divide-[var(--border-subtle)]">
           
           {/* Quick Update 1: Immediate Priority Task */}
-          <div className="sm:px-4 first:pl-0 flex flex-col justify-between space-y-1">
-            <div className="flex items-center justify-between">
-              <span className="text-[10px] font-bold uppercase tracking-wider font-mono text-cyan-400 flex items-center gap-1.5">
-                <span className="h-1.5 w-1.5 rounded-full bg-cyan-400 animate-pulse" />
+          <div data-odee-target="dash-focus-task" className="min-w-0 sm:px-4 first:pl-0 flex flex-col justify-between space-y-1">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[10px] font-bold uppercase tracking-wider font-mono text-cyan-600 dark:text-cyan-400 flex items-center gap-1.5">
+                <span className="h-1.5 w-1.5 rounded-full bg-cyan-500 animate-pulse" />
                 Focus Task
               </span>
               {targetTask && (
                 <button
                   type="button"
                   onClick={() => setTaskStatus(targetTask.id, 'Completed')}
-                  className="btn-glass px-2.5 py-0.5 rounded-lg text-[10px] font-bold text-emerald-400"
+                  className="btn-glass px-2.5 py-1 min-h-[30px] rounded-lg text-[10px] font-bold text-emerald-600 dark:text-emerald-400"
                   title="Mark as done"
                 >
                   <Check size={11} strokeWidth={2.5} /> Done
                 </button>
               )}
             </div>
-            <p className="text-sm font-semibold truncate" style={{ color: 'var(--text-primary)' }}>
+            <p className="text-sm font-semibold leading-snug break-words" style={{ color: 'var(--text-primary)' }}>
               {targetTask?.title || 'All focus tasks clear'}
             </p>
             <span className="text-[11px] font-mono" style={{ color: 'var(--text-muted)' }}>
@@ -357,28 +360,32 @@ export default function Dashboard() {
           </div>
 
           {/* Quick Update 2: Upcoming Schedule */}
-          <div className="sm:px-4 pt-3 sm:pt-0 flex flex-col justify-between space-y-1">
-            <div className="flex items-center justify-between">
-              <span className="text-[10px] font-bold uppercase tracking-wider font-mono text-amber-400 flex items-center gap-1.5">
+          <div className="min-w-0 sm:px-4 pt-3 sm:pt-0 flex flex-col justify-between space-y-1">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[10px] font-bold uppercase tracking-wider font-mono text-amber-600 dark:text-amber-400 flex items-center gap-1.5">
                 <Clock size={11} />
                 Next Event
               </span>
-              <Link to="/calendar" className="text-[10px] text-indigo-400 hover:underline flex items-center gap-0.5">
+              <Link
+                to="/calendar"
+                className="btn-glass px-2.5 py-1 min-h-[30px] rounded-lg text-[10px] font-bold transition-all active:scale-95"
+                style={{ color: 'var(--accent-color, #818cf8)' }}
+              >
                 Calendar <ArrowUpRight size={10} />
               </Link>
             </div>
-            <p className="text-sm font-semibold truncate" style={{ color: 'var(--text-primary)' }}>
+            <p className="text-sm font-semibold leading-snug break-words" style={{ color: 'var(--text-primary)' }}>
               {nextDeadline?.title || 'No upcoming events'}
             </p>
-            <span className="text-[11px] font-mono" style={{ color: 'var(--text-muted)' }}>
+            <span className="text-[11px] font-mono leading-snug break-words" style={{ color: 'var(--text-muted)' }}>
               {nextDeadline ? `${relativeDay(nextDeadline.date)}${nextDeadline.time ? ' at ' + nextDeadline.time : ''}` : 'Day is open'}
             </span>
           </div>
 
           {/* Quick Update 3: Today's Progress */}
-          <div className="sm:px-4 last:pr-0 pt-3 sm:pt-0 flex flex-col justify-between space-y-1">
-            <div className="flex items-center justify-between">
-              <span className="text-[10px] font-bold uppercase tracking-wider font-mono text-emerald-400 flex items-center gap-1.5">
+          <div className="min-w-0 sm:px-4 last:pr-0 pt-3 sm:pt-0 flex flex-col justify-between space-y-1">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[10px] font-bold uppercase tracking-wider font-mono text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5">
                 <TrendingUp size={11} />
                 Today's Progress
               </span>
@@ -386,7 +393,7 @@ export default function Dashboard() {
                 {pct}%
               </span>
             </div>
-            <div className="flex items-baseline gap-2">
+            <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
               <span className="text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>
                 +{completed.length} completed
               </span>
@@ -395,7 +402,10 @@ export default function Dashboard() {
               </span>
             </div>
             {/* Minimal thin progress bar */}
-            <div className="w-full h-1 rounded-full overflow-hidden mt-1" style={{ background: 'rgba(255,255,255,0.08)' }}>
+            <div
+              className="w-full h-1.5 rounded-full overflow-hidden mt-1"
+              style={{ background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)' }}
+            >
               <div
                 className="h-full rounded-full transition-all duration-500 ease-out"
                 style={{
@@ -413,19 +423,19 @@ export default function Dashboard() {
       {/* ══════════════════════════════════════════════════════════════
           3. MAIN WORKSPACE: FOCUS CHECKLIST & QUIET SIDE PANEL
       ══════════════════════════════════════════════════════════════ */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-8 items-start">
         
         {/* Left Column (7 cols): Clean Focus Checklist */}
-        <div className="lg:col-span-7 rounded-[28px] glass-panel-fluid p-6 space-y-4">
+        <div className="lg:col-span-7 min-w-0 rounded-3xl glass-panel-fluid p-4 sm:p-6 space-y-4">
           
           {/* Header */}
-          <div className="flex items-center justify-between pb-3 border-b border-white/10">
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[var(--border-subtle)]">
             <div className="flex items-center gap-2">
               <h2 className="text-base font-bold tracking-tight" style={{ color: 'var(--text-primary)' }}>
                 Focus Tasks
               </h2>
               <span
-                className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold"
+                className="px-2 py-0.5 rounded-lg text-[10px] font-mono font-bold"
                 style={{
                   background: 'var(--bg-surface)',
                   color: 'var(--text-muted)',
@@ -436,31 +446,48 @@ export default function Dashboard() {
               </span>
             </div>
 
-            {/* Clean minimal text filter */}
-            <div className="flex items-center gap-3 text-xs font-semibold">
-              {['All', 'Today', 'Completed'].map((tab) => (
-                <button
-                  key={tab}
-                  onClick={() => setActiveFilter(tab)}
-                  className={`transition-colors ${
-                    activeFilter === tab
-                      ? 'text-white border-b-2 border-indigo-400 pb-0.5'
-                      : 'hover:text-stone-300'
-                  }`}
-                  style={{
-                    color: activeFilter === tab ? 'var(--text-primary)' : 'var(--text-muted)',
-                  }}
-                >
-                  {tab}
-                </button>
-              ))}
+            {/* Squircle Segmented Filter */}
+            <div
+              ref={filterTabsRef}
+              className="relative inline-flex items-center gap-1 p-1 rounded-xl border text-xs font-semibold"
+              style={{
+                background: 'var(--bg-surface)',
+                borderColor: 'var(--border-subtle)',
+              }}
+            >
+              <SlidingIndicator
+                containerRef={filterTabsRef}
+                activeKey={activeFilter}
+                className="rounded-lg"
+                style={{
+                  background: 'var(--bg-card-solid)',
+                  boxShadow: '0 2px 6px rgba(0,0,0,0.2)',
+                }}
+              />
+              {['All', 'Today', 'Completed'].map((tab) => {
+                const active = activeFilter === tab;
+                return (
+                  <button
+                    key={tab}
+                    data-slide-key={tab}
+                    type="button"
+                    onClick={() => setActiveFilter(tab)}
+                    className="relative z-10 px-2.5 py-1 rounded-lg text-[11px] font-bold transition-colors duration-200 cursor-pointer active:scale-95"
+                    style={{
+                      color: active ? 'var(--text-primary)' : 'var(--text-muted)',
+                    }}
+                  >
+                    {tab}
+                  </button>
+                );
+              })}
             </div>
           </div>
 
           {/* Clean Quick-Add Input */}
           <form
             onSubmit={handleQuickTaskAdd}
-            className="flex items-center gap-3 px-4 py-2.5 rounded-full border transition-all focus-within:border-indigo-400/50"
+            className="flex items-center gap-2 sm:gap-3 px-3 sm:px-4 py-2.5 rounded-2xl border transition-all focus-within:border-[var(--accent-color)]"
             style={{
               background: 'var(--bg-surface)',
               borderColor: 'var(--border-subtle)',
@@ -470,8 +497,8 @@ export default function Dashboard() {
               type="text"
               value={inlineTaskTitle}
               onChange={(e) => setInlineTaskTitle(e.target.value)}
-              placeholder="Add a task for today... (Press Enter ↵)"
-              className="w-full text-xs sm:text-sm bg-transparent outline-none placeholder:text-stone-400"
+              placeholder="Add a task for today…"
+              className="min-w-0 flex-1 text-base sm:text-sm bg-transparent outline-none placeholder:text-[var(--text-muted)]"
               style={{ color: 'var(--text-primary)' }}
             />
 
@@ -480,17 +507,22 @@ export default function Dashboard() {
               <button
                 type="button"
                 onClick={() => setPriorityOpen((v) => !v)}
-                className="chip-glass px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-all flex items-center gap-1.5 cursor-pointer select-none"
+                className={`chip-glass px-2.5 py-1 min-h-[30px] rounded-lg text-[11px] font-bold border transition-all flex items-center gap-1.5 cursor-pointer select-none ${
+                  inlinePriority === 'High'
+                    ? 'text-rose-600 dark:text-rose-400'
+                    : inlinePriority === 'Medium'
+                    ? 'text-amber-600 dark:text-amber-400'
+                    : 'text-emerald-600 dark:text-emerald-400'
+                }`}
                 style={{
-                  color: inlinePriority === 'High' ? '#fb7185' : inlinePriority === 'Medium' ? '#fbbf24' : '#34d399',
-                  borderColor: inlinePriority === 'High' ? 'rgba(251,113,133,0.35)' : inlinePriority === 'Medium' ? 'rgba(251,191,36,0.35)' : 'rgba(52,211,153,0.35)',
-                  background: inlinePriority === 'High' ? 'rgba(251,113,133,0.12)' : inlinePriority === 'Medium' ? 'rgba(251,191,36,0.12)' : 'rgba(52,211,153,0.12)',
+                  borderColor: inlinePriority === 'High' ? 'rgba(244,63,94,0.35)' : inlinePriority === 'Medium' ? 'rgba(245,158,11,0.35)' : 'rgba(16,185,129,0.35)',
+                  background: inlinePriority === 'High' ? 'rgba(244,63,94,0.12)' : inlinePriority === 'Medium' ? 'rgba(245,158,11,0.12)' : 'rgba(16,185,129,0.12)',
                 }}
               >
                 <span
                   className="h-1.5 w-1.5 rounded-full"
                   style={{
-                    background: inlinePriority === 'High' ? '#fb7185' : inlinePriority === 'Medium' ? '#fbbf24' : '#34d399',
+                    background: inlinePriority === 'High' ? '#f43f5e' : inlinePriority === 'Medium' ? '#f59e0b' : '#10b981',
                   }}
                 />
                 <span>{inlinePriority}</span>
@@ -505,14 +537,14 @@ export default function Dashboard() {
                     borderColor: 'var(--border-card)',
                     backdropFilter: 'blur(40px)',
                     WebkitBackdropFilter: 'blur(40px)',
-                    boxShadow: '0 16px 36px rgba(0,0,0,0.7), inset 0 1px 0 rgba(255,255,255,0.12)',
+                    boxShadow: '0 14px 34px rgba(0,0,0,0.28), inset 0 1px 0 rgba(255,255,255,0.12)',
                   }}
                 >
                   {[
-                    { id: 'High', color: '#fb7185' },
-                    { id: 'Medium', color: '#fbbf24' },
-                    { id: 'Low', color: '#34d399' },
-                  ].map(({ id, color }) => {
+                    { id: 'High', color: '#f43f5e', textClass: 'text-rose-600 dark:text-rose-400' },
+                    { id: 'Medium', color: '#f59e0b', textClass: 'text-amber-600 dark:text-amber-400' },
+                    { id: 'Low', color: '#10b981', textClass: 'text-emerald-600 dark:text-emerald-400' },
+                  ].map(({ id, color, textClass }) => {
                     const isSelected = inlinePriority === id;
                     return (
                       <button
@@ -522,30 +554,39 @@ export default function Dashboard() {
                           setInlinePriority(id);
                           setPriorityOpen(false);
                         }}
-                        className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                        className={`w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-xs font-semibold transition-all ${
                           isSelected
-                            ? 'bg-white/10 text-white font-bold'
-                            : 'text-[var(--text-muted)] hover:bg-white/5 hover:text-[var(--text-primary)]'
+                            ? `bg-[var(--bg-surface)] font-bold ${textClass}`
+                            : 'text-[var(--text-muted)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)]'
                         }`}
                       >
                         <div className="flex items-center gap-2">
                           <span className="h-1.5 w-1.5 rounded-full" style={{ background: color }} />
-                          <span style={{ color: isSelected ? color : undefined }}>{id}</span>
+                          <span>{id}</span>
                         </div>
-                        {isSelected && <Check size={11} style={{ color }} />}
+                        {isSelected && <Check size={11} className={textClass} />}
                       </button>
                     );
                   })}
                 </div>
               )}
             </div>
+
+            <button
+              type="submit"
+              disabled={!inlineTaskTitle.trim()}
+              aria-label="Add task"
+              className="h-8 w-8 rounded-xl btn-glass-primary flex items-center justify-center shrink-0 disabled:opacity-30 disabled:pointer-events-none active:scale-90 transition-transform"
+            >
+              <Plus size={14} strokeWidth={2.5} />
+            </button>
           </form>
 
           {/* Task List */}
           <div className="space-y-2 max-h-[460px] overflow-y-auto pr-1 custom-scrollbar">
             {filteredTasks.length === 0 ? (
               <div className="py-12 text-center" style={{ color: 'var(--text-muted)' }}>
-                <CheckCircle2 size={24} className="mx-auto mb-2 opacity-40 text-emerald-400" />
+                <CheckCircle2 size={24} className="mx-auto mb-2 opacity-60 text-emerald-600 dark:text-emerald-400" />
                 <p className="text-xs font-semibold">
                   {activeFilter === 'Completed' ? 'No completed tasks yet' : 'All focus tasks clear'}
                 </p>
@@ -559,38 +600,45 @@ export default function Dashboard() {
                 return (
                   <div
                     key={task.id}
-                    className="flex items-center justify-between gap-3 p-3.5 rounded-2xl border transition-all hover:bg-white/[0.02] group"
+                    className="flex items-center justify-between gap-2.5 sm:gap-3 p-3 sm:p-3.5 rounded-2xl border transition-all group"
                     style={{
-                      background: isDone ? 'rgba(255,255,255,0.01)' : 'var(--bg-surface)',
+                      background: 'var(--bg-surface)',
                       borderColor: 'var(--border-subtle)',
+                      opacity: isDone ? 0.72 : 1,
                     }}
                   >
                     <div className="flex items-center gap-3 min-w-0 flex-1">
                       <button
+                        type="button"
                         onClick={() => setTaskStatus(task.id, isDone ? 'Todo' : 'Completed')}
-                        className={`h-4.5 w-4.5 rounded-full flex items-center justify-center transition-all shrink-0 ${
-                          isDone
-                            ? 'bg-emerald-500 text-white'
-                            : 'border border-stone-400 hover:border-emerald-400 hover:bg-emerald-500/20 text-transparent hover:text-emerald-400'
-                        }`}
+                        aria-label={isDone ? 'Mark as incomplete' : 'Mark as complete'}
+                        className="p-1.5 -m-1.5 shrink-0 flex items-center justify-center cursor-pointer active:scale-90 transition-transform"
                       >
-                        <Check size={11} strokeWidth={3} />
+                        <span
+                          className={`h-5 w-5 rounded-full flex items-center justify-center transition-all ${
+                            isDone
+                              ? 'bg-emerald-500 text-white'
+                              : 'border border-stone-400 hover:border-emerald-500 hover:bg-emerald-500/20 text-transparent hover:text-emerald-500'
+                          }`}
+                        >
+                          <Check size={11} strokeWidth={3} />
+                        </span>
                       </button>
 
                       <div className="min-w-0">
                         <p
-                          className={`text-xs sm:text-sm font-medium truncate ${
-                            isDone ? 'line-through opacity-40' : ''
+                          className={`text-xs sm:text-sm font-medium leading-snug break-words ${
+                            isDone ? 'line-through opacity-55' : ''
                           }`}
                           style={{ color: isDone ? 'var(--text-muted)' : 'var(--text-primary)' }}
                         >
                           {task.title}
                         </p>
 
-                        <div className="flex items-center gap-2 mt-0.5 text-[10px] font-mono" style={{ color: 'var(--text-muted)' }}>
+                        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-0.5 text-[10px] font-mono" style={{ color: 'var(--text-muted)' }}>
                           {task.dueDate && <span>Due {relativeDay(task.dueDate)}</span>}
                           <span>•</span>
-                          <span>{task.category || 'General'}</span>
+                          <span className="break-words">{task.category || 'General'}</span>
                         </div>
                       </div>
                     </div>
@@ -610,9 +658,11 @@ export default function Dashboard() {
                       />
 
                       <button
+                        type="button"
                         onClick={() => deleteTask(task.id)}
-                        className="opacity-0 group-hover:opacity-100 p-1 text-stone-400 hover:text-rose-400 transition-opacity"
+                        className="opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 touch-always-visible p-1.5 rounded-lg text-[var(--text-muted)] hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-500/10 transition-all cursor-pointer active:scale-90"
                         title="Delete"
+                        aria-label="Delete task"
                       >
                         <Trash2 size={13} />
                       </button>
@@ -623,29 +673,33 @@ export default function Dashboard() {
             )}
           </div>
 
-          <div className="pt-2 text-right">
+          <div className="pt-2 flex justify-end">
             <Link
               to="/tasks"
-              className="text-xs font-semibold inline-flex items-center gap-1 hover:opacity-80 transition-opacity"
+              className="btn-glass px-3.5 py-2 rounded-xl text-xs font-bold transition-all active:scale-95"
               style={{ color: 'var(--accent-color, #818cf8)' }}
             >
-              Open Tasks Board <ArrowUpRight size={12} />
+              Open Tasks Board <ArrowUpRight size={13} />
             </Link>
           </div>
         </div>
 
         {/* Right Column (5 cols): Today's Schedule & Scratchpad */}
-        <div className="lg:col-span-5 space-y-6">
+        <div className="lg:col-span-5 min-w-0 space-y-6">
           
           {/* Card 1: Today's Schedule */}
-          <div className={`rounded-[28px] glass-panel-fluid p-6 space-y-4 relative overflow-hidden${isNotebook ? ' nb-brass-corner' : ''}`}>
+          <div className={`rounded-3xl glass-panel-fluid p-4 sm:p-6 space-y-4 relative overflow-hidden${isNotebook ? ' nb-brass-corner' : ''}`}>
             {isNotebook && <div className="nb-paperclip" />}
-            <div className="flex items-center justify-between pb-2 border-b border-white/10" style={{ borderBottom: isNotebook ? '2px solid var(--nb-rule-color)' : undefined }}>
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--border-subtle)]" style={{ borderBottom: isNotebook ? '2px solid var(--nb-rule-color)' : undefined }}>
               <h3 className={`text-sm font-bold tracking-tight${isNotebook ? ' nb-hand text-base' : ''}`} style={{ color: 'var(--text-primary)' }}>
                 {isNotebook ? '✎ Today\'s Schedule & Log' : 'Today\'s Schedule'}
               </h3>
-              <Link to="/calendar" className="text-xs font-semibold flex items-center gap-0.5" style={{ color: 'var(--accent-color, #818cf8)' }}>
-                Calendar <ArrowUpRight size={11} />
+              <Link
+                to="/calendar"
+                className="btn-glass px-3 py-1.5 rounded-xl text-xs font-bold transition-all active:scale-95"
+                style={{ color: 'var(--accent-color, #818cf8)' }}
+              >
+                Calendar <ArrowUpRight size={12} />
               </Link>
             </div>
 
@@ -658,18 +712,25 @@ export default function Dashboard() {
                 {todaysEvents.slice(0, 3).map((evt) => (
                   <div
                     key={evt.id}
-                    className={`flex items-center justify-between p-3 rounded-2xl border${isNotebook ? ' nb-dog-ear' : ''}`}
+                    className={`flex items-center justify-between gap-2.5 p-3 rounded-2xl border${isNotebook ? ' nb-dog-ear' : ''}`}
                     style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
                   >
-                    <div className="min-w-0">
-                      <p className={`text-xs font-semibold truncate${isNotebook ? ' nb-hand text-sm font-bold' : ''}`} style={{ color: 'var(--text-primary)' }}>
+                    <div className="min-w-0 flex-1">
+                      <p className={`text-xs font-semibold leading-snug break-words${isNotebook ? ' nb-hand text-sm font-bold' : ''}`} style={{ color: 'var(--text-primary)' }}>
                         {evt.title}
                       </p>
-                      <p className="text-[10px] font-mono mt-0.5" style={{ color: 'var(--text-muted)' }}>
+                      <p className="text-[10px] font-mono mt-0.5 leading-snug break-words" style={{ color: 'var(--text-muted)' }}>
                         {evt.time || 'All Day'}
                       </p>
                     </div>
-                    <span className={`text-[10px] font-mono px-2 py-0.5 rounded-full bg-white/5${isNotebook ? ' nb-stamp' : ''}`} style={{ color: 'var(--text-muted)' }}>
+                    <span
+                      className={`text-[10px] font-mono px-2 py-0.5 rounded-lg shrink-0 max-w-[110px] truncate${isNotebook ? ' nb-stamp' : ''}`}
+                      style={{
+                        background: 'var(--bg-card-solid)',
+                        border: '1px solid var(--border-subtle)',
+                        color: 'var(--text-muted)',
+                      }}
+                    >
                       {evt.category || 'Event'}
                     </span>
                   </div>
@@ -679,7 +740,7 @@ export default function Dashboard() {
           </div>
 
           {/* Card 2: Scratchpad & Quick Notes */}
-          <div className={`rounded-[28px] glass-panel-fluid p-6 space-y-4 relative overflow-hidden${isNotebook ? ' nb-brass-corner' : ''}`}>
+          <div data-odee-target="dash-scratchpad" className={`rounded-3xl glass-panel-fluid p-4 sm:p-6 space-y-4 relative overflow-hidden${isNotebook ? ' nb-brass-corner' : ''}`}>
             {isNotebook && <div className="nb-ribbon-bookmark" />}
             {isNotebook && (
               <div className="nb-wire-binder -mt-3 -mx-3 mb-1">
@@ -690,15 +751,29 @@ export default function Dashboard() {
                 <div className="nb-wire-ring" />
               </div>
             )}
-            <div className="flex items-center justify-between pb-2 border-b border-white/10" style={{ borderBottom: isNotebook ? '2px solid var(--nb-rule-color)' : undefined }}>
-              <div className="flex items-center gap-3 text-xs font-bold">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--border-subtle)]" style={{ borderBottom: isNotebook ? '2px solid var(--nb-rule-color)' : undefined }}>
+              <div
+                ref={sideTabsRef}
+                className="relative inline-flex items-center gap-1 p-1 rounded-xl border text-xs font-bold"
+                style={{
+                  background: 'var(--bg-surface)',
+                  borderColor: 'var(--border-subtle)',
+                }}
+              >
+                <SlidingIndicator
+                  containerRef={sideTabsRef}
+                  activeKey={sideTab}
+                  className="rounded-lg"
+                  style={{
+                    background: 'var(--bg-card-solid)',
+                    boxShadow: '0 2px 6px rgba(0,0,0,0.2)',
+                  }}
+                />
                 <button
+                  type="button"
+                  data-slide-key="scratchpad"
                   onClick={() => setSideTab('scratchpad')}
-                  className={`transition-colors ${
-                    sideTab === 'scratchpad'
-                      ? 'text-white border-b-2 border-indigo-400 pb-0.5'
-                      : 'hover:text-stone-300'
-                  }`}
+                  className="relative z-10 px-3 py-1 rounded-lg text-xs font-bold transition-colors duration-200 cursor-pointer active:scale-95"
                   style={{
                     color: sideTab === 'scratchpad' ? 'var(--text-primary)' : 'var(--text-muted)',
                   }}
@@ -706,12 +781,10 @@ export default function Dashboard() {
                   Scratchpad
                 </button>
                 <button
+                  type="button"
+                  data-slide-key="notes"
                   onClick={() => setSideTab('notes')}
-                  className={`transition-colors ${
-                    sideTab === 'notes'
-                      ? 'text-white border-b-2 border-indigo-400 pb-0.5'
-                      : 'hover:text-stone-300'
-                  }`}
+                  className="relative z-10 px-3 py-1 rounded-lg text-xs font-bold transition-colors duration-200 cursor-pointer active:scale-95"
                   style={{
                     color: sideTab === 'notes' ? 'var(--text-primary)' : 'var(--text-muted)',
                   }}
@@ -721,7 +794,11 @@ export default function Dashboard() {
               </div>
 
               {sideTab === 'notes' && (
-                <Link to="/notes" className="text-xs font-semibold flex items-center gap-0.5" style={{ color: 'var(--accent-color, #818cf8)' }}>
+                <Link
+                  to="/notes"
+                  className="btn-glass px-2.5 py-1 rounded-xl text-xs font-bold transition-all active:scale-95"
+                  style={{ color: 'var(--accent-color, #818cf8)' }}
+                >
                   All <ArrowUpRight size={11} />
                 </Link>
               )}
@@ -732,7 +809,7 @@ export default function Dashboard() {
                 <textarea
                   value={scratchpadText}
                   onChange={(e) => setScratchpadText(e.target.value)}
-                  placeholder="Jot down quick thoughts... (auto-saved)"
+                  placeholder="Jot down quick thoughts…"
                   rows={4}
                   className={`w-full rounded-2xl p-3.5 text-xs bg-transparent outline-none border resize-none focus:border-indigo-400/50 transition-all leading-relaxed${
                     isNotebook ? ' nb-ruled nb-hand text-sm' : ''
@@ -746,7 +823,7 @@ export default function Dashboard() {
                 <div className="flex items-center justify-between text-[11px] font-mono">
                   <span style={{ color: 'var(--text-muted)' }}>
                     {scratchpadSaved ? (
-                      <span className="text-emerald-400 font-bold">✓ Saved to notes!</span>
+                      <span className="text-emerald-600 dark:text-emerald-400 font-bold">✓ Saved to notes!</span>
                     ) : (
                       <span>Auto-saved</span>
                     )}
@@ -755,7 +832,7 @@ export default function Dashboard() {
                     <button
                       type="button"
                       onClick={handleSaveScratchpad}
-                      className="btn-glass-primary rounded-full px-4 py-1.5 text-xs font-semibold"
+                      className="btn-glass-primary rounded-xl px-4 py-1.5 text-xs font-semibold cursor-pointer"
                     >
                       Save as Note
                     </button>
@@ -773,13 +850,13 @@ export default function Dashboard() {
                     <Link
                       key={note.id}
                       to="/notes"
-                      className="block p-2.5 rounded-xl border hover:border-white/20 transition-all"
+                      className="block p-2.5 rounded-xl border hover:border-[var(--border-card)] transition-all"
                       style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
                     >
-                      <p className="text-xs font-semibold truncate" style={{ color: 'var(--text-primary)' }}>
+                      <p className="text-xs font-semibold leading-snug break-words" style={{ color: 'var(--text-primary)' }}>
                         {note.title || 'Untitled'}
                       </p>
-                      <p className="text-[11px] line-clamp-1 mt-0.5" style={{ color: 'var(--text-muted)' }}>
+                      <p className="text-[11px] line-clamp-2 mt-0.5 leading-snug break-words" style={{ color: 'var(--text-muted)' }}>
                         {note.description || note.content || 'Empty note...'}
                       </p>
                     </Link>
@@ -857,13 +934,13 @@ export default function Dashboard() {
             <button
               type="button"
               onClick={() => setTaskModalOpen(false)}
-              className="btn-glass rounded-full px-4 py-1.5 text-xs font-semibold cursor-pointer"
+              className="btn-glass rounded-xl px-4 py-1.5 text-xs font-semibold cursor-pointer"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="btn-glass-primary rounded-full px-5 py-1.5 text-xs font-bold cursor-pointer"
+              className="btn-glass-primary rounded-xl px-5 py-1.5 text-xs font-bold cursor-pointer"
             >
               Save Task
             </button>
@@ -883,7 +960,7 @@ export default function Dashboard() {
             onChange={(v) => setEventForm((f) => ({ ...f, title: v }))}
             required
           />
-          <div className="grid grid-cols-2 gap-2.5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             <div>
               <label className="block text-[10px] font-bold uppercase tracking-[0.1em] mb-1" style={{ color: 'var(--text-muted)' }}>
                 Date
@@ -911,7 +988,7 @@ export default function Dashboard() {
             <label className="block text-[10px] font-bold uppercase tracking-[0.1em] mb-1" style={{ color: 'var(--text-muted)' }}>
               Category
             </label>
-            <div className="grid grid-cols-4 gap-1.5">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
               {[
                 { value: 'work', label: 'Work', color: '#818cf8', bg: 'rgba(129,140,248,0.14)' },
                 { value: 'meeting', label: 'Meeting', color: '#a855f7', bg: 'rgba(168,85,247,0.14)' },
@@ -924,7 +1001,7 @@ export default function Dashboard() {
                     key={cat.value}
                     type="button"
                     onClick={() => setEventForm((f) => ({ ...f, category: cat.value }))}
-                    className="flex items-center justify-center gap-1 rounded-xl py-1.5 px-1.5 text-[11px] font-semibold border transition-all active:scale-95 cursor-pointer truncate"
+                    className="flex items-center justify-center gap-1 rounded-xl py-1.5 px-1.5 text-[11px] font-semibold border transition-all active:scale-95 cursor-pointer"
                     style={{
                       background: active ? cat.bg : 'var(--bg-surface)',
                       borderColor: active ? cat.color : 'var(--border-subtle)',
@@ -932,7 +1009,7 @@ export default function Dashboard() {
                     }}
                   >
                     <span className="h-1.5 w-1.5 rounded-full shrink-0" style={{ background: cat.color }} />
-                    <span className="truncate">{cat.label}</span>
+                    <span>{cat.label}</span>
                   </button>
                 );
               })}
@@ -943,13 +1020,13 @@ export default function Dashboard() {
             <button
               type="button"
               onClick={() => setEventModalOpen(false)}
-              className="btn-glass rounded-full px-4 py-1.5 text-xs font-semibold cursor-pointer"
+              className="btn-glass rounded-xl px-4 py-1.5 text-xs font-semibold cursor-pointer"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="btn-glass-primary rounded-full px-5 py-1.5 text-xs font-bold cursor-pointer"
+              className="btn-glass-primary rounded-xl px-5 py-1.5 text-xs font-bold cursor-pointer"
             >
               Save Event
             </button>

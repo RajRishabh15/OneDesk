@@ -11,6 +11,7 @@ export default function CustomTimePicker({
   onChange,
   placeholder = 'Select time',
   disabled = false,
+  required = false,
   className = '',
   style = {},
   align = 'left',
@@ -29,18 +30,20 @@ export default function CustomTimePicker({
     }
 
     const rect = containerRef.current.getBoundingClientRect();
-    const popoverWidth = 288;
+    const popoverWidth = Math.min(288, window.innerWidth - 24);
     const estHeight = 320;
     const spaceBelow = window.innerHeight - rect.bottom - 12;
     const spaceAbove = rect.top - 12;
 
     const placeBelow = spaceBelow >= estHeight || spaceBelow >= spaceAbove;
+    const availH = Math.max(160, (placeBelow ? spaceBelow : spaceAbove) - 8);
     const rawLeft = align === 'right' ? rect.right - popoverWidth : rect.left;
     const left = Math.min(Math.max(12, rawLeft), window.innerWidth - popoverWidth - 12);
 
     setCoords({
       isMobile: false,
       left,
+      maxHeight: Math.min(400, availH),
       top: placeBelow ? rect.bottom + 8 : null,
       bottom: placeBelow ? null : window.innerHeight - rect.top + 8,
     });
@@ -73,13 +76,11 @@ export default function CustomTimePicker({
     }
 
     if (open) {
-      document.addEventListener('mousedown', handleClickOutside);
-      document.addEventListener('touchstart', handleClickOutside);
+      document.addEventListener('pointerdown', handleClickOutside);
       document.addEventListener('keydown', handleKeyDown, true);
     }
     return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
-      document.removeEventListener('touchstart', handleClickOutside);
+      document.removeEventListener('pointerdown', handleClickOutside);
       document.removeEventListener('keydown', handleKeyDown, true);
     };
   }, [open]);
@@ -181,19 +182,20 @@ export default function CustomTimePicker({
       role="dialog"
       aria-label="Time picker"
       onClick={(e) => e.stopPropagation()}
-      className="rounded-2xl p-3.5 shadow-2xl border animate-fade-up w-[288px] max-w-[calc(100vw-24px)]"
+      className="rounded-2xl p-3.5 shadow-2xl border animate-fade-up w-[288px] max-w-[calc(100vw-24px)] max-h-[85dvh] overflow-y-auto custom-scrollbar"
       style={{
         background: 'var(--bg-card-solid)',
         borderColor: 'var(--border-card)',
-        boxShadow: '0 24px 60px rgba(0,0,0,0.72), 0 0 0 1px rgba(255,255,255,0.06)',
-        backdropFilter: 'blur(36px)',
-        WebkitBackdropFilter: 'blur(36px)',
+        boxShadow: '0 24px 60px rgba(0,0,0,0.36)',
+        backdropFilter: 'blur(16px)',
+        WebkitBackdropFilter: 'blur(16px)',
         ...(coords.isMobile
           ? {}
           : {
               position: 'fixed',
               zIndex: 90,
               left: `${coords.left}px`,
+              ...(coords.maxHeight ? { maxHeight: `${coords.maxHeight}px` } : {}),
               ...(coords.top !== null ? { top: `${coords.top}px` } : {}),
               ...(coords.bottom !== null ? { bottom: `${coords.bottom}px` } : {}),
             }),
@@ -221,13 +223,13 @@ export default function CustomTimePicker({
               key={p.time}
               type="button"
               onClick={() => emitTime(p.time, true)}
-              className="px-2.5 py-1.5 rounded-xl border text-xs font-semibold transition-all text-left flex items-center justify-between cursor-pointer active:scale-95"
+              className="px-2.5 py-1.5 rounded-xl border text-xs font-semibold transition-all text-left flex items-center justify-between gap-1 cursor-pointer active:scale-95 min-w-0"
               style={
                 isSelected
                   ? {
                       borderColor: 'var(--accent-color)',
                       background: 'var(--accent-color)',
-                      color: '#fff',
+                      color: 'var(--accent-on-primary, #ffffff)',
                     }
                   : {
                       borderColor: 'var(--border-subtle)',
@@ -236,8 +238,8 @@ export default function CustomTimePicker({
                     }
               }
             >
-              <span>{p.label}</span>
-              <span className="text-[10px] font-mono opacity-75">{p.display}</span>
+              <span className="truncate">{p.label}</span>
+              <span className="text-[10px] font-mono opacity-80 shrink-0">{p.display}</span>
             </button>
           );
         })}
@@ -258,7 +260,7 @@ export default function CustomTimePicker({
             <button
               type="button"
               onClick={() => stepHour(1)}
-              className="p-0.5 rounded-md hover:brightness-125 active:scale-90 cursor-pointer"
+              className="p-0.5 rounded-lg hover:brightness-125 active:scale-90 cursor-pointer"
               style={{ color: 'var(--text-muted)' }}
               aria-label="Increment hour"
             >
@@ -270,7 +272,7 @@ export default function CustomTimePicker({
             <button
               type="button"
               onClick={() => stepHour(-1)}
-              className="p-0.5 rounded-md hover:brightness-125 active:scale-90 cursor-pointer"
+              className="p-0.5 rounded-lg hover:brightness-125 active:scale-90 cursor-pointer"
               style={{ color: 'var(--text-muted)' }}
               aria-label="Decrement hour"
             >
@@ -288,7 +290,7 @@ export default function CustomTimePicker({
             <button
               type="button"
               onClick={() => stepMinute(5)}
-              className="p-0.5 rounded-md hover:brightness-125 active:scale-90 cursor-pointer"
+              className="p-0.5 rounded-lg hover:brightness-125 active:scale-90 cursor-pointer"
               style={{ color: 'var(--text-muted)' }}
               aria-label="Increment minutes"
             >
@@ -300,7 +302,7 @@ export default function CustomTimePicker({
             <button
               type="button"
               onClick={() => stepMinute(-5)}
-              className="p-0.5 rounded-md hover:brightness-125 active:scale-90 cursor-pointer"
+              className="p-0.5 rounded-lg hover:brightness-125 active:scale-90 cursor-pointer"
               style={{ color: 'var(--text-muted)' }}
               aria-label="Decrement minutes"
             >
@@ -321,7 +323,7 @@ export default function CustomTimePicker({
                 className="px-2.5 py-1 rounded-lg text-[10px] font-bold transition-all cursor-pointer"
                 style={
                   currentAmpm === mode
-                    ? { background: 'var(--accent-color)', color: '#fff' }
+                    ? { background: 'var(--accent-color)', color: 'var(--accent-on-primary, #ffffff)' }
                     : { color: 'var(--text-muted)' }
                 }
               >
@@ -362,8 +364,7 @@ export default function CustomTimePicker({
           <button
             type="button"
             onClick={() => setOpen(false)}
-            className="px-3 py-1 rounded-lg text-[11px] font-bold text-white cursor-pointer active:scale-95 transition-all"
-            style={{ background: 'var(--accent-gradient)' }}
+            className="btn-glass-primary px-3 py-1 rounded-lg text-[11px] font-bold cursor-pointer active:scale-95 transition-all"
           >
             Done
           </button>
@@ -373,62 +374,64 @@ export default function CustomTimePicker({
   );
 
   return (
-    <div ref={containerRef} className={`relative w-full ${className}`}>
-      {/* Trigger Button */}
-      <button
-        type="button"
-        disabled={disabled}
-        onClick={() => !disabled && setOpen((prev) => !prev)}
-        className={[
-          'w-full rounded-2xl px-3 py-2 text-xs sm:text-sm outline-none border transition-all select-none',
-          'flex items-center justify-between gap-2 text-left cursor-pointer',
-          'hover:border-white/20 active:scale-[0.99]',
-          disabled ? 'opacity-50 cursor-not-allowed' : '',
-          open ? 'ring-2 ring-[var(--accent-glow)] border-[var(--accent-color)]' : '',
-        ].join(' ')}
-        style={{
-          background: 'var(--bg-surface)',
-          borderColor: open ? 'var(--accent-color)' : 'var(--border-card)',
-          color: 'var(--text-primary)',
-          ...style,
-        }}
-        aria-haspopup="dialog"
-        aria-expanded={open}
-      >
-        <span className="truncate">
-          {value ? (
-            <span className="font-medium" style={{ color: 'var(--text-primary)' }}>{formatDisplayTime(value)}</span>
-          ) : (
-            <span style={{ color: 'var(--text-muted)' }}>{placeholder}</span>
-          )}
-        </span>
+    <div ref={containerRef} className={`relative w-full min-w-0 ${className}`}>
+      <div className="relative flex items-center w-full">
+        <button
+          type="button"
+          disabled={disabled}
+          onClick={() => !disabled && setOpen((prev) => !prev)}
+          className={[
+            'w-full rounded-2xl px-3 py-2 text-sm outline-none border transition-all select-none',
+            'flex items-center justify-between gap-2 text-left cursor-pointer',
+            value && !required && !disabled ? 'pr-12' : 'pr-9',
+            'hover:border-[var(--accent-color)] active:scale-[0.99]',
+            disabled ? 'opacity-50 cursor-not-allowed' : '',
+            open ? 'ring-2 ring-[var(--accent-glow)] border-[var(--accent-color)]' : '',
+          ].join(' ')}
+          style={{
+            background: 'var(--bg-surface)',
+            borderColor: open ? 'var(--accent-color)' : 'var(--border-card)',
+            color: 'var(--text-primary)',
+            ...style,
+          }}
+          aria-haspopup="dialog"
+          aria-expanded={open}
+        >
+          <span className="truncate">
+            {value ? (
+              <span className="font-medium" style={{ color: 'var(--text-primary)' }}>{formatDisplayTime(value)}</span>
+            ) : (
+              <span style={{ color: 'var(--text-muted)' }}>{placeholder}</span>
+            )}
+          </span>
+        </button>
 
-        <div className="flex items-center gap-1 shrink-0">
-          {value && !disabled && (
-            <span
-              role="button"
-              tabIndex={0}
-              onClick={handleClear}
-              className="p-0.5 rounded-full hover:bg-white/10 transition-all cursor-pointer"
-              style={{ color: 'var(--text-muted)' }}
-              title="Clear time"
-            >
-              <X size={12} />
-            </span>
-          )}
+        <div className="pointer-events-none absolute right-3 flex items-center gap-1">
           <Clock
             size={14}
             style={{ color: open ? 'var(--accent-color)' : 'var(--text-muted)' }}
           />
         </div>
-      </button>
+        {value && !required && !disabled && (
+          <button
+            type="button"
+            onClick={handleClear}
+            className="absolute right-7 p-1 rounded-full hover:bg-[var(--bg-card-hover)] transition-all cursor-pointer"
+            style={{ color: 'var(--text-muted)' }}
+            aria-label="Clear time"
+            title="Clear time"
+          >
+            <X size={12} />
+          </button>
+        )}
+      </div>
 
       {/* Portal Popover / Mobile Centered Sheet */}
       {open &&
         createPortal(
           coords.isMobile ? (
             <div
-              className="fixed inset-0 z-[90] flex items-center justify-center p-4 bg-black/55 backdrop-blur-xs"
+              className="fixed inset-0 z-[90] flex items-center justify-center p-4 overlay-backdrop"
               onClick={(e) => {
                 e.stopPropagation();
                 setOpen(false);

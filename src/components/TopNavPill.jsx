@@ -35,232 +35,23 @@ import {
   Navigation,
   Compass,
   MessageSquare,
+  CircleDot,
+  Quote,
+  Clock,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useData } from '../context/DataContext';
 import { useSettings } from '../context/SettingsContext';
-import { useTheme, THEMES } from '../context/ThemeContext';
+import { useTheme, THEMES, isLightThemeMode } from '../context/ThemeContext';
+import {
+  runDynamicSearch,
+  getRecentSearches,
+  saveRecentSearch,
+  clearRecentSearches,
+  splitHighlight,
+} from '../utils/searchEngine';
 import OneDeskLogo from './OneDeskLogo';
-
-/* ── Searchable Pages Registry ─────────────────────────── */
-const PAGE_ITEMS = [
-  {
-    id: 'page-home',
-    label: 'Home Dashboard',
-    description: 'Workspace command center, glanceable metrics & focus tasks',
-    keywords: ['home', 'dashboard', 'overview', 'main', 'start', 'metrics', 'glance', 'focus'],
-    icon: Home,
-    path: '/',
-    color: '#818cf8',
-  },
-  {
-    id: 'page-tasks',
-    label: 'Tasks & Todo',
-    description: 'Organize to-do items, track priorities, statuses & deadlines',
-    keywords: ['tasks', 'todo', 'task list', 'to do', 'checklist', 'work', 'kanban', 'priority', 'status', 'deadline'],
-    icon: CheckSquare,
-    path: '/tasks',
-    color: '#f43f5e',
-  },
-  {
-    id: 'page-notes',
-    label: 'Notes & Notebook',
-    description: 'Capture markdown drafts, quick ideas & personal journal entries',
-    keywords: ['notes', 'notebook', 'drafts', 'journal', 'scratchpad', 'ideas', 'docs', 'text', 'markdown', 'write'],
-    icon: StickyNote,
-    path: '/notes',
-    color: '#10b981',
-  },
-  {
-    id: 'page-calendar',
-    label: 'Schedule & Calendar',
-    description: 'Daily agenda, timeblocking, calendar milestones & events',
-    keywords: ['schedule', 'calendar', 'agenda', 'planner', 'timeline', 'timeblock', 'meetings', 'events', 'date', 'month', 'week'],
-    icon: Calendar,
-    path: '/calendar',
-    color: '#f59e0b',
-  },
-  {
-    id: 'page-funzone',
-    label: 'Fun Zone Arcade',
-    description: 'Retro mini games & focus micro-breaks to recharge',
-    keywords: ['fun', 'zone', 'funzone', 'game', 'games', 'arcade', 'play', 'break', 'breaktime', 'retro', 'mini games', 'chill'],
-    icon: Gamepad2,
-    path: '/fun-zone',
-    badge: 'NEW',
-    color: '#ec4899',
-  },
-  {
-    id: 'page-appearance',
-    label: 'Themes & Appearance',
-    description: 'Explore 11 workspace themes, notebook styling & canvas waves',
-    keywords: ['appearance', 'themes', 'styles', 'colors', 'palettes', 'notebook style', 'dark mode', 'light mode', 'design'],
-    icon: Palette,
-    path: '/settings/appearance',
-    color: '#06b6d4',
-  },
-  {
-    id: 'page-settings',
-    label: 'Settings & Preferences',
-    description: 'Account profile, sound chimes, alerts, privacy & feedback',
-    keywords: ['settings', 'preferences', 'configuration', 'options', 'account', 'profile', 'sound', 'haptics'],
-    icon: Settings,
-    path: '/settings',
-    color: '#a855f7',
-  },
-  {
-    id: 'page-landing',
-    label: 'OneDesk Landing Page',
-    description: 'Redesigned public landing page, feature showcase & highlights',
-    keywords: ['landing', 'landing page', 'welcome', 'showcase', 'website', 'features', 'intro', 'about onedesk', 'preview'],
-    icon: Sparkles,
-    path: '/landing',
-    badge: 'SHOWCASE',
-    color: '#3b82f6',
-  },
-];
-
-/* ── Searchable Quick Actions Registry ─────────────────── */
-const ACTION_ITEMS = [
-  {
-    id: 'action-task',
-    label: '+ Create New Task',
-    description: 'Add an action item with priority & due date',
-    keywords: ['new task', 'add task', 'create task', '+ task', 'make task', 'schedule task'],
-    icon: CheckSquare,
-    action: 'newTask',
-    path: '/tasks',
-    color: '#f43f5e',
-  },
-  {
-    id: 'action-note',
-    label: '+ Create Quick Note',
-    description: 'Capture markdown thoughts or journal draft',
-    keywords: ['new note', 'add note', 'create note', '+ note', 'write note', 'journal entry'],
-    icon: FileText,
-    action: 'newNote',
-    path: '/notes',
-    color: '#10b981',
-  },
-  {
-    id: 'action-event',
-    label: '+ Schedule Calendar Event',
-    description: 'Block time on your daily schedule or calendar',
-    keywords: ['schedule event', 'new event', 'add event', '+ event', 'block time', 'meeting', 'book slot'],
-    icon: CalendarPlus,
-    action: 'newEvent',
-    path: '/calendar',
-    color: '#f59e0b',
-  },
-  {
-    id: 'action-feedback',
-    label: 'Share User Feedback',
-    description: 'Direct Google Form link to suggest features & report issues',
-    keywords: ['feedback', 'share feedback', 'google form', 'form', 'gform', 'survey', 'report issue', 'suggest', 'review', 'rating'],
-    icon: MessageSquareHeart,
-    url: 'https://forms.gle/SBwAELPdwsbXjFpk8',
-    external: true,
-    badge: 'GOOGLE FORM',
-    color: '#ec4899',
-  },
-];
-
-/* ── Searchable Settings & System Registry ─────────────── */
-const SETTINGS_ITEMS = [
-  {
-    id: 'profile',
-    label: 'Profile & Account',
-    description: 'Update display name, avatar picture, Google account',
-    keywords: ['profile', 'name', 'avatar', 'photo', 'picture', 'account', 'user', 'display', 'google photo'],
-    icon: UserIcon,
-    path: '/settings',
-    navState: { openModal: 'editProfile' },
-    color: '#818cf8',
-  },
-  {
-    id: 'password',
-    label: 'Password & Security',
-    description: 'Update password, reset credentials & enhance data security',
-    keywords: ['password', 'security', 'login', 'change password', 'reset', 'credentials', 'auth', 'protection', 'forgot password'],
-    icon: Key,
-    path: '/settings',
-    navState: { openModal: 'changePassword' },
-    color: '#f59e0b',
-  },
-  {
-    id: 'appearance',
-    label: 'Appearance & Themes',
-    description: '11 themes, ruled notebook styles, dark mode & background waves',
-    keywords: ['theme', 'dark', 'light', 'appearance', 'color', 'notebook', 'style', 'palette', 'mode', 'background', 'wave'],
-    icon: Palette,
-    path: '/settings/appearance',
-    color: '#34d399',
-  },
-  {
-    id: 'sensory',
-    label: 'Sensory & Audio Dynamics',
-    description: 'Audio chimes, tactile spring physics & ambient waves',
-    keywords: ['sound', 'audio', 'chime', 'bell', 'sound effects', 'haptic', 'spring', 'physics', 'wave', 'sensory', 'dynamics'],
-    icon: Sparkles,
-    path: '/settings',
-    color: '#06b6d4',
-  },
-  {
-    id: 'notifications',
-    label: 'Notifications & Alerts',
-    description: 'Browser desktop notifications for deadlines & schedule',
-    keywords: ['notification', 'alert', 'reminder', 'deadline', 'bell', 'push', 'desktop', 'browser alert'],
-    icon: Bell,
-    path: '/settings',
-    color: '#f472b6',
-  },
-  {
-    id: 'feedback-section',
-    label: 'User Feedback & Suggestions',
-    description: 'Submit feedback via Google Form or suggest improvements',
-    keywords: ['feedback', 'user feedback', 'google form', 'gform', 'survey', 'form', 'suggestions', 'report', 'support'],
-    icon: MessageSquareHeart,
-    path: '/settings',
-    url: 'https://forms.gle/SBwAELPdwsbXjFpk8',
-    color: '#ec4899',
-  },
-  {
-    id: 'app-info',
-    label: 'App Info (v3.12)',
-    description: 'Build #OD3.12-2, release notes & all systems normal status',
-    keywords: ['info', 'app info', 'version', 'build', 'v3.12', 'od3.12-2', 'release date', 'system info', 'status', 'changelog', 'developer', 'updates', 'whats new'],
-    icon: Info,
-    path: '/settings',
-    navState: { openModal: 'changelog' },
-    badge: 'v3.12',
-    color: '#10b981',
-  },
-  {
-    id: 'danger',
-    label: 'Delete Account (Danger Zone)',
-    description: 'Permanently wipe workspace account and cloud data',
-    keywords: ['delete', 'account', 'remove', 'danger', 'terminate', 'deactivate', 'wipe', 'danger zone'],
-    icon: Trash2,
-    path: '/settings',
-    navState: { openModal: 'deleteAccount' },
-    color: '#f87171',
-  },
-];
-
-/* ── Searchable theme keywords ─────────────────────────── */
-const THEME_SEARCH_KEYWORDS = {
-  dark: ['dark', 'midnight', 'indigo', 'night', 'deep', 'black', 'dark mode', 'standard dark'],
-  light: ['light', 'daylight', 'day', 'stone', 'white', 'bright', 'light mode', 'standard light'],
-  'notebook-light': ['notebook', 'notebook light', 'journal', 'parchment', 'paper', 'writer', 'book', 'sepia', 'ruled paper', 'study', 'ivory'],
-  'notebook-dark': ['notebook', 'notebook dark', 'journal', 'obsidian', 'brass', 'leather', 'dark notebook', 'dark journal', 'spine', 'vintage'],
-  aurora: ['aurora', 'green', 'emerald', 'mint', 'northern lights', 'forest', 'nature'],
-  ocean: ['ocean', 'blue', 'cyan', 'sea', 'water', 'aqua', 'marine', 'deep blue'],
-  rose: ['rose', 'rosé', 'pink', 'blush', 'red', 'cream', 'pastel', 'wine'],
-  amber: ['amber', 'ember', 'gold', 'orange', 'warm', 'honey', 'sunset', 'autumn'],
-  peacock: ['peacock', 'teal', 'turquoise', 'cyan', 'green', 'blue', 'sea', 'feather'],
-  lavender: ['lavender', 'violet', 'purple', 'lilac', 'plum', 'dream'],
-  babypink: ['baby pink', 'babypink', 'pink', 'pastel', 'cotton candy', 'sakura', 'sweet pink'],
-};
+import SlidingIndicator from './SlidingHighlight';
 
 /* ── 24 Curated Hourly Thoughts (1 Quote Per Hour) ── */
 const HOURLY_THOUGHTS = [
@@ -297,52 +88,21 @@ const navLinks = [
   { to: '/calendar',  label: 'Schedule', icon: Calendar },
 ];
 
-const quickActions = [
-  {
-    title: 'New Task',
-    subtitle: 'Action item with priority & due date',
-    to: '/tasks',
-    icon: CheckSquare,
-    color: 'var(--accent-color)',
-    gradient: 'linear-gradient(135deg, rgba(99,102,241,0.22), rgba(139,92,246,0.12))',
-    border: 'rgba(99,102,241,0.3)',
-    glow: 'rgba(99,102,241,0.25)',
-  },
-  {
-    title: 'Quick Note',
-    subtitle: 'Capture ideas, drafts & markdown',
-    to: '/notes',
-    icon: FileText,
-    color: '#34d399',
-    gradient: 'linear-gradient(135deg, rgba(52,211,153,0.22), rgba(16,185,129,0.12))',
-    border: 'rgba(52,211,153,0.3)',
-    glow: 'rgba(52,211,153,0.25)',
-  },
-  {
-    title: 'Schedule Event',
-    subtitle: 'Block calendar meeting or milestone',
-    to: '/calendar',
-    icon: CalendarPlus,
-    color: '#fbbf24',
-    gradient: 'linear-gradient(135deg, rgba(251,191,36,0.22), rgba(245,158,11,0.12))',
-    border: 'rgba(251,191,36,0.3)',
-    glow: 'rgba(251,191,36,0.25)',
-  },
-];
-
 export default function TopNavPill() {
   const { user, logout } = useAuth();
-  const { tasks, notes, events, addTask } = useData();
-  const { settings, playChime } = useSettings();
+  const { tasks, notes, events } = useData();
+  const { settings, toggleSetting, playChime } = useSettings();
   const { theme, setTheme } = useTheme();
   const navigate = useNavigate();
   const isNotebook = theme === 'notebook-light' || theme === 'notebook-dark';
-  const isLight = theme === 'light' || theme === 'notebook-light';
+  const isLight = isLightThemeMode(theme);
 
   const [query, setQuery]                       = useState('');
   const [searchOpen, setSearchOpen]             = useState(false);
   const [searchRendered, setSearchRendered]   = useState(false);
   const [searchAnimating, setSearchAnimating] = useState(false);
+  const [activeIndex, setActiveIndex]           = useState(0);
+  const [recentSearches, setRecentSearches]     = useState(() => getRecentSearches());
 
   /* ── Fluid Fly-Up & Fly-Down Animation Lifecycle ── */
   useEffect(() => {
@@ -351,13 +111,21 @@ export default function TopNavPill() {
       const r1 = requestAnimationFrame(() => {
         const r2 = requestAnimationFrame(() => {
           setSearchAnimating(true);
-          desktopSearchInputRef.current?.focus();
+          if (window.innerWidth >= 768) {
+            desktopSearchInputRef.current?.focus();
+          } else {
+            mobileSearchInputRef.current?.focus();
+          }
         });
         return () => cancelAnimationFrame(r2);
       });
       return () => cancelAnimationFrame(r1);
     } else {
       setSearchAnimating(false);
+      if (typeof window !== 'undefined' && window.innerWidth < 768) {
+        setSearchRendered(false);
+        return;
+      }
       const timer = setTimeout(() => {
         setSearchRendered(false);
       }, 260);
@@ -366,44 +134,208 @@ export default function TopNavPill() {
   }, [searchOpen]);
   const [profileOpen, setProfileOpen]           = useState(false);
   const [notifOpen, setNotifOpen]               = useState(false);
-  const [quickAddOpen, setQuickAddOpen]         = useState(false);
+  const [notifRendered, setNotifRendered]       = useState(false);
+
+  /* ── Smooth Slide-Down (Open) & Slide-Up (Close) Notification Lifecycle ── */
+  useEffect(() => {
+    if (notifOpen) {
+      setNotifRendered(true);
+    } else if (notifRendered) {
+      const timer = setTimeout(() => {
+        setNotifRendered(false);
+      }, 280);
+      return () => clearTimeout(timer);
+    }
+  }, [notifOpen, notifRendered]);
   const [mobileQuickSheetOpen, setMobileQuickSheetOpen] = useState(false);
   const location = useLocation();
-  const touchStartY = useRef(0);
+  const moreSheetBackdropRef = useRef(null);
+  const moreSheetPanelRef = useRef(null);
+  const moreSheetHandleRef = useRef(null);
+  const moreSheetCloseTimerRef = useRef(null);
+  const lastMoreDragAtRef = useRef(0);
+  const moreSheetGestureRef = useRef({
+    down: false,
+    dragging: false,
+    pointerId: null,
+    startX: 0,
+    startY: 0,
+    dy: 0,
+    startTime: 0,
+  });
+  const desktopDockRef = useRef(null);
+  const mobileDockRef = useRef(null);
+
+  const activeDockKey =
+    location.pathname === '/'
+      ? '/'
+      : ['/tasks', '/calendar', '/notes'].find((p) => location.pathname.startsWith(p)) || null;
 
   useEffect(() => {
     setMobileQuickSheetOpen(false);
   }, [location.pathname]);
 
+  /* ── Smooth Interactive Swipe-Down-to-Close for Mobile More Sheet ── */
   useEffect(() => {
-    const onKeyDown = (e) => {
-      if (e.key === 'Escape' && mobileQuickSheetOpen) {
-        setMobileQuickSheetOpen(false);
+    const panelEl = moreSheetPanelRef.current;
+    const backdropEl = moreSheetBackdropRef.current;
+    const handleEl = moreSheetHandleRef.current;
+
+    const resetHandle = () => {
+      if (!handleEl) return;
+      handleEl.style.transform = '';
+      handleEl.style.opacity = '';
+      handleEl.style.background = 'var(--text-muted)';
+    };
+
+    const resetSheetInline = () => {
+      if (panelEl) {
+        panelEl.style.transform = '';
+        panelEl.style.transition = '';
+      }
+      if (backdropEl) {
+        backdropEl.style.opacity = '';
+        backdropEl.style.transition = '';
+      }
+      resetHandle();
+    };
+
+    if (!mobileQuickSheetOpen || !panelEl) {
+      resetHandle();
+      return;
+    }
+
+    clearTimeout(moreSheetCloseTimerRef.current);
+    resetSheetInline();
+
+    let snapResetTimer = null;
+
+    const onPointerDown = (e) => {
+      if (e.button !== undefined && e.button !== 0) return;
+      if (e.target.closest?.('input, textarea, select, [contenteditable="true"]')) return;
+      const inHeader = Boolean(e.target.closest?.('[data-more-drag-header="true"]'));
+      if (!inHeader && (panelEl.scrollTop || 0) > 2) return;
+
+      clearTimeout(snapResetTimer);
+      moreSheetGestureRef.current = {
+        down: true,
+        dragging: false,
+        inHeader,
+        pointerId: e.pointerId,
+        startX: e.clientX,
+        startY: e.clientY,
+        dy: 0,
+        startTime: performance.now(),
+      };
+    };
+
+    const onPointerMove = (e) => {
+      const g = moreSheetGestureRef.current;
+      if (!g.down || e.pointerId !== g.pointerId) return;
+
+      const dx = e.clientX - g.startX;
+      const dy = e.clientY - g.startY;
+      g.dy = dy;
+
+      if (!g.dragging) {
+        if (!g.inHeader && (dy < -6 || (panelEl.scrollTop || 0) > 2)) {
+          g.down = false;
+          return;
+        }
+        if (Math.abs(dx) > 8 && Math.abs(dx) >= Math.abs(dy)) {
+          g.down = false;
+          return;
+        }
+        if (dy < 8 || dy < Math.abs(dx) * 1.1) return;
+        g.dragging = true;
+      }
+
+      panelEl.style.transition = 'none';
+      const ty = dy >= 0 ? dy : dy * 0.14;
+      const scale = dy > 0 ? Math.max(0.96, 1 - dy / 3600) : 1;
+      panelEl.style.transform = `translate3d(0, ${ty.toFixed(1)}px, 0) scale(${scale.toFixed(4)})`;
+
+      if (backdropEl) {
+        backdropEl.style.transition = 'none';
+        backdropEl.style.opacity = String(Math.max(0.08, 1 - Math.max(0, dy) / 340).toFixed(3));
+      }
+
+      if (handleEl) {
+        const ready = dy >= 64;
+        handleEl.style.transform = ready ? 'scaleX(1.3)' : 'scaleX(1.08)';
+        handleEl.style.opacity = ready ? '0.9' : '0.55';
+        handleEl.style.background = ready ? 'var(--accent-color)' : 'var(--text-muted)';
       }
     };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [mobileQuickSheetOpen]);
 
-  const handleTouchStart = (e) => {
-    touchStartY.current = e.touches[0].clientY;
-  };
+    const onTouchMove = (e) => {
+      if (moreSheetGestureRef.current.dragging && e.cancelable) {
+        e.preventDefault();
+      }
+    };
 
-  const handleTouchEnd = (e) => {
-    const deltaY = e.changedTouches[0].clientY - touchStartY.current;
-    if (deltaY > 60) {
-      if (playChime) playChime('pop');
-      setMobileQuickSheetOpen(false);
-    }
-  };
+    const finishGesture = (e) => {
+      const g = moreSheetGestureRef.current;
+      if (!g.down || (e.pointerId !== undefined && e.pointerId !== g.pointerId)) return;
 
-  const [quickTaskTitle, setQuickTaskTitle]     = useState('');
-  const [quickTaskSuccess, setQuickTaskSuccess] = useState(false);
-  const [quickTaskSubmitting, setQuickTaskSubmitting] = useState(false);
+      const wasDragging = g.dragging;
+      const dy = g.dy;
+      const elapsed = Math.max(1, performance.now() - g.startTime);
+      g.down = false;
+      g.dragging = false;
+      g.pointerId = null;
+      resetHandle();
+
+      if (!wasDragging) return;
+
+      lastMoreDragAtRef.current = performance.now();
+      const velocity = dy / elapsed;
+
+      if (dy >= 64 || (dy >= 28 && velocity >= 0.42)) {
+        if (playChime) playChime('pop');
+        panelEl.style.transition = 'transform 240ms cubic-bezier(0.22, 1, 0.36, 1)';
+        panelEl.style.transform = 'translate3d(0, 105%, 0)';
+        if (backdropEl) {
+          backdropEl.style.transition = 'opacity 220ms ease';
+          backdropEl.style.opacity = '0';
+        }
+        clearTimeout(moreSheetCloseTimerRef.current);
+        moreSheetCloseTimerRef.current = setTimeout(() => {
+          setMobileQuickSheetOpen(false);
+          requestAnimationFrame(resetSheetInline);
+        }, 230);
+      } else {
+        panelEl.style.transition = 'transform 320ms cubic-bezier(0.22, 1.18, 0.36, 1)';
+        panelEl.style.transform = 'translate3d(0, 0, 0) scale(1)';
+        if (backdropEl) {
+          backdropEl.style.transition = 'opacity 220ms ease';
+          backdropEl.style.opacity = '1';
+        }
+        snapResetTimer = setTimeout(resetSheetInline, 320);
+      }
+    };
+
+    panelEl.addEventListener('pointerdown', onPointerDown, { passive: true });
+    panelEl.addEventListener('touchmove', onTouchMove, { passive: false });
+    window.addEventListener('pointermove', onPointerMove, { passive: true });
+    window.addEventListener('pointerup', finishGesture);
+    window.addEventListener('pointercancel', finishGesture);
+
+    return () => {
+      clearTimeout(snapResetTimer);
+      clearTimeout(moreSheetCloseTimerRef.current);
+      moreSheetGestureRef.current.down = false;
+      moreSheetGestureRef.current.dragging = false;
+      panelEl.removeEventListener('pointerdown', onPointerDown);
+      panelEl.removeEventListener('touchmove', onTouchMove);
+      window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('pointerup', finishGesture);
+      window.removeEventListener('pointercancel', finishGesture);
+    };
+  }, [mobileQuickSheetOpen, playChime]);
 
   const desktopSearchBoxRef   = useRef(null);
   const desktopSearchInputRef = useRef(null);
-  const mobileSearchBoxRef    = useRef(null);
   const mobileSearchInputRef  = useRef(null);
   const profileRef            = useRef(null);
   const mobileProfileRef      = useRef(null);
@@ -412,33 +344,6 @@ export default function TopNavPill() {
   const mobileNotifRef        = useRef(null);
   const mobileNotifDropdownRef   = useRef(null);
   const mobileSearchDropdownRef  = useRef(null);
-  const quickAddRef           = useRef(null);
-
-  async function handleQuickInlineTask(e) {
-    e.preventDefault();
-    if (!quickTaskTitle.trim() || quickTaskSubmitting) return;
-    setQuickTaskSubmitting(true);
-    try {
-      const today = new Date().toISOString().split('T')[0];
-      await addTask({
-        title: quickTaskTitle.trim(),
-        priority: 'Medium',
-        status: 'Todo',
-        dueDate: today,
-      });
-      setQuickTaskTitle('');
-      setQuickTaskSuccess(true);
-      setTimeout(() => {
-        setQuickTaskSuccess(false);
-        setQuickAddOpen(false);
-        setMobileQuickSheetOpen(false);
-      }, 1200);
-    } catch (err) {
-      console.error(err);
-    } finally {
-      setQuickTaskSubmitting(false);
-    }
-  }
 
   async function handleLogout() {
     setProfileOpen(false);
@@ -454,12 +359,12 @@ export default function TopNavPill() {
     setProfileOpen(false);
     setNotifOpen(false);
     setSearchOpen(false);
-    setQuickAddOpen(false);
   }
 
-  /* ── Ctrl+K ── */
+  /* ── Ctrl+K & Escape ── */
   useEffect(() => {
     function onKey(e) {
+      if (document.querySelector('[role="dialog"][aria-modal="true"]')) return;
       if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
         e.preventDefault();
         setSearchOpen(true);
@@ -475,7 +380,6 @@ export default function TopNavPill() {
         setSearchOpen(false);
         setProfileOpen(false);
         setNotifOpen(false);
-        setQuickAddOpen(false);
         setMobileQuickSheetOpen(false);
       }
     }
@@ -484,70 +388,23 @@ export default function TopNavPill() {
   }, []);
 
   const results = useMemo(() => {
-    const q = query.toLowerCase().trim();
-    if (!q) {
-      return {
-        isDefault: true,
-        pages: PAGE_ITEMS.slice(0, 4),
-        actions: ACTION_ITEMS,
-        settings: SETTINGS_ITEMS.slice(0, 4),
-        themes: THEMES.filter(t => !t.comingSoon).slice(0, 4),
-        tasks: tasks.slice(0, 3),
-        notes: notes.slice(0, 3),
-        events: events.slice(0, 3),
-      };
-    }
+    let bestZenTime = null;
+    try {
+      const v = parseInt(localStorage.getItem('onedesk_funzone_best_time') || '0', 10);
+      if (v > 0) bestZenTime = v;
+    } catch {}
 
-    const isGenericThemeSearch = ['theme', 'themes', 'palette', 'palettes', 'color', 'colors', 'mode', 'modes', 'look', 'skin'].includes(q);
-    const isGenericPageSearch = ['page', 'pages', 'navigate', 'goto', 'go to', 'open', 'view', 'screen'].includes(q);
-    const isGenericActionSearch = ['action', 'actions', 'create', 'new', 'add', '+', 'quick', 'make'].includes(q);
-    const isGenericSettingsSearch = ['setting', 'settings', 'config', 'preference', 'preferences', 'option', 'options', 'system'].includes(q);
-
-    return {
-      isDefault: false,
-      pages: PAGE_ITEMS.filter(p => {
-        if (isGenericPageSearch) return true;
-        const nameNorm = p.label.toLowerCase();
-        const descNorm = p.description.toLowerCase();
-        const kw = p.keywords || [];
-        return nameNorm.includes(q) || descNorm.includes(q) || kw.some(k => k.includes(q) || q.includes(k));
-      }),
-      actions: ACTION_ITEMS.filter(a => {
-        if (isGenericActionSearch) return true;
-        const nameNorm = a.label.toLowerCase();
-        const descNorm = a.description.toLowerCase();
-        const kw = a.keywords || [];
-        return nameNorm.includes(q) || descNorm.includes(q) || kw.some(k => k.includes(q) || q.includes(k));
-      }),
-      settings: SETTINGS_ITEMS.filter(s => {
-        if (isGenericSettingsSearch) return true;
-        const nameNorm = s.label.toLowerCase();
-        const descNorm = s.description.toLowerCase();
-        const kw = s.keywords || [];
-        return nameNorm.includes(q) || descNorm.includes(q) || kw.some(k => k.includes(q) || q.includes(k));
-      }),
-      themes: THEMES.filter(t => {
-        if (t.comingSoon) return false;
-        if (isGenericThemeSearch) return true;
-        const kw = THEME_SEARCH_KEYWORDS[t.id] || [];
-        const nameNorm = t.name.toLowerCase();
-        const descNorm = t.description?.toLowerCase() || '';
-        const idNorm = t.id.toLowerCase();
-        const modeNorm = t.mode?.toLowerCase() || '';
-
-        return (
-          nameNorm.includes(q) ||
-          idNorm.includes(q) ||
-          descNorm.includes(q) ||
-          modeNorm === q ||
-          kw.some(k => k.includes(q) || q.includes(k))
-        );
-      }),
-      tasks: tasks.filter(t => t.title.toLowerCase().includes(q) || t.description?.toLowerCase().includes(q)),
-      notes: notes.filter(n => n.title.toLowerCase().includes(q) || n.description?.toLowerCase().includes(q)),
-      events: events.filter(ev => ev.title.toLowerCase().includes(q) || ev.description?.toLowerCase().includes(q)),
-    };
-  }, [query, notes, tasks, events]);
+    return runDynamicSearch({
+      query,
+      pathname: location.pathname,
+      tasks,
+      notes,
+      events,
+      themes: THEMES,
+      settings,
+      bestZenTime,
+    });
+  }, [query, location.pathname, notes, tasks, events, settings, searchOpen]);
 
   const totalResultsCount =
     results.pages.length +
@@ -558,8 +415,32 @@ export default function TopNavPill() {
     results.notes.length +
     results.events.length;
 
+  useEffect(() => {
+    setActiveIndex(0);
+  }, [query, searchOpen]);
+
   function handleSelectSearchResult(item, type) {
     if (playChime) playChime('pop');
+
+    if (item && type !== 'recent') {
+      const recentEntry =
+        type === 'theme'
+          ? { key: `theme-${item}`, label: THEMES.find((t) => t.id === item)?.name || item, type: 'theme', payload: item }
+          : type === 'task'
+          ? { key: `task-${item.id}`, label: item.title, type: 'task', payload: { id: item.id, title: item.title } }
+          : type === 'note'
+          ? { key: `note-${item.id}`, label: item.title, type: 'note', payload: { id: item.id, title: item.title } }
+          : type === 'event'
+          ? { key: `event-${item.id}`, label: item.title, type: 'event', payload: { id: item.id, title: item.title } }
+          : item.id
+          ? { key: `${type}-${item.id}`, label: item.label, type, payload: item }
+          : null;
+
+      if (recentEntry) {
+        setRecentSearches(saveRecentSearch(recentEntry));
+      }
+    }
+
     setSearchOpen(false);
     setQuery('');
 
@@ -569,40 +450,145 @@ export default function TopNavPill() {
       return;
     }
 
-    if (item.url && item.external) {
+    if (item?.action === 'toggleTopBarQuotes') {
+      toggleSetting?.('topBarQuotes');
+      return;
+    }
+
+    if (item?.action === 'openOdee') {
+      window.dispatchEvent(new CustomEvent('onedesk:open-odee'));
+      return;
+    }
+
+    if (item?.action === 'quickCreateTask') {
+      navigate('/tasks', { state: { createTask: true, prefillTitle: item.prefill } });
+      return;
+    }
+    if (item?.action === 'quickCreateNote') {
+      navigate('/notes', { state: { createNote: true, prefillTitle: item.prefill } });
+      return;
+    }
+    if (item?.action === 'quickCreateEvent') {
+      navigate('/calendar', { state: { createEvent: true, prefillTitle: item.prefill } });
+      return;
+    }
+
+    if (item?.url) {
       window.open(item.url, '_blank', 'noopener,noreferrer');
       return;
     }
 
-    if (item.action === 'newTask') {
+    if (item?.action === 'newTask') {
       navigate('/tasks', { state: { createTask: true } });
       return;
     }
-    if (item.action === 'newNote') {
+    if (item?.action === 'newNote') {
       navigate('/notes', { state: { createNote: true } });
       return;
     }
-    if (item.action === 'newEvent') {
+    if (item?.action === 'newEvent') {
       navigate('/calendar', { state: { createEvent: true } });
       return;
     }
 
-    if (item.path) {
+    if (item?.path) {
       navigate(item.path, { state: item.navState || {} });
       return;
     }
 
     if (type === 'task') {
-      navigate('/tasks');
+      navigate('/tasks', item?.id ? { state: { openTaskId: item.id } } : undefined);
       return;
     }
     if (type === 'note') {
-      navigate('/notes');
+      navigate('/notes', item?.id ? { state: { openNoteId: item.id } } : undefined);
       return;
     }
     if (type === 'event') {
-      navigate('/calendar');
+      navigate('/calendar', item?.id ? { state: { openEventId: item.id } } : undefined);
       return;
+    }
+  }
+
+  // Build ordered navigable items matching rendered sections for Up/Down/Enter keyboard nav
+  const flatSearchActions = useMemo(() => {
+    const list = [];
+    const qTrim = query.trim();
+
+    if (results.isDefault && recentSearches.length > 0) {
+      recentSearches.forEach((rec) => {
+        list.push({
+          key: `recent-${rec.key}`,
+          trigger: () => handleSelectSearchResult(rec.payload, rec.type),
+        });
+      });
+    }
+
+    const order = results.sectionOrder || ['pages', 'actions', 'settings', 'themes', 'tasks', 'notes', 'events'];
+    order.forEach((sec) => {
+      if (sec === 'pages') {
+        results.pages.forEach((item) =>
+          list.push({ key: `page-${item.id}`, trigger: () => handleSelectSearchResult(item, 'page') })
+        );
+      } else if (sec === 'actions') {
+        results.actions.forEach((item) =>
+          list.push({ key: `action-${item.id}`, trigger: () => handleSelectSearchResult(item, 'action') })
+        );
+      } else if (sec === 'settings') {
+        results.settings.forEach((item) =>
+          list.push({ key: `setting-${item.id}`, trigger: () => handleSelectSearchResult(item, 'setting') })
+        );
+      } else if (sec === 'themes') {
+        results.themes.forEach((t) =>
+          list.push({ key: `theme-${t.id}`, trigger: () => handleSelectSearchResult(t.id, 'theme') })
+        );
+      } else if (sec === 'tasks') {
+        results.tasks.slice(0, 4).forEach((t) =>
+          list.push({ key: `task-${t.id}`, trigger: () => handleSelectSearchResult(t, 'task') })
+        );
+      } else if (sec === 'notes') {
+        results.notes.slice(0, 4).forEach((n) =>
+          list.push({ key: `note-${n.id}`, trigger: () => handleSelectSearchResult(n, 'note') })
+        );
+      } else if (sec === 'events') {
+        results.events.slice(0, 4).forEach((ev) =>
+          list.push({ key: `event-${ev.id}`, trigger: () => handleSelectSearchResult(ev, 'event') })
+        );
+      }
+    });
+
+    if (qTrim.length >= 2) {
+      list.push({
+        key: 'quick-task-fallback',
+        trigger: () => handleSelectSearchResult({ action: 'quickCreateTask', prefill: qTrim }, 'action'),
+      });
+      list.push({
+        key: 'quick-note-fallback',
+        trigger: () => handleSelectSearchResult({ action: 'quickCreateNote', prefill: qTrim }, 'action'),
+      });
+      list.push({
+        key: 'quick-event-fallback',
+        trigger: () => handleSelectSearchResult({ action: 'quickCreateEvent', prefill: qTrim }, 'action'),
+      });
+    }
+
+    return list;
+  }, [results, query, recentSearches]);
+
+  const activeItemKey = flatSearchActions[activeIndex]?.key || null;
+
+  function handleSearchInputKeyDown(e) {
+    if (flatSearchActions.length === 0) return;
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      setActiveIndex((i) => (i + 1) % flatSearchActions.length);
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      setActiveIndex((i) => (i - 1 + flatSearchActions.length) % flatSearchActions.length);
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      const target = flatSearchActions[activeIndex] || flatSearchActions[0];
+      target?.trigger();
     }
   }
 
@@ -627,10 +613,18 @@ export default function TopNavPill() {
     return () => clearInterval(timer);
   }, []);
 
+  const showQuoteBar = settings?.topBarQuotes !== false;
+
   /* ── Typewriter Effect for Thought of the Hour ── */
   const [typedChars, setTypedChars] = useState(0);
   const [typingComplete, setTypingComplete] = useState(false);
   const [typewriterReplayKey, setTypewriterReplayKey] = useState(0);
+
+  useEffect(() => {
+    if (showQuoteBar) {
+      setTypewriterReplayKey(k => k + 1);
+    }
+  }, [showQuoteBar]);
 
   useEffect(() => {
     setTypedChars(0);
@@ -651,12 +645,27 @@ export default function TopNavPill() {
     return () => clearInterval(interval);
   }, [hourlyThought, typewriterReplayKey]);
 
+  const todayStr = useMemo(() => {
+    const d = new Date(now);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }, [now]);
+
+  const tomorrowStr = useMemo(() => {
+    const d = new Date(now + 86400000);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }, [now]);
+
   const dueSoon = useMemo(() => {
-    const cutoff = now + 86400000;
-    return tasks.filter(
-      t => t.status !== 'Completed' && t.dueDate && new Date(t.dueDate).getTime() <= cutoff
-    );
-  }, [tasks, now]);
+    return tasks
+      .filter(t => t.status !== 'Completed' && t.dueDate && t.dueDate <= tomorrowStr)
+      .sort((a, b) => (a.dueDate || '').localeCompare(b.dueDate || ''));
+  }, [tasks, tomorrowStr]);
+
+  const todayEvents = useMemo(() => {
+    return events.filter(ev => ev.date === todayStr);
+  }, [events, todayStr]);
+
+  const totalAlerts = dueSoon.length + todayEvents.length;
 
   const initials = useMemo(() => {
     const raw = (user?.name || user?.email || 'U').trim();
@@ -665,10 +674,10 @@ export default function TopNavPill() {
 
   return (
     <>
-      {/* ── Global Dismiss Backdrop for Open Dropdowns (Absorbs Dismissal Clicks, Prevents Misclicks / Overclicks) ── */}
-      {(profileOpen || notifOpen || searchOpen || searchRendered || quickAddOpen) && (
+      {/* ── Global Dismiss Backdrop for Open Dropdowns ── */}
+      {(profileOpen || notifOpen || searchOpen || searchRendered) && (
         <div
-          className="fixed inset-0 z-30 pointer-events-auto select-none cursor-default"
+          className="fixed inset-0 z-30 pointer-events-auto select-none cursor-default overlay-backdrop md:bg-transparent md:backdrop-blur-none animate-fade-in"
           aria-hidden="true"
           style={{ WebkitTapHighlightColor: 'transparent' }}
           onMouseDown={(e) => {
@@ -696,46 +705,98 @@ export default function TopNavPill() {
       )}
       {/* ════════════════════════════════════════════
           DESKTOP TOP NAV BAR  (md+)
-          Website name & icon (left), Fun Zone, Notifications, Account (right)
+          Joined bar with Quote Typewriter when topBarQuotes is ON;
+          Smoothly splits into dual corner bubble bars when OFF.
       ════════════════════════════════════════════ */}
       <header className="hidden md:flex fixed top-4 sm:top-5 inset-x-0 z-40 justify-center px-4 sm:px-6 md:px-8 pointer-events-none select-none">
-        <div
-          className={`pointer-events-auto relative flex items-center justify-between px-5 py-2.5 transition-all duration-300 w-full max-w-7xl${isNotebook ? ' nb-bookmark-pill' : ''}`}
-          style={{
-            background:     'var(--bg-card-solid)',
-            borderRadius:   '24px',
-            border:         '1px solid var(--border-card)',
-            backdropFilter: 'blur(32px)',
-            WebkitBackdropFilter: 'blur(32px)',
-            boxShadow:      isNotebook
-              ? '0 6px 28px rgba(120,80,30,0.18), 0 1px 0 rgba(255,255,255,0.06) inset'
-              : '0 12px 45px rgba(0,0,0,0.5), 0 1px 0 rgba(255,255,255,0.08) inset',
-          }}
-        >
-          {/* ── LEFT: Logo & Website Name ─────────────────── */}
-          <Link
-            to="/"
-            onClick={() => {
-              if (playChime) playChime('pop');
-              closeAllDropdowns();
+        <div className="relative flex items-center justify-between w-full max-w-7xl min-h-[54px]">
+          {/* ── Unified Bar Backdrop Layer (smoothly expands to join or diminishes from center to split) ── */}
+          <div
+            aria-hidden="true"
+            className={`absolute inset-0 rounded-3xl${isNotebook ? ' nb-bookmark-pill' : ''}`}
+            style={{
+              background:     'var(--bg-card-solid)',
+              border:         '1px solid var(--border-card)',
+              backdropFilter: 'blur(32px)',
+              WebkitBackdropFilter: 'blur(32px)',
+              boxShadow:      isNotebook
+                ? '0 6px 28px rgba(120,80,30,0.18), 0 1px 0 rgba(255,255,255,0.06) inset'
+                : '0 12px 45px rgba(0,0,0,0.5), 0 1px 0 rgba(255,255,255,0.08) inset',
+              opacity: showQuoteBar ? 1 : 0,
+              transform: showQuoteBar ? 'scaleX(1) scaleY(1)' : 'scaleX(0.84) scaleY(0.92)',
+              transformOrigin: 'center center',
+              transition: 'opacity 420ms cubic-bezier(0.22, 1, 0.36, 1), transform 480ms cubic-bezier(0.22, 1, 0.36, 1)',
+              pointerEvents: showQuoteBar ? 'auto' : 'none',
             }}
-            className="flex items-center gap-2.5 group shrink-0 active:scale-95 transition-transform"
-          >
-            <div className="transition-transform duration-200 group-hover:scale-105 drop-shadow-[0_2px_8px_rgba(99,102,241,0.35)]">
-              <OneDeskLogo size={28} />
-            </div>
-            <span
-              className="font-display text-[16px] font-extrabold tracking-tight"
-              style={{ color: 'var(--text-primary)' }}
-            >
-              OneDesk
-            </span>
-          </Link>
+          />
 
-          {/* ── CENTER: Thought of the Hour Typewriter Pill ── */}
-          <div className="hidden min-[940px]:flex items-center flex-1 max-w-[480px] lg:max-w-[560px] xl:max-w-[640px] mx-4 overflow-hidden">
+          {/* ── LEFT BUBBLE BAR: Logo & Website Name ────────── */}
+          <div
+            className={`pointer-events-auto relative z-10 flex items-center h-[54px] px-4 sm:px-5 rounded-3xl shrink-0${
+              !showQuoteBar && isNotebook ? ' nb-bookmark-pill' : ''
+            }`}
+            style={{
+              background: showQuoteBar ? 'transparent' : 'var(--bg-card-solid)',
+              border: showQuoteBar ? '1px solid transparent' : '1px solid var(--border-card)',
+              backdropFilter: showQuoteBar ? 'none' : 'blur(32px)',
+              WebkitBackdropFilter: showQuoteBar ? 'none' : 'blur(32px)',
+              boxShadow: showQuoteBar
+                ? 'none'
+                : isNotebook
+                ? '0 6px 28px rgba(120,80,30,0.18), 0 1px 0 rgba(255,255,255,0.06) inset'
+                : '0 12px 45px rgba(0,0,0,0.5), 0 1px 0 rgba(255,255,255,0.08) inset',
+              transition: 'background-color 420ms ease, border-color 420ms ease, box-shadow 420ms ease',
+            }}
+          >
+            <Link
+              to="/"
+              onClick={() => {
+                if (playChime) playChime('pop');
+                closeAllDropdowns();
+              }}
+              className="flex items-center gap-2.5 group shrink-0 active:scale-95 transition-transform"
+            >
+              <div className="transition-transform duration-200 group-hover:scale-105 drop-shadow-[0_2px_8px_rgba(99,102,241,0.35)]">
+                <OneDeskLogo size={28} />
+              </div>
+              <span
+                className="font-display text-[16px] font-extrabold tracking-tight"
+                style={{ color: 'var(--text-primary)' }}
+              >
+                OneDesk
+              </span>
+              <span
+                className="text-[10px] font-bold font-mono px-2 py-0.5 rounded-full border leading-none shrink-0"
+                style={{
+                  background: 'var(--bg-surface)',
+                  borderColor: 'var(--border-subtle)',
+                  color: 'var(--accent-color)',
+                }}
+              >
+                v4.12
+              </span>
+            </Link>
+          </div>
+
+          {/* ── CENTER: Thought of the Hour Typewriter Pill (Smoothly expands or diminishes) ── */}
+          <div
+            className="hidden md:flex items-center justify-center relative z-10 overflow-hidden"
+            style={{
+              flex: showQuoteBar ? '1 1 0%' : '0 0 0px',
+              maxWidth: showQuoteBar ? '580px' : '0px',
+              marginLeft: showQuoteBar ? '16px' : '0px',
+              marginRight: showQuoteBar ? '16px' : '0px',
+              opacity: showQuoteBar ? 1 : 0,
+              transform: showQuoteBar ? 'scale(1)' : 'scale(0.84)',
+              pointerEvents: showQuoteBar ? 'auto' : 'none',
+              transition:
+                'max-width 480ms cubic-bezier(0.22, 1, 0.36, 1), flex-basis 480ms cubic-bezier(0.22, 1, 0.36, 1), margin 420ms ease, opacity 280ms ease, transform 380ms cubic-bezier(0.22, 1, 0.36, 1)',
+            }}
+            aria-hidden={!showQuoteBar}
+          >
             <button
               type="button"
+              tabIndex={showQuoteBar ? 0 : -1}
               onClick={() => {
                 if (playChime) playChime('pop');
                 setTypewriterReplayKey(k => k + 1);
@@ -771,8 +832,24 @@ export default function TopNavPill() {
             </button>
           </div>
 
-          {/* ── RIGHT: Fun Zone + Notifications + Account Profile ── */}
-          <div className="flex items-center gap-2.5 shrink-0">
+          {/* ── RIGHT BUBBLE BAR: Fun Zone + Notifications + Account Profile ── */}
+          <div
+            className={`pointer-events-auto relative z-10 flex items-center gap-2.5 h-[54px] px-4 sm:px-5 rounded-3xl shrink-0${
+              !showQuoteBar && isNotebook ? ' nb-bookmark-pill' : ''
+            }`}
+            style={{
+              background: showQuoteBar ? 'transparent' : 'var(--bg-card-solid)',
+              border: showQuoteBar ? '1px solid transparent' : '1px solid var(--border-card)',
+              backdropFilter: showQuoteBar ? 'none' : 'blur(32px)',
+              WebkitBackdropFilter: showQuoteBar ? 'none' : 'blur(32px)',
+              boxShadow: showQuoteBar
+                ? 'none'
+                : isNotebook
+                ? '0 6px 28px rgba(120,80,30,0.18), 0 1px 0 rgba(255,255,255,0.06) inset'
+                : '0 12px 45px rgba(0,0,0,0.5), 0 1px 0 rgba(255,255,255,0.08) inset',
+              transition: 'background-color 420ms ease, border-color 420ms ease, box-shadow 420ms ease',
+            }}
+          >
             {/* 1. Game Zone Button */}
             <button
               type="button"
@@ -781,11 +858,11 @@ export default function TopNavPill() {
                 closeAllDropdowns();
                 navigate('/fun-zone');
               }}
-              className={`flex items-center gap-2 px-3 py-1.5 rounded-[12px] text-xs font-bold transition-all duration-200 hover:scale-105 active:scale-95 border cursor-pointer group ${
-                location.pathname === '/fun-zone' ? 'shadow-sm' : ''
+              className={`flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-bold transition-all duration-200 hover:scale-105 active:scale-95 border cursor-pointer group ${
+                location.pathname.startsWith('/fun-zone') ? 'shadow-sm' : ''
               }`}
               style={
-                location.pathname === '/fun-zone'
+                location.pathname.startsWith('/fun-zone')
                   ? {
                       background: 'color-mix(in srgb, var(--accent-color) 16%, var(--bg-surface))',
                       borderColor: 'var(--accent-color)',
@@ -822,7 +899,7 @@ export default function TopNavPill() {
                   setProfileOpen(false);
                   setSearchOpen(false);
                 }}
-                className="relative h-[34px] w-[34px] rounded-[11px] flex items-center justify-center transition-all hover:brightness-125 active:scale-95 border cursor-pointer"
+                className="relative h-[34px] w-[34px] rounded-xl flex items-center justify-center transition-all hover:brightness-125 active:scale-95 border cursor-pointer"
                 style={{
                   background: notifOpen ? 'var(--bg-card)' : 'var(--bg-surface)',
                   borderColor: notifOpen ? 'var(--accent-color)' : 'var(--border-subtle)',
@@ -832,52 +909,45 @@ export default function TopNavPill() {
                 title="Upcoming Deadlines"
               >
                 <Bell size={15} strokeWidth={notifOpen ? 2.3 : 1.8} />
-                {dueSoon.length > 0 && settings.dueTaskBadges && (
+                {totalAlerts > 0 && settings.dueTaskBadges && (
                   <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-rose-500 ring-[1.5px] ring-[var(--bg-card)] shadow-[0_0_6px_rgba(244,63,94,0.6)] animate-pulse" />
                 )}
               </button>
 
-              {notifOpen && (
+              {notifRendered && (
                 <div
                   onClick={(e) => e.stopPropagation()}
-                  className="absolute right-0 top-full mt-2.5 w-72 rounded-2xl border shadow-2xl p-3.5 animate-menu-pop z-50"
+                  className={`absolute -right-[60px] sm:-right-[64px] top-full mt-[18px] w-[330px] max-w-[calc(100vw-32px)] rounded-2xl border p-4 z-50 overflow-hidden ${
+                    notifOpen ? 'animate-notif-down' : 'animate-notif-up'
+                  }`}
                   style={{
                     background: 'var(--bg-card-solid)',
                     borderColor: 'var(--border-card)',
-                    backdropFilter: 'blur(32px)',
-                    boxShadow: '0 20px 50px rgba(0,0,0,0.6)',
+                    backdropFilter: 'blur(16px)',
+                    WebkitBackdropFilter: 'blur(16px)',
+                    boxShadow: '0 24px 60px rgba(0,0,0,0.65), inset 0 1px 0 rgba(255,255,255,0.1)',
+                    pointerEvents: notifOpen ? 'auto' : 'none',
                   }}
                 >
-                  <div className="flex items-center justify-between mb-2.5">
-                    <p className="text-xs font-bold" style={{ color: 'var(--text-primary)' }}>Upcoming Deadlines</p>
-                    {dueSoon.length > 0 && (
-                      <span className="text-[10px] font-semibold bg-rose-500/20 text-rose-300 px-2 py-0.5 rounded-full border border-rose-500/30">
-                        {dueSoon.length} due
-                      </span>
-                    )}
-                  </div>
-                  {dueSoon.length === 0 ? (
-                    <p className="text-xs py-3 text-center" style={{ color: 'var(--text-muted)' }}>All caught up ✓</p>
-                  ) : (
-                    <ul className="space-y-1.5 max-h-56 overflow-y-auto custom-scrollbar">
-                      {dueSoon.slice(0, 5).map(t => (
-                        <li
-                          key={t.id}
-                          className="text-xs p-2 rounded-xl cursor-pointer transition-colors"
-                          style={{ color: 'var(--text-primary)' }}
-                          onClick={() => {
-                            setNotifOpen(false);
-                            navigate('/tasks');
-                          }}
-                          onMouseEnter={e => e.currentTarget.style.background = 'var(--bg-surface)'}
-                          onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
-                        >
-                          <span className="font-semibold block truncate">{t.title}</span>
-                          <span className="block text-[10px] font-mono mt-0.5" style={{ color: 'var(--text-muted)' }}>Due {t.dueDate}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
+                  <NotificationPanel
+                    dueSoon={dueSoon}
+                    todayEvents={todayEvents}
+                    todayStr={todayStr}
+                    onClose={() => {
+                      if (playChime) playChime('pop');
+                      setNotifOpen(false);
+                    }}
+                    onSelectTask={(t) => {
+                      if (playChime) playChime('pop');
+                      setNotifOpen(false);
+                      navigate('/tasks', t?.id ? { state: { openTaskId: t.id } } : undefined);
+                    }}
+                    onSelectEvent={(ev) => {
+                      if (playChime) playChime('pop');
+                      setNotifOpen(false);
+                      navigate('/calendar', ev?.id ? { state: { openEventId: ev.id } } : undefined);
+                    }}
+                  />
                 </div>
               )}
             </div>
@@ -915,11 +985,12 @@ export default function TopNavPill() {
               {profileOpen && (
                 <div
                   onClick={(e) => e.stopPropagation()}
-                  className="absolute right-0 top-full mt-2.5 w-56 rounded-2xl border shadow-2xl animate-menu-pop z-50 overflow-hidden"
+                  className="absolute -right-4 sm:-right-5 top-full mt-[18px] w-56 rounded-2xl border shadow-2xl animate-menu-pop z-50 overflow-hidden"
                   style={{
                     background: 'var(--bg-card-solid)',
                     borderColor: 'var(--border-card)',
-                    backdropFilter: 'blur(32px)',
+                    backdropFilter: 'blur(16px)',
+                    WebkitBackdropFilter: 'blur(16px)',
                     boxShadow: '0 20px 50px rgba(0,0,0,0.6)',
                   }}
                 >
@@ -955,10 +1026,8 @@ export default function TopNavPill() {
                         setProfileOpen(false);
                         navigate('/settings');
                       }}
-                      className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-xs font-semibold transition-all cursor-pointer"
+                      className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-xs font-semibold transition-all cursor-pointer hover:bg-[var(--bg-surface)]"
                       style={{ color: 'var(--text-primary)' }}
-                      onMouseEnter={e => e.currentTarget.style.background = 'var(--bg-surface)'}
-                      onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
                     >
                       <span
                         className="h-6 w-6 rounded-lg flex items-center justify-center shrink-0 border"
@@ -971,9 +1040,7 @@ export default function TopNavPill() {
                     <button
                       type="button"
                       onClick={handleLogout}
-                      className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-xs font-semibold transition-all text-rose-400 cursor-pointer"
-                      onMouseEnter={e => e.currentTarget.style.background = 'rgba(251,113,133,0.08)'}
-                      onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
+                      className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-xs font-semibold transition-all text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 cursor-pointer"
                     >
                       <span
                         className="h-6 w-6 rounded-lg flex items-center justify-center shrink-0 border border-rose-500/30 bg-rose-500/10"
@@ -996,45 +1063,46 @@ export default function TopNavPill() {
           Home, Tasks, Search (center), Calendar, Notes
       ════════════════════════════════════════════ */}
       <div className="hidden md:flex fixed bottom-5 inset-x-0 z-40 justify-center px-6 pointer-events-none select-none">
-        <nav
-          className={`pointer-events-auto relative flex items-center gap-1.5 px-3 py-2 transition-all duration-300${isNotebook ? ' nb-bookmark-pill' : ''}`}
+          <nav
+          ref={desktopDockRef}
+          data-odee-target="nav-desktop-dock"
+          className={`pointer-events-auto relative flex items-center gap-1.5 px-3 py-2 rounded-3xl transition-all duration-300${isNotebook ? ' nb-bookmark-pill' : ''}`}
           style={{
             background:     'var(--bg-card-solid)',
-            borderRadius:   '24px',
             border:         '1px solid var(--border-card)',
-            backdropFilter: 'blur(32px)',
-            WebkitBackdropFilter: 'blur(32px)',
+            backdropFilter: 'blur(16px)',
+            WebkitBackdropFilter: 'blur(16px)',
             boxShadow:      isNotebook
               ? '0 6px 28px rgba(120,80,30,0.18), 0 1px 0 rgba(255,255,255,0.06) inset'
               : '0 12px 45px rgba(0,0,0,0.5), 0 1px 0 rgba(255,255,255,0.08) inset',
           }}
         >
+          <SlidingIndicator
+            containerRef={desktopDockRef}
+            activeKey={activeDockKey}
+            bottomAccent
+            className="rounded-2xl"
+            style={{
+              background: 'var(--bg-surface)',
+              border: '1px solid var(--border-subtle)',
+              boxShadow: '0 2px 10px rgba(0,0,0,0.22)',
+            }}
+          />
+
           {/* 1. Home */}
           <NavLink
             to="/"
             end
+            data-slide-key="/"
             onClick={() => {
               if (playChime) playChime('pop');
               closeAllDropdowns();
             }}
-            className={({ isActive }) =>
-              `relative flex items-center justify-center gap-2 min-w-[82px] px-3.5 py-2 rounded-[16px] text-xs font-bold tracking-wide transition-all duration-200 cursor-pointer ${
-                isActive ? 'shadow-sm' : 'hover:opacity-90'
-              }`
-            }
-            style={({ isActive }) =>
-              isActive
-                ? {
-                    background: 'var(--bg-surface)',
-                    color: 'var(--text-primary)',
-                    boxShadow: '0 2px 10px rgba(0,0,0,0.25)',
-                    border: '1px solid var(--border-subtle)',
-                  }
-                : {
-                    color: 'var(--text-muted)',
-                    border: '1px solid transparent',
-                  }
-            }
+            className="relative z-10 flex items-center justify-center gap-2 min-w-[82px] px-3.5 py-2 rounded-2xl text-xs font-bold tracking-wide transition-colors duration-200 cursor-pointer hover:opacity-90"
+            style={({ isActive }) => ({
+              color: isActive ? 'var(--text-primary)' : 'var(--text-muted)',
+              border: '1px solid transparent',
+            })}
           >
             {({ isActive }) => (
               <>
@@ -1044,12 +1112,6 @@ export default function TopNavPill() {
                   style={{ color: isActive ? 'var(--accent-color)' : 'inherit' }}
                 />
                 <span>Home</span>
-                {isActive && (
-                  <span
-                    className="absolute -bottom-1 left-1/2 -translate-x-1/2 h-[3px] w-4 rounded-full"
-                    style={{ background: 'var(--accent-gradient)' }}
-                  />
-                )}
               </>
             )}
           </NavLink>
@@ -1057,28 +1119,16 @@ export default function TopNavPill() {
           {/* 2. Tasks */}
           <NavLink
             to="/tasks"
+            data-slide-key="/tasks"
             onClick={() => {
               if (playChime) playChime('pop');
               closeAllDropdowns();
             }}
-            className={({ isActive }) =>
-              `relative flex items-center justify-center gap-2 min-w-[84px] px-3.5 py-2 rounded-[16px] text-xs font-bold tracking-wide transition-all duration-200 cursor-pointer ${
-                isActive ? 'shadow-sm' : 'hover:opacity-90'
-              }`
-            }
-            style={({ isActive }) =>
-              isActive
-                ? {
-                    background: 'var(--bg-surface)',
-                    color: 'var(--text-primary)',
-                    boxShadow: '0 2px 10px rgba(0,0,0,0.25)',
-                    border: '1px solid var(--border-subtle)',
-                  }
-                : {
-                    color: 'var(--text-muted)',
-                    border: '1px solid transparent',
-                  }
-            }
+            className="relative z-10 flex items-center justify-center gap-2 min-w-[84px] px-3.5 py-2 rounded-2xl text-xs font-bold tracking-wide transition-colors duration-200 cursor-pointer hover:opacity-90"
+            style={({ isActive }) => ({
+              color: isActive ? 'var(--text-primary)' : 'var(--text-muted)',
+              border: '1px solid transparent',
+            })}
           >
             {({ isActive }) => (
               <>
@@ -1088,12 +1138,6 @@ export default function TopNavPill() {
                   style={{ color: isActive ? 'var(--accent-color)' : 'inherit' }}
                 />
                 <span>Tasks</span>
-                {isActive && (
-                  <span
-                    className="absolute -bottom-1 left-1/2 -translate-x-1/2 h-[3px] w-4 rounded-full"
-                    style={{ background: 'var(--accent-gradient)' }}
-                  />
-                )}
               </>
             )}
           </NavLink>
@@ -1111,7 +1155,7 @@ export default function TopNavPill() {
               setNotifOpen(false);
               setProfileOpen(false);
             }}
-            className={`relative flex items-center justify-center gap-2 min-w-[104px] px-4 py-2 rounded-[16px] text-xs font-bold tracking-wide transition-all duration-200 cursor-pointer ${
+            className={`relative z-10 flex items-center justify-center gap-2 min-w-[104px] px-4 py-2 rounded-2xl text-xs font-bold tracking-wide transition-all duration-200 cursor-pointer ${
               searchOpen ? 'shadow-sm' : 'hover:opacity-90'
             }`}
             style={searchOpen
@@ -1127,6 +1171,7 @@ export default function TopNavPill() {
                   border: '1px solid var(--border-subtle)',
                 }
             }
+            data-odee-target="nav-search"
             aria-label="Search"
             title="Search (Ctrl+K)"
           >
@@ -1147,28 +1192,16 @@ export default function TopNavPill() {
           {/* 4. Calendar */}
           <NavLink
             to="/calendar"
+            data-slide-key="/calendar"
             onClick={() => {
               if (playChime) playChime('pop');
               closeAllDropdowns();
             }}
-            className={({ isActive }) =>
-              `relative flex items-center justify-center gap-2 min-w-[84px] px-3.5 py-2 rounded-[16px] text-xs font-bold tracking-wide transition-all duration-200 cursor-pointer ${
-                isActive ? 'shadow-sm' : 'hover:opacity-90'
-              }`
-            }
-            style={({ isActive }) =>
-              isActive
-                ? {
-                    background: 'var(--bg-surface)',
-                    color: 'var(--text-primary)',
-                    boxShadow: '0 2px 10px rgba(0,0,0,0.25)',
-                    border: '1px solid var(--border-subtle)',
-                  }
-                : {
-                    color: 'var(--text-muted)',
-                    border: '1px solid transparent',
-                  }
-            }
+            className="relative z-10 flex items-center justify-center gap-2 min-w-[84px] px-3.5 py-2 rounded-2xl text-xs font-bold tracking-wide transition-colors duration-200 cursor-pointer hover:opacity-90"
+            style={({ isActive }) => ({
+              color: isActive ? 'var(--text-primary)' : 'var(--text-muted)',
+              border: '1px solid transparent',
+            })}
           >
             {({ isActive }) => (
               <>
@@ -1178,12 +1211,6 @@ export default function TopNavPill() {
                   style={{ color: isActive ? 'var(--accent-color)' : 'inherit' }}
                 />
                 <span>Calendar</span>
-                {isActive && (
-                  <span
-                    className="absolute -bottom-1 left-1/2 -translate-x-1/2 h-[3px] w-4 rounded-full"
-                    style={{ background: 'var(--accent-gradient)' }}
-                  />
-                )}
               </>
             )}
           </NavLink>
@@ -1191,28 +1218,16 @@ export default function TopNavPill() {
           {/* 5. Notes */}
           <NavLink
             to="/notes"
+            data-slide-key="/notes"
             onClick={() => {
               if (playChime) playChime('pop');
               closeAllDropdowns();
             }}
-            className={({ isActive }) =>
-              `relative flex items-center justify-center gap-2 min-w-[82px] px-3.5 py-2 rounded-[16px] text-xs font-bold tracking-wide transition-all duration-200 cursor-pointer ${
-                isActive ? 'shadow-sm' : 'hover:opacity-90'
-              }`
-            }
-            style={({ isActive }) =>
-              isActive
-                ? {
-                    background: 'var(--bg-surface)',
-                    color: 'var(--text-primary)',
-                    boxShadow: '0 2px 10px rgba(0,0,0,0.25)',
-                    border: '1px solid var(--border-subtle)',
-                  }
-                : {
-                    color: 'var(--text-muted)',
-                    border: '1px solid transparent',
-                  }
-            }
+            className="relative z-10 flex items-center justify-center gap-2 min-w-[82px] px-3.5 py-2 rounded-2xl text-xs font-bold tracking-wide transition-colors duration-200 cursor-pointer hover:opacity-90"
+            style={({ isActive }) => ({
+              color: isActive ? 'var(--text-primary)' : 'var(--text-muted)',
+              border: '1px solid transparent',
+            })}
           >
             {({ isActive }) => (
               <>
@@ -1222,12 +1237,6 @@ export default function TopNavPill() {
                   style={{ color: isActive ? 'var(--accent-color)' : 'inherit' }}
                 />
                 <span>Notes</span>
-                {isActive && (
-                  <span
-                    className="absolute -bottom-1 left-1/2 -translate-x-1/2 h-[3px] w-4 rounded-full"
-                    style={{ background: 'var(--accent-gradient)' }}
-                  />
-                )}
               </>
             )}
           </NavLink>
@@ -1237,12 +1246,12 @@ export default function TopNavPill() {
             <div
               ref={desktopSearchBoxRef}
               onClick={(e) => e.stopPropagation()}
-              className="absolute bottom-full mb-3 left-1/2 w-[520px] max-w-[calc(100vw-32px)] rounded-[24px] border p-4 space-y-3 z-50 max-h-[72vh] overflow-y-auto custom-scrollbar"
+              className="absolute bottom-full mb-3 left-1/2 w-[520px] max-w-[calc(100vw-32px)] rounded-3xl border p-4 space-y-3 z-50 max-h-[min(65dvh,calc(100dvh-140px))] overflow-y-auto custom-scrollbar"
               style={{
                 background: 'var(--bg-card-solid)',
                 borderColor: 'var(--border-card)',
-                backdropFilter: 'blur(36px)',
-                WebkitBackdropFilter: 'blur(36px)',
+                backdropFilter: 'blur(16px)',
+                WebkitBackdropFilter: 'blur(16px)',
                 transformOrigin: 'bottom center',
                 transform: searchAnimating
                   ? 'translate(-50%, 0) scale(1)'
@@ -1252,14 +1261,14 @@ export default function TopNavPill() {
                   ? 'transform 0.36s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.28s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.36s ease'
                   : 'transform 0.24s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.20s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.24s ease',
                 boxShadow: searchAnimating
-                  ? '0 28px 70px rgba(0,0,0,0.7), 0 1px 0 rgba(255,255,255,0.08) inset'
-                  : '0 8px 20px rgba(0,0,0,0.3)',
+                  ? (isLight ? '0 22px 54px rgba(15,23,42,0.16)' : '0 28px 70px rgba(0,0,0,0.7), 0 1px 0 rgba(255,255,255,0.08) inset')
+                  : '0 8px 20px rgba(0,0,0,0.2)',
                 pointerEvents: searchAnimating ? 'auto' : 'none',
               }}
             >
               {/* Header search bar inside palette */}
               <div
-                className="flex items-center gap-2 px-3.5 h-11 rounded-[16px] border shadow-inner transition-all focus-within:border-indigo-400"
+                className="flex items-center gap-2 px-3.5 h-11 rounded-2xl border shadow-inner transition-all focus-within:border-indigo-400"
                 style={{
                   background: 'var(--bg-surface)',
                   borderColor: 'var(--border-subtle)',
@@ -1270,7 +1279,8 @@ export default function TopNavPill() {
                   ref={desktopSearchInputRef}
                   value={query}
                   onChange={e => setQuery(e.target.value)}
-                  placeholder="Search tasks, notes, schedule, settings, themes…"
+                  onKeyDown={handleSearchInputKeyDown}
+                  placeholder="Search tasks, notes, bubble pop, quotes, themes…"
                   className="flex-1 min-w-0 bg-transparent text-xs sm:text-sm outline-none font-medium"
                   style={{ color: 'var(--text-primary)' }}
                   autoFocus
@@ -1282,7 +1292,8 @@ export default function TopNavPill() {
                       setQuery('');
                       desktopSearchInputRef.current?.focus();
                     }}
-                    className="p-1 rounded-lg text-stone-400 hover:text-white transition-colors cursor-pointer"
+                    className="p-1 rounded-lg hover:bg-[var(--bg-card-hover)] transition-colors cursor-pointer"
+                    style={{ color: 'var(--text-muted)' }}
                     aria-label="Clear query"
                   >
                     <X size={14} />
@@ -1303,6 +1314,9 @@ export default function TopNavPill() {
                 query={query}
                 totalCount={totalResultsCount}
                 theme={theme}
+                recentSearches={recentSearches}
+                activeItemKey={activeItemKey}
+                onClearRecent={() => setRecentSearches(clearRecentSearches())}
                 onSelect={handleSelectSearchResult}
                 onSeeCategory={(cat) => handleSelectSearchResult(null, cat)}
               />
@@ -1354,7 +1368,7 @@ export default function TopNavPill() {
                 <ArrowLeft size={16} />
               </button>
               <div
-                className="flex-1 flex items-center gap-2 px-3 h-9 rounded-xl border shadow-inner transition-all"
+                className="flex-1 min-w-0 flex items-center gap-2 px-3 h-9 rounded-xl border shadow-inner transition-all"
                 style={{
                   background: 'var(--bg-surface)',
                   borderColor: 'var(--border-card)',
@@ -1365,8 +1379,9 @@ export default function TopNavPill() {
                   ref={mobileSearchInputRef}
                   value={query}
                   onChange={e => setQuery(e.target.value)}
-                  placeholder="Search tasks, notes, schedule…"
-                  className="flex-1 min-w-0 bg-transparent text-xs sm:text-sm outline-none font-medium"
+                  onKeyDown={handleSearchInputKeyDown}
+                  placeholder="Search tasks, notes, games, themes…"
+                  className="flex-1 min-w-0 bg-transparent text-base sm:text-sm outline-none font-medium"
                   style={{ color: 'var(--text-primary)' }}
                   autoFocus
                 />
@@ -1378,7 +1393,8 @@ export default function TopNavPill() {
                       setQuery('');
                       mobileSearchInputRef.current?.focus();
                     }}
-                    className="p-1 rounded-lg text-stone-400 hover:text-white transition-colors active:scale-90"
+                    className="p-1 rounded-lg hover:bg-[var(--bg-card-hover)] transition-colors active:scale-90 shrink-0"
+                    style={{ color: 'var(--text-muted)' }}
                     aria-label="Clear query"
                   >
                     <X size={12} />
@@ -1393,7 +1409,7 @@ export default function TopNavPill() {
               <Link
                 to="/"
                 onClick={() => playChime && playChime('pop')}
-                className="flex items-center gap-2.5 shrink-0 group active:scale-95 transition-transform"
+                className="flex items-center gap-2 shrink-0 group active:scale-95 transition-transform min-w-0"
               >
                 <div
                   className="h-9 w-9 rounded-xl flex items-center justify-center border transition-all duration-200 shrink-0 select-none shadow-md"
@@ -1410,6 +1426,16 @@ export default function TopNavPill() {
                   style={{ color: 'var(--text-primary)' }}
                 >
                   OneDesk
+                </span>
+                <span
+                  className="text-[9.5px] font-bold font-mono px-1.5 py-0.5 rounded-full border leading-none shrink-0"
+                  style={{
+                    background: 'var(--bg-surface)',
+                    borderColor: 'var(--border-subtle)',
+                    color: 'var(--accent-color)',
+                  }}
+                >
+                  v4.12
                 </span>
               </Link>
 
@@ -1435,7 +1461,7 @@ export default function TopNavPill() {
                     aria-label="Notifications"
                   >
                     <Bell size={15} strokeWidth={notifOpen ? 2.3 : 1.8} />
-                    {dueSoon.length > 0 && settings.dueTaskBadges && (
+                    {totalAlerts > 0 && settings.dueTaskBadges && (
                       <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-rose-500 ring-2 ring-[var(--bg-card)] shadow-[0_0_8px_rgba(244,63,94,0.7)] animate-pulse" />
                     )}
                   </button>
@@ -1444,6 +1470,7 @@ export default function TopNavPill() {
                 {/* Mobile Search Trigger Button */}
                 <button
                   type="button"
+                  data-odee-target="nav-search-mobile"
                   onClick={() => {
                     if (playChime) playChime('pop');
                     setSearchOpen(true);
@@ -1501,131 +1528,77 @@ export default function TopNavPill() {
             </>
           )}
         </div>
+      </header>
 
+      {/* Mobile Dropdown Popovers rendered outside <header> so z-50 stacking stays above content/banners */}
         {/* Mobile Notification Popover — FIXED and CENTERED within screen margins, NEVER clips! */}
-        {notifOpen && (
+        {notifRendered && (
           <div
             ref={mobileNotifDropdownRef}
-            className="fixed inset-x-3.5 top-[62px] max-w-sm mx-auto rounded-2xl border shadow-2xl p-4 animate-menu-pop z-50 overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+            className={`md:hidden fixed inset-x-3.5 top-[64px] max-w-sm mx-auto rounded-2xl border p-4 z-50 max-h-[calc(100dvh-84px)] overflow-y-auto custom-scrollbar ${
+              notifOpen ? 'animate-notif-down' : 'animate-notif-up'
+            }`}
             style={{
               background: 'var(--bg-card-solid)',
               borderColor: 'var(--border-card)',
-              backdropFilter: 'blur(40px)',
-              WebkitBackdropFilter: 'blur(40px)',
-              boxShadow: '0 24px 60px rgba(0,0,0,0.7), inset 0 1px 0 rgba(255,255,255,0.12)',
+              backdropFilter: 'blur(16px)',
+              WebkitBackdropFilter: 'blur(16px)',
+              boxShadow: isLight
+                ? '0 18px 42px rgba(15,23,42,0.14)'
+                : '0 24px 60px rgba(0,0,0,0.7), inset 0 1px 0 rgba(255,255,255,0.12)',
+              pointerEvents: notifOpen ? 'auto' : 'none',
             }}
           >
-            <div
-              className="absolute top-0 inset-x-4 h-px pointer-events-none"
-              style={{
-                background: 'linear-gradient(90deg, transparent, rgba(255,255,255,0.22), transparent)',
+            <NotificationPanel
+              dueSoon={dueSoon}
+              todayEvents={todayEvents}
+              todayStr={todayStr}
+              onClose={() => {
+                if (playChime) playChime('pop');
+                setNotifOpen(false);
+              }}
+              onSelectTask={(t) => {
+                if (playChime) playChime('pop');
+                setNotifOpen(false);
+                navigate('/tasks', t?.id ? { state: { openTaskId: t.id } } : undefined);
+              }}
+              onSelectEvent={(ev) => {
+                if (playChime) playChime('pop');
+                setNotifOpen(false);
+                navigate('/calendar', ev?.id ? { state: { openEventId: ev.id } } : undefined);
               }}
             />
-            <div className="flex items-center justify-between mb-3 pb-2.5 border-b" style={{ borderColor: 'var(--border-subtle)' }}>
-              <div className="flex items-center gap-2">
-                <div
-                  className="h-6 w-6 rounded-lg flex items-center justify-center border"
-                  style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
-                >
-                  <Bell size={13} style={{ color: 'var(--accent-color)' }} />
-                </div>
-                <p className="text-xs font-bold" style={{ color: 'var(--text-primary)' }}>Upcoming Deadlines</p>
-              </div>
-              <div className="flex items-center gap-2">
-                {dueSoon.length > 0 && (
-                  <span className="text-[10px] font-bold bg-rose-500/20 text-rose-300 px-2 py-0.5 rounded-full border border-rose-500/30">
-                    {dueSoon.length} due
-                  </span>
-                )}
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (playChime) playChime('pop');
-                    setNotifOpen(false);
-                  }}
-                  className="h-6 w-6 rounded-lg flex items-center justify-center text-stone-400 hover:text-white active:scale-90 transition-all"
-                  aria-label="Close"
-                >
-                  <X size={13} />
-                </button>
-              </div>
-            </div>
-
-            {dueSoon.length === 0 ? (
-              <div className="py-5 text-center">
-                <Check size={22} className="mx-auto text-emerald-400 mb-1 opacity-80" />
-                <p className="text-xs font-semibold" style={{ color: 'var(--text-primary)' }}>All caught up ✓</p>
-                <p className="text-[11px] mt-0.5" style={{ color: 'var(--text-muted)' }}>No urgent deadlines pending</p>
-              </div>
-            ) : (
-              <ul className="space-y-1.5 max-h-60 overflow-y-auto custom-scrollbar">
-                {dueSoon.map(t => (
-                  <li
-                    key={t.id}
-                    className="text-xs p-2.5 rounded-xl cursor-pointer transition-all border active:scale-[0.98]"
-                    style={{
-                      color: 'var(--text-primary)',
-                      background: 'var(--bg-surface)',
-                      borderColor: 'var(--border-subtle)',
-                    }}
-                    onClick={() => {
-                      if (playChime) playChime('pop');
-                      setNotifOpen(false);
-                      navigate('/tasks');
-                    }}
-                  >
-                    <span className="font-semibold block truncate">{t.title}</span>
-                    <span className="block text-[10px] font-mono mt-0.5 text-rose-400 font-medium">Due {t.dueDate}</span>
-                  </li>
-                ))}
-              </ul>
-            )}
           </div>
         )}
 
-        {/* Mobile Search Results Dropdown — FIXED and CENTERED within screen margins, NEVER clips! */}
-        {searchOpen && query.trim() && (
+        {/* Mobile Search Results Dropdown — Unified Search View, NEVER clips! */}
+        {searchOpen && (
           <div
             ref={mobileSearchDropdownRef}
-            className="fixed inset-x-3.5 top-[62px] max-w-sm mx-auto rounded-2xl border shadow-2xl p-4 space-y-3 animate-menu-pop z-50 overflow-y-auto max-h-[70vh]"
+            onClick={(e) => e.stopPropagation()}
+            className="md:hidden fixed inset-x-3.5 top-[62px] max-w-sm mx-auto rounded-2xl border shadow-2xl p-4 space-y-3 animate-menu-pop z-50 overflow-y-auto max-h-[min(64dvh,calc(100dvh-84px))] custom-scrollbar"
             style={{
               background: 'var(--bg-card-solid)',
               borderColor: 'var(--border-card)',
-              backdropFilter: 'blur(40px)',
-              WebkitBackdropFilter: 'blur(40px)',
-              boxShadow: '0 24px 60px rgba(0,0,0,0.7), inset 0 1px 0 rgba(255,255,255,0.12)',
+              backdropFilter: 'blur(16px)',
+              WebkitBackdropFilter: 'blur(16px)',
+              boxShadow: isLight
+                ? '0 18px 42px rgba(15,23,42,0.14)'
+                : '0 24px 60px rgba(0,0,0,0.7), inset 0 1px 0 rgba(255,255,255,0.12)',
             }}
           >
-            <div
-              className="absolute top-0 inset-x-4 h-px pointer-events-none"
-              style={{
-                background: 'linear-gradient(90deg, transparent, rgba(255,255,255,0.22), transparent)',
-              }}
+            <SearchDropdownView
+              results={results}
+              query={query}
+              totalCount={totalResultsCount}
+              theme={theme}
+              recentSearches={recentSearches}
+              activeItemKey={activeItemKey}
+              onClearRecent={() => setRecentSearches(clearRecentSearches())}
+              onSelect={handleSelectSearchResult}
+              onSeeCategory={(cat) => handleSelectSearchResult(null, cat)}
             />
-            {results.themes.length > 0 && (
-              <ThemeSearchGroup
-                items={results.themes}
-                currentTheme={theme}
-                onSelect={(themeId) => {
-                  setTheme(themeId);
-                  if (playChime) playChime('success');
-                  setSearchOpen(false);
-                  setQuery('');
-                }}
-              />
-            )}
-            {results.settings.length > 0 && (
-              <SettingsSearchGroup
-                items={results.settings}
-                onSelect={(item) => { if (playChime) playChime('pop'); setSearchOpen(false); setQuery(''); navigate(item.path, { state: item.navState || {} }); }}
-              />
-            )}
-            <SearchGroup label="Tasks"    count={results.tasks.length}  items={results.tasks.map(t  => t.title)}  onSee={() => { if (playChime) playChime('pop'); setSearchOpen(false); navigate('/tasks'); }} />
-            <SearchGroup label="Notes"    count={results.notes.length}  items={results.notes.map(n  => n.title)}  onSee={() => { if (playChime) playChime('pop'); setSearchOpen(false); navigate('/notes'); }} />
-            <SearchGroup label="Schedule" count={results.events.length} items={results.events.map(e => e.title)} onSee={() => { if (playChime) playChime('pop'); setSearchOpen(false); navigate('/calendar'); }} />
-            {results.notes.length + results.tasks.length + results.events.length + results.settings.length + results.themes.length === 0 && (
-              <p className="text-xs py-3 text-center" style={{ color: 'var(--text-muted)' }}>No results for &ldquo;{query}&rdquo;.</p>
-            )}
           </div>
         )}
 
@@ -1634,13 +1607,15 @@ export default function TopNavPill() {
           <div
             ref={mobileProfileDropdownRef}
             onClick={(e) => e.stopPropagation()}
-            className="fixed right-3.5 top-[62px] w-64 rounded-2xl border shadow-2xl animate-menu-pop z-50 overflow-hidden"
+            className="md:hidden fixed right-3.5 top-[62px] w-64 max-w-[calc(100vw-28px)] rounded-2xl border shadow-2xl animate-menu-pop z-50 overflow-hidden"
             style={{
               background: 'var(--bg-card-solid)',
               borderColor: 'var(--border-card)',
-              backdropFilter: 'blur(40px)',
-              WebkitBackdropFilter: 'blur(40px)',
-              boxShadow: '0 24px 60px rgba(0,0,0,0.7), inset 0 1px 0 rgba(255,255,255,0.12)',
+              backdropFilter: 'blur(16px)',
+              WebkitBackdropFilter: 'blur(16px)',
+              boxShadow: isLight
+                ? '0 18px 42px rgba(15,23,42,0.14)'
+                : '0 24px 60px rgba(0,0,0,0.7), inset 0 1px 0 rgba(255,255,255,0.12)',
             }}
           >
             <div
@@ -1675,10 +1650,8 @@ export default function TopNavPill() {
                   setProfileOpen(false);
                   navigate('/settings');
                 }}
-                className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold transition-all cursor-pointer active:scale-95"
+                className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold transition-all cursor-pointer active:scale-95 hover:bg-[var(--bg-surface)]"
                 style={{ color: 'var(--text-primary)' }}
-                onMouseEnter={e => e.currentTarget.style.background = 'var(--bg-surface)'}
-                onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
               >
                 <span
                   className="h-6 w-6 rounded-lg flex items-center justify-center shrink-0 border"
@@ -1691,9 +1664,7 @@ export default function TopNavPill() {
               <button
                 type="button"
                 onClick={handleLogout}
-                className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold transition-all text-rose-400 cursor-pointer active:scale-95"
-                onMouseEnter={e => e.currentTarget.style.background = 'rgba(251,113,133,0.08)'}
-                onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
+                className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold transition-all text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 cursor-pointer active:scale-95"
               >
                 <span className="h-6 w-6 rounded-lg flex items-center justify-center shrink-0 border border-rose-500/30 bg-rose-500/10">
                   <LogOut size={12} />
@@ -1703,7 +1674,6 @@ export default function TopNavPill() {
             </div>
           </div>
         )}
-      </header>
 
       {/* ════════════════════════════════════════════
           MOBILE BOTTOM BAR  (< md)
@@ -1717,7 +1687,9 @@ export default function TopNavPill() {
       >
         {/* Simple Squircle Dock Shell — 100% Theme Adaptive (No Glass Gimmicks) */}
         <div
-          className="relative w-full h-[64px] rounded-[24px] border px-2 grid grid-cols-5 items-center justify-items-center transition-all duration-200 z-10"
+          ref={mobileDockRef}
+          data-odee-target="nav-bottom-dock-mobile"
+          className="relative w-full h-[64px] rounded-3xl border px-2 grid grid-cols-5 items-center justify-items-center transition-all duration-200 z-10"
           style={{
             background: 'var(--bg-card-solid)',
             borderColor: 'var(--border-card)',
@@ -1726,24 +1698,30 @@ export default function TopNavPill() {
               : '0 12px 30px -4px rgba(0, 0, 0, 0.6), 0 2px 6px -1px rgba(0, 0, 0, 0.35)',
           }}
         >
+          <SlidingIndicator
+            containerRef={mobileDockRef}
+            activeKey={activeDockKey}
+            persistKey="mobile-dock"
+            className="rounded-2xl"
+            style={{
+              background: isLight
+                ? 'color-mix(in srgb, var(--accent-color) 16%, transparent)'
+                : 'color-mix(in srgb, var(--accent-color) 22%, transparent)',
+            }}
+          />
+
           {/* 1. Home */}
           <NavLink
             to="/"
             end
             onClick={() => playChime && playChime('pop')}
-            className="flex flex-col items-center justify-center w-full h-full py-1 group cursor-pointer select-none active:scale-95 transition-transform"
+            className="relative z-10 flex flex-col items-center justify-center w-full h-full py-1 group cursor-pointer select-none active:scale-95 transition-transform"
           >
             {({ isActive }) => (
               <>
                 <div
-                  className="w-[52px] h-[32px] rounded-[16px] flex items-center justify-center transition-all duration-200 relative"
-                  style={{
-                    background: isActive
-                      ? (isLight
-                          ? 'color-mix(in srgb, var(--accent-color) 16%, transparent)'
-                          : 'color-mix(in srgb, var(--accent-color) 22%, transparent)')
-                      : 'transparent',
-                  }}
+                  data-slide-key="/"
+                  className="w-11 xs:w-[52px] h-[32px] rounded-2xl flex items-center justify-center relative"
                 >
                   <LayoutGrid
                     size={18}
@@ -1775,19 +1753,13 @@ export default function TopNavPill() {
           <NavLink
             to="/tasks"
             onClick={() => playChime && playChime('pop')}
-            className="flex flex-col items-center justify-center w-full h-full py-1 group cursor-pointer select-none active:scale-95 transition-transform"
+            className="relative z-10 flex flex-col items-center justify-center w-full h-full py-1 group cursor-pointer select-none active:scale-95 transition-transform"
           >
             {({ isActive }) => (
               <>
                 <div
-                  className="w-[52px] h-[32px] rounded-[16px] flex items-center justify-center transition-all duration-200 relative"
-                  style={{
-                    background: isActive
-                      ? (isLight
-                          ? 'color-mix(in srgb, var(--accent-color) 16%, transparent)'
-                          : 'color-mix(in srgb, var(--accent-color) 22%, transparent)')
-                      : 'transparent',
-                  }}
+                  data-slide-key="/tasks"
+                  className="w-11 xs:w-[52px] h-[32px] rounded-2xl flex items-center justify-center relative"
                 >
                   <CircleCheck
                     size={18}
@@ -1818,15 +1790,16 @@ export default function TopNavPill() {
           {/* 3. More (Quick Sheet Trigger — Resting Pill) */}
           <button
             type="button"
+            data-odee-target="nav-more-mobile"
             onClick={() => {
               if (playChime) playChime('pop');
               setMobileQuickSheetOpen(prev => !prev);
             }}
-            className="flex flex-col items-center justify-center w-full h-full py-1 group cursor-pointer select-none active:scale-95 transition-transform"
+            className="relative z-10 flex flex-col items-center justify-center w-full h-full py-1 group cursor-pointer select-none active:scale-95 transition-transform"
             aria-label="More actions"
           >
             <div
-              className="w-[52px] h-[32px] rounded-[16px] flex items-center justify-center transition-all duration-200 relative"
+              className="w-11 xs:w-[52px] h-[32px] rounded-2xl flex items-center justify-center transition-all duration-200 relative"
               style={{
                 background: mobileQuickSheetOpen
                   ? (isLight
@@ -1863,19 +1836,13 @@ export default function TopNavPill() {
           <NavLink
             to="/calendar"
             onClick={() => playChime && playChime('pop')}
-            className="flex flex-col items-center justify-center w-full h-full py-1 group cursor-pointer select-none active:scale-95 transition-transform"
+            className="relative z-10 flex flex-col items-center justify-center w-full h-full py-1 group cursor-pointer select-none active:scale-95 transition-transform"
           >
             {({ isActive }) => (
               <>
                 <div
-                  className="w-[52px] h-[32px] rounded-[16px] flex items-center justify-center transition-all duration-200 relative"
-                  style={{
-                    background: isActive
-                      ? (isLight
-                          ? 'color-mix(in srgb, var(--accent-color) 16%, transparent)'
-                          : 'color-mix(in srgb, var(--accent-color) 22%, transparent)')
-                      : 'transparent',
-                  }}
+                  data-slide-key="/calendar"
+                  className="w-11 xs:w-[52px] h-[32px] rounded-2xl flex items-center justify-center relative"
                 >
                   <CalendarDays
                     size={18}
@@ -1907,19 +1874,13 @@ export default function TopNavPill() {
           <NavLink
             to="/notes"
             onClick={() => playChime && playChime('pop')}
-            className="flex flex-col items-center justify-center w-full h-full py-1 group cursor-pointer select-none active:scale-95 transition-transform"
+            className="relative z-10 flex flex-col items-center justify-center w-full h-full py-1 group cursor-pointer select-none active:scale-95 transition-transform"
           >
             {({ isActive }) => (
               <>
                 <div
-                  className="w-[52px] h-[32px] rounded-[16px] flex items-center justify-center transition-all duration-200 relative"
-                  style={{
-                    background: isActive
-                      ? (isLight
-                          ? 'color-mix(in srgb, var(--accent-color) 16%, transparent)'
-                          : 'color-mix(in srgb, var(--accent-color) 22%, transparent)')
-                      : 'transparent',
-                  }}
+                  data-slide-key="/notes"
+                  className="w-11 xs:w-[52px] h-[32px] rounded-2xl flex items-center justify-center relative"
                 >
                   <FileText
                     size={18}
@@ -1954,6 +1915,7 @@ export default function TopNavPill() {
           Clean Theme-Adaptive Sheet (No Glass Reflections, No Border Glow)
       ════════════════════════════════════════════ */}
       <div
+        data-no-page-swipe="true"
         className={`md:hidden fixed inset-0 z-50 flex items-end justify-center sheet-container-smooth ${
           mobileQuickSheetOpen ? 'open' : ''
         }`}
@@ -1961,40 +1923,46 @@ export default function TopNavPill() {
       >
         {/* Subtle Backdrop with buttery fade */}
         <div
-          className="fixed inset-0 bg-black/60 sheet-backdrop-smooth"
+          ref={moreSheetBackdropRef}
+          className="fixed inset-0 overlay-backdrop sheet-backdrop-smooth"
           onMouseDown={(e) => {
             e.preventDefault();
             e.stopPropagation();
           }}
-          onTouchEnd={(e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            setMobileQuickSheetOpen(false);
-          }}
           onClick={(e) => {
             e.preventDefault();
             e.stopPropagation();
+            if (playChime) playChime('pop');
             setMobileQuickSheetOpen(false);
           }}
         />
 
-        {/* Sheet Panel — 100% Theme Adaptive Canvas with Butter-Smooth Slide Up & Down */}
+        {/* Sheet Panel — 100% Theme Adaptive Canvas with Butter-Smooth Slide Up & Interactive Swipe Down */}
         <div
-          className="relative w-full rounded-t-[32px] border-t border-x p-5 pt-3.5 sheet-panel-smooth z-10 max-h-[85vh] overflow-y-auto custom-scrollbar overflow-hidden"
-          onTouchStart={handleTouchStart}
-          onTouchEnd={handleTouchEnd}
-            style={{
-              background: 'var(--bg-card-solid)',
-              borderColor: 'var(--border-card)',
-              boxShadow: isLight
-                ? '0 -10px 30px rgba(0, 0, 0, 0.08)'
-                : '0 -12px 36px rgba(0, 0, 0, 0.65)',
-              paddingBottom: 'max(1.75rem, env(safe-area-inset-bottom, 1.75rem))',
-            }}
-          >
+          ref={moreSheetPanelRef}
+          onClickCapture={(e) => {
+            if (performance.now() - lastMoreDragAtRef.current < 260) {
+              e.preventDefault();
+              e.stopPropagation();
+            }
+          }}
+          className="relative w-full rounded-t-3xl border-t border-x p-4 sm:p-5 pt-3.5 sheet-panel-smooth z-10 max-h-[85dvh] overflow-y-auto custom-scrollbar"
+          style={{
+            background: 'var(--bg-card-solid)',
+            borderColor: 'var(--border-card)',
+            boxShadow: isLight
+              ? '0 -10px 30px rgba(0, 0, 0, 0.08)'
+              : '0 -12px 36px rgba(0, 0, 0, 0.65)',
+            paddingBottom: 'max(1.75rem, env(safe-area-inset-bottom, 1.75rem))',
+            touchAction: 'pan-y',
+            overscrollBehavior: 'contain',
+          }}
+        >
+          <div data-more-drag-header="true" style={{ touchAction: 'none' }}>
             {/* Minimal Centered Drag Handle */}
             <div
-              className="h-1.5 w-12 rounded-full mx-auto mb-4 opacity-30"
+              ref={moreSheetHandleRef}
+              className="h-1.5 w-12 rounded-full mx-auto mb-4 opacity-30 transition-all duration-150"
               style={{ background: 'var(--text-muted)' }}
             />
 
@@ -2017,13 +1985,16 @@ export default function TopNavPill() {
                   className="text-xs font-normal mt-0.5"
                   style={{ color: 'var(--text-muted)' }}
                 >
-                  Settings, themes &amp; arcade
+                  Settings, themes &amp; arcade · Swipe down to close
                 </p>
               </div>
               <button
                 type="button"
-                onClick={() => setMobileQuickSheetOpen(false)}
-                className="h-8 w-8 rounded-full flex items-center justify-center border transition-all active:scale-90 cursor-pointer"
+                onClick={() => {
+                  if (playChime) playChime('pop');
+                  setMobileQuickSheetOpen(false);
+                }}
+                className="h-9 w-9 shrink-0 rounded-xl flex items-center justify-center border transition-all active:scale-90 cursor-pointer"
                 style={{
                   background: 'var(--bg-surface)',
                   borderColor: 'var(--border-subtle)',
@@ -2034,6 +2005,7 @@ export default function TopNavPill() {
                 <X size={15} />
               </button>
             </div>
+          </div>
 
             {/* 3 Theme-Consistent Action Cards (Clean, No Glow) */}
             <div className="space-y-2.5 relative z-10">
@@ -2045,15 +2017,15 @@ export default function TopNavPill() {
                   setMobileQuickSheetOpen(false);
                   navigate('/settings');
                 }}
-                className="w-full flex items-center justify-between p-3.5 sm:p-4 rounded-[20px] border transition-all duration-200 text-left active:scale-[0.98] group relative overflow-hidden cursor-pointer"
+                className="w-full flex items-center justify-between p-3.5 sm:p-4 rounded-2xl border transition-all duration-200 text-left active:scale-[0.98] group relative overflow-hidden cursor-pointer"
                 style={{
                   background: 'var(--bg-surface)',
                   borderColor: 'var(--border-card)',
                 }}
               >
-                <div className="flex items-center gap-3.5 min-w-0">
+                <div className="flex items-center gap-3 sm:gap-3.5 flex-1 min-w-0">
                   <div
-                    className="h-11 w-11 rounded-[14px] flex items-center justify-center shrink-0 border transition-transform duration-200 group-hover:scale-105"
+                    className="h-11 w-11 rounded-xl flex items-center justify-center shrink-0 border transition-transform duration-200 group-hover:scale-105"
                     style={{
                       background: 'var(--bg-card-solid)',
                       borderColor: 'var(--border-subtle)',
@@ -2078,7 +2050,7 @@ export default function TopNavPill() {
                   </div>
                 </div>
                 <div
-                  className="h-8 w-8 rounded-full flex items-center justify-center shrink-0 border transition-transform duration-200 group-hover:translate-x-0.5"
+                  className="h-8 w-8 rounded-xl flex items-center justify-center shrink-0 border transition-transform duration-200 group-hover:translate-x-0.5"
                   style={{
                     background: 'var(--bg-card-solid)',
                     borderColor: 'var(--border-subtle)',
@@ -2097,15 +2069,15 @@ export default function TopNavPill() {
                   setMobileQuickSheetOpen(false);
                   navigate('/appearance');
                 }}
-                className="w-full flex items-center justify-between p-3.5 sm:p-4 rounded-[20px] border transition-all duration-200 text-left active:scale-[0.98] group relative overflow-hidden cursor-pointer"
+                className="w-full flex items-center justify-between p-3.5 sm:p-4 rounded-2xl border transition-all duration-200 text-left active:scale-[0.98] group relative overflow-hidden cursor-pointer"
                 style={{
                   background: 'var(--bg-surface)',
                   borderColor: 'var(--border-card)',
                 }}
               >
-                <div className="flex items-center gap-3.5 min-w-0">
+                <div className="flex items-center gap-3 sm:gap-3.5 flex-1 min-w-0">
                   <div
-                    className="h-11 w-11 rounded-[14px] flex items-center justify-center shrink-0 border transition-transform duration-200 group-hover:scale-105"
+                    className="h-11 w-11 rounded-xl flex items-center justify-center shrink-0 border transition-transform duration-200 group-hover:scale-105"
                     style={{
                       background: 'var(--bg-card-solid)',
                       borderColor: 'var(--border-subtle)',
@@ -2114,8 +2086,8 @@ export default function TopNavPill() {
                   >
                     <Palette size={20} strokeWidth={2.2} />
                   </div>
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                       <div
                         className="text-[15px] font-bold tracking-tight"
                         style={{ color: 'var(--text-primary)' }}
@@ -2123,7 +2095,7 @@ export default function TopNavPill() {
                         Themes
                       </div>
                       <span
-                        className="text-[10px] font-bold px-2.5 py-0.5 rounded-full border uppercase tracking-wider transition-all"
+                        className="text-[10px] font-bold px-2 py-0.5 rounded-lg border uppercase tracking-wider transition-all leading-tight break-words max-w-full"
                         style={{
                           background: 'var(--bg-card-solid)',
                           borderColor: 'var(--accent-color)',
@@ -2142,7 +2114,7 @@ export default function TopNavPill() {
                   </div>
                 </div>
                 <div
-                  className="h-8 w-8 rounded-full flex items-center justify-center shrink-0 border transition-transform duration-200 group-hover:translate-x-0.5"
+                  className="h-8 w-8 rounded-xl flex items-center justify-center shrink-0 border transition-transform duration-200 group-hover:translate-x-0.5"
                   style={{
                     background: 'var(--bg-card-solid)',
                     borderColor: 'var(--border-subtle)',
@@ -2161,15 +2133,15 @@ export default function TopNavPill() {
                   setMobileQuickSheetOpen(false);
                   navigate('/fun-zone');
                 }}
-                className="w-full flex items-center justify-between p-3.5 sm:p-4 rounded-[20px] border transition-all duration-200 text-left active:scale-[0.98] group relative overflow-hidden cursor-pointer"
+                className="w-full flex items-center justify-between p-3.5 sm:p-4 rounded-2xl border transition-all duration-200 text-left active:scale-[0.98] group relative overflow-hidden cursor-pointer"
                 style={{
                   background: 'var(--bg-surface)',
                   borderColor: 'var(--border-card)',
                 }}
               >
-                <div className="flex items-center gap-3.5 min-w-0">
+                <div className="flex items-center gap-3 sm:gap-3.5 flex-1 min-w-0">
                   <div
-                    className="h-11 w-11 rounded-[14px] flex items-center justify-center shrink-0 border transition-transform duration-200 group-hover:scale-105"
+                    className="h-11 w-11 rounded-xl flex items-center justify-center shrink-0 border transition-transform duration-200 group-hover:scale-105"
                     style={{
                       background: 'var(--bg-card-solid)',
                       borderColor: 'var(--border-subtle)',
@@ -2194,7 +2166,7 @@ export default function TopNavPill() {
                   </div>
                 </div>
                 <div
-                  className="h-8 w-8 rounded-full flex items-center justify-center shrink-0 border transition-transform duration-200 group-hover:translate-x-0.5"
+                  className="h-8 w-8 rounded-xl flex items-center justify-center shrink-0 border transition-transform duration-200 group-hover:translate-x-0.5"
                   style={{
                     background: 'var(--bg-card-solid)',
                     borderColor: 'var(--border-subtle)',
@@ -2211,9 +2183,43 @@ export default function TopNavPill() {
   );
 }
 
-/* ── Unified Search Dropdown View ── */
-function SearchDropdownView({ results, query, totalCount, theme, onSelect, onSeeCategory }) {
+/* ── Match Highlight Helper ── */
+function HighlightText({ text, query }) {
+  const parts = splitHighlight(text, query);
+  return (
+    <>
+      {parts.map((part, idx) =>
+        part.match ? (
+          <mark
+            key={idx}
+            className="bg-transparent font-extrabold underline decoration-2 underline-offset-2"
+            style={{ color: 'var(--accent-color)' }}
+          >
+            {part.text}
+          </mark>
+        ) : (
+          <span key={idx}>{part.text}</span>
+        )
+      )}
+    </>
+  );
+}
+
+/* ── Unified Dynamic Search Dropdown View ── */
+function SearchDropdownView({
+  results,
+  query,
+  totalCount,
+  theme,
+  recentSearches = [],
+  activeItemKey = null,
+  onClearRecent,
+  onSelect,
+  onSeeCategory,
+}) {
   const isDefault = results.isDefault;
+  const qTrim = (query || '').trim();
+  const order = results.sectionOrder || ['pages', 'actions', 'settings', 'themes', 'tasks', 'notes', 'events'];
 
   return (
     <div className="space-y-3.5">
@@ -2224,7 +2230,7 @@ function SearchDropdownView({ results, query, totalCount, theme, onSelect, onSee
             <>
               <Compass size={13} style={{ color: 'var(--accent-color)' }} />
               <span className="text-[11px] font-bold uppercase tracking-wider" style={{ color: 'var(--text-primary)' }}>
-                Quick Launcher &amp; Actions
+                Smart Launcher &amp; Context
               </span>
             </>
           ) : (
@@ -2246,85 +2252,271 @@ function SearchDropdownView({ results, query, totalCount, theme, onSelect, onSee
           )}
         </div>
         <span className="text-[10px] font-mono" style={{ color: 'var(--text-muted)' }}>
-          {isDefault ? 'Explore' : 'Global Search'}
+          {isDefault ? 'Dynamic' : 'Fuzzy Ranked'}
         </span>
       </div>
 
-      {/* Pages Section */}
-      {results.pages && results.pages.length > 0 && (
-        <PageSearchGroup items={results.pages} onSelect={onSelect} />
-      )}
-
-      {/* Quick Actions Section */}
-      {results.actions && results.actions.length > 0 && (
-        <ActionSearchGroup items={results.actions} onSelect={onSelect} />
-      )}
-
-      {/* Settings Section */}
-      {results.settings && results.settings.length > 0 && (
-        <SettingsSearchGroup items={results.settings} onSelect={onSelect} />
-      )}
-
-      {/* Themes Section */}
-      {results.themes && results.themes.length > 0 && (
-        <ThemeSearchGroup
-          items={results.themes}
-          currentTheme={theme}
-          onSelect={(themeId) => onSelect(themeId, 'theme')}
+      {/* Recent Searches (Shown when input is empty) */}
+      {isDefault && recentSearches.length > 0 && (
+        <RecentSearchGroup
+          items={recentSearches}
+          activeItemKey={activeItemKey}
+          onClear={onClearRecent}
+          onSelect={(rec) => onSelect(rec.payload, rec.type)}
         />
       )}
 
-      {/* User Data Sections */}
-      {!isDefault && (
-        <>
-          <SearchGroup
-            label="Tasks"
-            count={results.tasks.length}
-            items={results.tasks.map(t => t.title)}
-            onSee={() => onSeeCategory('task')}
-          />
-          <SearchGroup
-            label="Notes"
-            count={results.notes.length}
-            items={results.notes.map(n => n.title)}
-            onSee={() => onSeeCategory('note')}
-          />
-          <SearchGroup
-            label="Schedule"
-            count={results.events.length}
-            items={results.events.map(e => e.title)}
-            onSee={() => onSeeCategory('event')}
-          />
-        </>
-      )}
+      {/* Relevance-Ranked Dynamic Sections */}
+      {order.map((sec) => {
+        if (sec === 'pages' && results.pages?.length > 0) {
+          return (
+            <PageSearchGroup
+              key="pages"
+              items={results.pages}
+              query={query}
+              activeItemKey={activeItemKey}
+              onSelect={onSelect}
+            />
+          );
+        }
+        if (sec === 'actions' && results.actions?.length > 0) {
+          return (
+            <ActionSearchGroup
+              key="actions"
+              items={results.actions}
+              query={query}
+              activeItemKey={activeItemKey}
+              onSelect={onSelect}
+            />
+          );
+        }
+        if (sec === 'settings' && results.settings?.length > 0) {
+          return (
+            <SettingsSearchGroup
+              key="settings"
+              items={results.settings}
+              query={query}
+              activeItemKey={activeItemKey}
+              onSelect={onSelect}
+            />
+          );
+        }
+        if (sec === 'themes' && results.themes?.length > 0) {
+          return (
+            <ThemeSearchGroup
+              key="themes"
+              items={results.themes}
+              query={query}
+              activeItemKey={activeItemKey}
+              currentTheme={theme}
+              onSelect={(themeId) => onSelect(themeId, 'theme')}
+            />
+          );
+        }
+        if (sec === 'tasks' && results.tasks?.length > 0) {
+          return (
+            <DataSearchGroup
+              key="tasks"
+              label="Tasks"
+              kind="task"
+              items={results.tasks}
+              query={query}
+              activeItemKey={activeItemKey}
+              onSelectItem={(t) => onSelect(t, 'task')}
+              onSeeAll={() => onSeeCategory('task')}
+            />
+          );
+        }
+        if (sec === 'notes' && results.notes?.length > 0) {
+          return (
+            <DataSearchGroup
+              key="notes"
+              label="Notes"
+              kind="note"
+              items={results.notes}
+              query={query}
+              activeItemKey={activeItemKey}
+              onSelectItem={(n) => onSelect(n, 'note')}
+              onSeeAll={() => onSeeCategory('note')}
+            />
+          );
+        }
+        if (sec === 'events' && results.events?.length > 0) {
+          return (
+            <DataSearchGroup
+              key="events"
+              label="Schedule"
+              kind="event"
+              items={results.events}
+              query={query}
+              activeItemKey={activeItemKey}
+              onSelectItem={(ev) => onSelect(ev, 'event')}
+              onSeeAll={() => onSeeCategory('event')}
+            />
+          );
+        }
+        return null;
+      })}
 
       {/* Empty State */}
       {!isDefault && totalCount === 0 && (
-        <div className="py-6 px-4 text-center">
+        <div className="py-4 px-3 text-center">
           <p className="text-xs font-semibold" style={{ color: 'var(--text-primary)' }}>
-            No results found for &ldquo;{query}&rdquo;
+            No matches for &ldquo;{query}&rdquo;
           </p>
           <p className="text-[11px] mt-1 leading-relaxed" style={{ color: 'var(--text-muted)' }}>
-            Try searching for <span style={{ color: 'var(--accent-color)' }}>tasks</span>, <span style={{ color: 'var(--accent-color)' }}>notes</span>, <span style={{ color: 'var(--accent-color)' }}>themes</span>, <span style={{ color: 'var(--accent-color)' }}>funzone</span>, <span style={{ color: 'var(--accent-color)' }}>feedback</span>, or <span style={{ color: 'var(--accent-color)' }}>app info</span>.
+            Create it instantly below or try <span style={{ color: 'var(--accent-color)' }}>bubble pop</span>, <span style={{ color: 'var(--accent-color)' }}>quotes</span>, <span style={{ color: 'var(--accent-color)' }}>themes</span>, or <span style={{ color: 'var(--accent-color)' }}>app info</span>.
           </p>
         </div>
       )}
 
+      {/* Dynamic Quick-Create Command Fallback when typing */}
+      {qTrim.length >= 2 && (
+        <QuickCreateFallbackGroup
+          queryText={qTrim}
+          activeItemKey={activeItemKey}
+          onSelect={onSelect}
+        />
+      )}
+
       {/* Footer shortcut tip */}
-      <div className="pt-2 border-t flex items-center justify-between text-[10px]" style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-muted)' }}>
-        <span className="flex items-center gap-1">
-          <kbd className="px-1.5 py-0.5 rounded border font-mono text-[9px]" style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}>Esc</kbd> dismiss
+      <div className="pt-2 border-t flex flex-wrap items-center justify-between gap-2 text-[10px]" style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-muted)' }}>
+        <span className="flex items-center gap-1.5">
+          <kbd className="px-1.5 py-0.5 rounded border font-mono text-[9px]" style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}>↑↓</kbd> navigate
+          <kbd className="px-1.5 py-0.5 rounded border font-mono text-[9px] ml-1" style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}>↵</kbd> open
         </span>
-        <span className="flex items-center gap-1">
-          <kbd className="px-1.5 py-0.5 rounded border font-mono text-[9px]" style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}>Ctrl+K</kbd> search anytime
+        <span className="flex items-center gap-1.5">
+          <kbd className="px-1.5 py-0.5 rounded border font-mono text-[9px]" style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}>Esc</kbd> close
         </span>
       </div>
     </div>
   );
 }
 
+/* ── Recent searches group ── */
+function RecentSearchGroup({ items, activeItemKey, onClear, onSelect }) {
+  if (!items || items.length === 0) return null;
+  return (
+    <div>
+      <div className="flex items-center justify-between mb-1.5">
+        <div className="flex items-center gap-1.5">
+          <Clock size={10} style={{ color: 'var(--accent-color)' }} />
+          <p className="text-[10px] font-bold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
+            Recent
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={onClear}
+          className="text-[10px] font-semibold cursor-pointer hover:underline"
+          style={{ color: 'var(--text-muted)' }}
+        >
+          Clear
+        </button>
+      </div>
+      <ul className="space-y-1">
+        {items.map((rec) => {
+          const isKeyActive = activeItemKey === `recent-${rec.key}`;
+          return (
+            <li
+              key={rec.key}
+              ref={(el) => {
+                if (isKeyActive && el) el.scrollIntoView({ block: 'nearest' });
+              }}
+              onClick={() => onSelect(rec)}
+              className="flex items-center justify-between gap-2 text-xs py-1.5 px-2.5 rounded-xl cursor-pointer transition-colors"
+              style={{
+                background: isKeyActive ? 'var(--bg-surface)' : 'transparent',
+                border: isKeyActive ? '1px solid color-mix(in srgb, var(--accent-color) 40%, transparent)' : '1px solid transparent',
+                color: 'var(--text-primary)',
+              }}
+              onMouseEnter={e => { if (!isKeyActive) e.currentTarget.style.background = 'var(--bg-surface)'; }}
+              onMouseLeave={e => { if (!isKeyActive) e.currentTarget.style.background = 'transparent'; }}
+            >
+              <span className="truncate font-medium">{rec.label}</span>
+              <span
+                className="text-[9px] uppercase font-mono px-1.5 py-0.5 rounded shrink-0"
+                style={{ background: 'var(--bg-surface)', color: 'var(--text-muted)' }}
+              >
+                {rec.type}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
+/* ── Quick-Create Fallback Group ── */
+function QuickCreateFallbackGroup({ queryText, activeItemKey, onSelect }) {
+  const fallbacks = [
+    {
+      key: 'quick-task-fallback',
+      label: `Add task "${queryText}"`,
+      icon: CheckSquare,
+      color: '#f43f5e',
+      action: 'quickCreateTask',
+    },
+    {
+      key: 'quick-note-fallback',
+      label: `Create note "${queryText}"`,
+      icon: FileText,
+      color: '#10b981',
+      action: 'quickCreateNote',
+    },
+    {
+      key: 'quick-event-fallback',
+      label: `Schedule "${queryText}"`,
+      icon: CalendarPlus,
+      color: '#f59e0b',
+      action: 'quickCreateEvent',
+    },
+  ];
+
+  return (
+    <div className="pt-2 border-t" style={{ borderColor: 'var(--border-subtle)' }}>
+      <div className="flex items-center gap-1.5 mb-1.5">
+        <Plus size={10} style={{ color: 'var(--accent-color)' }} />
+        <p className="text-[10px] font-bold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
+          Quick Capture
+        </p>
+      </div>
+      <ul className="space-y-1">
+        {fallbacks.map((fb) => {
+          const Icon = fb.icon;
+          const isKeyActive = activeItemKey === fb.key;
+          return (
+            <li
+              key={fb.key}
+              ref={(el) => {
+                if (isKeyActive && el) el.scrollIntoView({ block: 'nearest' });
+              }}
+              onClick={() => onSelect({ action: fb.action, prefill: queryText }, 'action')}
+              className="flex items-center justify-between gap-2 text-xs py-1.5 px-2.5 rounded-xl cursor-pointer transition-colors"
+              style={{
+                background: isKeyActive ? 'var(--bg-surface)' : 'transparent',
+                border: isKeyActive ? '1px solid color-mix(in srgb, var(--accent-color) 40%, transparent)' : '1px solid transparent',
+                color: 'var(--text-primary)',
+              }}
+              onMouseEnter={e => { if (!isKeyActive) e.currentTarget.style.background = 'var(--bg-surface)'; }}
+              onMouseLeave={e => { if (!isKeyActive) e.currentTarget.style.background = 'transparent'; }}
+            >
+              <div className="flex items-center gap-2 min-w-0">
+                <Icon size={13} style={{ color: fb.color }} className="shrink-0" />
+                <span className="truncate font-semibold">{fb.label}</span>
+              </div>
+              <ArrowRight size={12} className="shrink-0 opacity-60" style={{ color: 'var(--accent-color)' }} />
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
 /* ── Pages search result group ── */
-function PageSearchGroup({ items, onSelect }) {
+function PageSearchGroup({ items, query, activeItemKey, onSelect }) {
   if (!items || items.length === 0) return null;
   return (
     <div>
@@ -2337,13 +2529,21 @@ function PageSearchGroup({ items, onSelect }) {
       <ul className="space-y-1">
         {items.map((item) => {
           const Icon = item.icon;
+          const isKeyActive = activeItemKey === `page-${item.id}`;
           return (
             <li
               key={item.id}
+              ref={(el) => {
+                if (isKeyActive && el) el.scrollIntoView({ block: 'nearest' });
+              }}
               onClick={() => onSelect(item, 'page')}
               className="flex items-start gap-2.5 text-xs py-2 px-2.5 rounded-xl cursor-pointer group transition-colors"
-              onMouseEnter={e => e.currentTarget.style.background = 'var(--bg-surface)'}
-              onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
+              style={{
+                background: isKeyActive ? 'var(--bg-surface)' : 'transparent',
+                border: isKeyActive ? '1px solid color-mix(in srgb, var(--accent-color) 40%, transparent)' : '1px solid transparent',
+              }}
+              onMouseEnter={e => { if (!isKeyActive) e.currentTarget.style.background = 'var(--bg-surface)'; }}
+              onMouseLeave={e => { if (!isKeyActive) e.currentTarget.style.background = 'transparent'; }}
             >
               <div
                 className="w-7 h-7 rounded-lg flex items-center justify-center shrink-0 border transition-transform group-hover:scale-105 mt-0.5"
@@ -2358,7 +2558,7 @@ function PageSearchGroup({ items, onSelect }) {
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-1.5">
                   <span className="font-semibold text-[11.5px] leading-snug break-words" style={{ color: 'var(--text-primary)' }}>
-                    {item.label}
+                    <HighlightText text={item.label} query={query} />
                   </span>
                   {item.badge && (
                     <span
@@ -2374,7 +2574,7 @@ function PageSearchGroup({ items, onSelect }) {
                   )}
                 </div>
                 <div className="text-[10.5px] leading-relaxed break-words mt-0.5" style={{ color: 'var(--text-muted)' }}>
-                  {item.description}
+                  <HighlightText text={item.description} query={query} />
                 </div>
               </div>
               <ArrowRight size={12} className="shrink-0 opacity-30 group-hover:opacity-80 transition-opacity self-center mt-1" style={{ color: 'var(--accent-color)' }} />
@@ -2387,7 +2587,7 @@ function PageSearchGroup({ items, onSelect }) {
 }
 
 /* ── Actions search result group ── */
-function ActionSearchGroup({ items, onSelect }) {
+function ActionSearchGroup({ items, query, activeItemKey, onSelect }) {
   if (!items || items.length === 0) return null;
   return (
     <div>
@@ -2400,13 +2600,21 @@ function ActionSearchGroup({ items, onSelect }) {
       <ul className="space-y-1">
         {items.map((item) => {
           const Icon = item.icon;
+          const isKeyActive = activeItemKey === `action-${item.id}`;
           return (
             <li
               key={item.id}
+              ref={(el) => {
+                if (isKeyActive && el) el.scrollIntoView({ block: 'nearest' });
+              }}
               onClick={() => onSelect(item, 'action')}
               className="flex items-start gap-2.5 text-xs py-2 px-2.5 rounded-xl cursor-pointer group transition-colors"
-              onMouseEnter={e => e.currentTarget.style.background = 'var(--bg-surface)'}
-              onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
+              style={{
+                background: isKeyActive ? 'var(--bg-surface)' : 'transparent',
+                border: isKeyActive ? '1px solid color-mix(in srgb, var(--accent-color) 40%, transparent)' : '1px solid transparent',
+              }}
+              onMouseEnter={e => { if (!isKeyActive) e.currentTarget.style.background = 'var(--bg-surface)'; }}
+              onMouseLeave={e => { if (!isKeyActive) e.currentTarget.style.background = 'transparent'; }}
             >
               <div
                 className="w-7 h-7 rounded-lg flex items-center justify-center shrink-0 border transition-transform group-hover:scale-105 mt-0.5"
@@ -2421,7 +2629,7 @@ function ActionSearchGroup({ items, onSelect }) {
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-1.5">
                   <span className="font-semibold text-[11.5px] leading-snug break-words" style={{ color: 'var(--text-primary)' }}>
-                    {item.label}
+                    <HighlightText text={item.label} query={query} />
                   </span>
                   {item.badge && (
                     <span
@@ -2440,7 +2648,7 @@ function ActionSearchGroup({ items, onSelect }) {
                   )}
                 </div>
                 <div className="text-[10.5px] leading-relaxed break-words mt-0.5" style={{ color: 'var(--text-muted)' }}>
-                  {item.description}
+                  <HighlightText text={item.description} query={query} />
                 </div>
               </div>
               <ArrowRight size={12} className="shrink-0 opacity-30 group-hover:opacity-80 transition-opacity self-center mt-1" style={{ color: 'var(--accent-color)' }} />
@@ -2452,39 +2660,63 @@ function ActionSearchGroup({ items, onSelect }) {
   );
 }
 
-/* ── Search results group helper ── */
-function SearchGroup({ label, count, items, onSee }) {
-  if (count === 0) return null;
+/* ── Live User Data Group (Tasks / Notes / Schedule — opens exact item!) ── */
+function DataSearchGroup({ label, kind, items, query, activeItemKey, onSelectItem, onSeeAll }) {
+  if (!items || items.length === 0) return null;
   return (
     <div>
       <div className="flex items-center justify-between mb-1">
         <p className="text-[10px] font-bold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
-          {label} <span className="opacity-60">({count})</span>
+          {label} <span className="opacity-60">({items.length})</span>
         </p>
-        <button onClick={onSee} className="text-[10px] font-semibold cursor-pointer hover:underline" style={{ color: 'var(--accent-color)' }}>
+        <button type="button" onClick={onSeeAll} className="text-[10px] font-semibold cursor-pointer hover:underline" style={{ color: 'var(--accent-color)' }}>
           View all
         </button>
       </div>
       <ul className="space-y-1">
-        {items.slice(0, 4).map((t, i) => (
-          <li
-            key={i}
-            onClick={onSee}
-            className="text-xs leading-snug break-words py-1.5 px-2.5 rounded-lg cursor-pointer transition-colors"
-            style={{ color: 'var(--text-primary)' }}
-            onMouseEnter={e => e.currentTarget.style.background = 'var(--bg-surface)'}
-            onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
-          >
-            {t}
-          </li>
-        ))}
+        {items.slice(0, 4).map((item) => {
+          const isKeyActive = activeItemKey === `${kind}-${item.id}`;
+          const meta =
+            kind === 'task'
+              ? [item.priority, item.dueDate].filter(Boolean).join(' • ')
+              : kind === 'note'
+              ? item.category || 'Note'
+              : [item.date, item.time].filter(Boolean).join(' • ');
+
+          return (
+            <li
+              key={item.id}
+              ref={(el) => {
+                if (isKeyActive && el) el.scrollIntoView({ block: 'nearest' });
+              }}
+              onClick={() => onSelectItem(item)}
+              className="flex items-center justify-between gap-2 text-xs py-1.5 px-2.5 rounded-xl cursor-pointer transition-colors"
+              style={{
+                background: isKeyActive ? 'var(--bg-surface)' : 'transparent',
+                border: isKeyActive ? '1px solid color-mix(in srgb, var(--accent-color) 40%, transparent)' : '1px solid transparent',
+                color: 'var(--text-primary)',
+              }}
+              onMouseEnter={e => { if (!isKeyActive) e.currentTarget.style.background = 'var(--bg-surface)'; }}
+              onMouseLeave={e => { if (!isKeyActive) e.currentTarget.style.background = 'transparent'; }}
+            >
+              <span className="leading-snug break-words min-w-0 flex-1 font-medium">
+                <HighlightText text={item.title} query={query} />
+              </span>
+              {meta && (
+                <span className="text-[10px] font-mono shrink-0" style={{ color: 'var(--text-muted)' }}>
+                  {meta}
+                </span>
+              )}
+            </li>
+          );
+        })}
       </ul>
     </div>
   );
 }
 
 /* ── Settings search result group ── */
-function SettingsSearchGroup({ items, onSelect }) {
+function SettingsSearchGroup({ items, query, activeItemKey, onSelect }) {
   return (
     <div>
       <div className="flex items-center gap-1.5 mb-1.5">
@@ -2496,13 +2728,21 @@ function SettingsSearchGroup({ items, onSelect }) {
       <ul className="space-y-1">
         {items.map((item) => {
           const Icon = item.icon;
+          const isKeyActive = activeItemKey === `setting-${item.id}`;
           return (
             <li
               key={item.id}
+              ref={(el) => {
+                if (isKeyActive && el) el.scrollIntoView({ block: 'nearest' });
+              }}
               onClick={() => onSelect(item, 'setting')}
               className="flex items-start gap-2.5 text-xs py-2 px-2.5 rounded-xl cursor-pointer group transition-colors"
-              onMouseEnter={e => e.currentTarget.style.background = 'var(--bg-surface)'}
-              onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
+              style={{
+                background: isKeyActive ? 'var(--bg-surface)' : 'transparent',
+                border: isKeyActive ? '1px solid color-mix(in srgb, var(--accent-color) 40%, transparent)' : '1px solid transparent',
+              }}
+              onMouseEnter={e => { if (!isKeyActive) e.currentTarget.style.background = 'var(--bg-surface)'; }}
+              onMouseLeave={e => { if (!isKeyActive) e.currentTarget.style.background = 'transparent'; }}
             >
               <div
                 className="w-7 h-7 rounded-lg flex items-center justify-center shrink-0 border transition-transform group-hover:scale-105 mt-0.5"
@@ -2517,7 +2757,7 @@ function SettingsSearchGroup({ items, onSelect }) {
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-1.5">
                   <span className="font-semibold text-[11.5px] leading-snug break-words" style={{ color: 'var(--text-primary)' }}>
-                    {item.label}
+                    <HighlightText text={item.label} query={query} />
                   </span>
                   {item.badge && (
                     <span
@@ -2535,7 +2775,7 @@ function SettingsSearchGroup({ items, onSelect }) {
                   )}
                 </div>
                 <div className="text-[10.5px] leading-relaxed break-words mt-0.5" style={{ color: 'var(--text-muted)' }}>
-                  {item.description}
+                  <HighlightText text={item.description} query={query} />
                 </div>
               </div>
               <ArrowRight size={12} className="shrink-0 opacity-30 group-hover:opacity-80 transition-opacity self-center mt-1" style={{ color: 'var(--accent-color)' }} />
@@ -2548,7 +2788,7 @@ function SettingsSearchGroup({ items, onSelect }) {
 }
 
 /* ── Theme search result group ── */
-function ThemeSearchGroup({ items, currentTheme, onSelect }) {
+function ThemeSearchGroup({ items, query, activeItemKey, currentTheme, onSelect }) {
   return (
     <div>
       <div className="flex items-center gap-1.5 mb-1.5">
@@ -2560,28 +2800,36 @@ function ThemeSearchGroup({ items, currentTheme, onSelect }) {
       <ul className="space-y-1">
         {items.map((t) => {
           const isActive = currentTheme === t.id;
+          const isKeyActive = activeItemKey === `theme-${t.id}`;
           const [bg, surface, accent] = t.preview || ['#000', '#222', '#6366f1'];
-          const isWhite = t.id === 'light' || t.id === 'notebook-light';
+          const isWhite = isLightThemeMode(t.id);
 
           return (
             <li
               key={t.id}
+              ref={(el) => {
+                if (isKeyActive && el) el.scrollIntoView({ block: 'nearest' });
+              }}
               onClick={() => onSelect(t.id)}
               className="flex items-start gap-2.5 text-xs py-2 px-2.5 rounded-xl cursor-pointer group transition-all"
               style={{
-                background: isActive ? 'var(--bg-surface)' : 'transparent',
-                border: isActive ? '1px solid var(--border-subtle)' : '1px solid transparent',
+                background: isKeyActive || isActive ? 'var(--bg-surface)' : 'transparent',
+                border: isKeyActive
+                  ? '1px solid color-mix(in srgb, var(--accent-color) 45%, transparent)'
+                  : isActive
+                  ? '1px solid var(--border-subtle)'
+                  : '1px solid transparent',
               }}
               onMouseEnter={e => {
-                if (!isActive) e.currentTarget.style.background = 'var(--bg-surface)';
+                if (!isActive && !isKeyActive) e.currentTarget.style.background = 'var(--bg-surface)';
               }}
               onMouseLeave={e => {
-                if (!isActive) e.currentTarget.style.background = 'transparent';
+                if (!isActive && !isKeyActive) e.currentTarget.style.background = 'transparent';
               }}
             >
               {/* Mini color swatch preview */}
               <div
-                className="w-7 h-5 rounded-md shrink-0 border relative overflow-hidden flex items-end p-0.5 shadow-xs transition-transform group-hover:scale-105 mt-1"
+                className="w-7 h-5 rounded-lg shrink-0 border relative overflow-hidden flex items-end p-0.5 shadow-xs transition-transform group-hover:scale-105 mt-1"
                 style={{
                   background: bg,
                   borderColor: isWhite ? '#d6cdc0' : 'rgba(255,255,255,0.18)',
@@ -2604,7 +2852,7 @@ function ThemeSearchGroup({ items, currentTheme, onSelect }) {
                     className="font-semibold text-[11.5px] leading-snug break-words"
                     style={{ color: 'var(--text-primary)' }}
                   >
-                    {t.name}
+                    <HighlightText text={t.name} query={query} />
                   </span>
                   {isActive && (
                     <span
@@ -2622,7 +2870,7 @@ function ThemeSearchGroup({ items, currentTheme, onSelect }) {
                   className="text-[10.5px] leading-relaxed break-words mt-0.5"
                   style={{ color: 'var(--text-muted)' }}
                 >
-                  {t.description}
+                  <HighlightText text={t.description} query={query} />
                 </div>
               </div>
 
@@ -2658,6 +2906,203 @@ function ThemeSearchGroup({ items, currentTheme, onSelect }) {
           );
         })}
       </ul>
+    </div>
+  );
+}
+
+/* ── Unified Notification Panel (Shared by Desktop & Mobile) ── */
+function NotificationPanel({ dueSoon, todayEvents, todayStr, onClose, onSelectTask, onSelectEvent }) {
+  const totalAlerts = dueSoon.length + todayEvents.length;
+
+  return (
+    <div className="space-y-3">
+      {/* Top specular highlight */}
+      <div
+        className="absolute top-0 inset-x-4 h-px pointer-events-none"
+        style={{
+          background: 'linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent)',
+        }}
+      />
+
+      {/* Header */}
+      <div className="flex items-center justify-between pb-2.5 border-b" style={{ borderColor: 'var(--border-subtle)' }}>
+        <div className="flex items-center gap-2 min-w-0">
+          <div
+            className="h-7 w-7 rounded-xl flex items-center justify-center border shrink-0"
+            style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
+          >
+            <Bell size={13} style={{ color: 'var(--accent-color)' }} />
+          </div>
+          <div className="min-w-0">
+            <p className="text-xs font-bold leading-tight break-words" style={{ color: 'var(--text-primary)' }}>
+              Notifications
+            </p>
+            <p className="text-[10px] leading-tight" style={{ color: 'var(--text-muted)' }}>
+              Deadlines &amp; today&rsquo;s schedule
+            </p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-1.5 shrink-0">
+          {totalAlerts > 0 && (
+            <span
+              className="text-[10px] font-bold px-2 py-0.5 rounded-lg border"
+              style={{
+                background: 'rgba(244,63,94,0.14)',
+                borderColor: 'rgba(244,63,94,0.32)',
+                color: '#f43f5e',
+              }}
+            >
+              {totalAlerts}
+            </span>
+          )}
+          <button
+            type="button"
+            onClick={onClose}
+            className="h-7 w-7 rounded-xl flex items-center justify-center border transition-all active:scale-90 cursor-pointer hover:brightness-125"
+            style={{
+              background: 'var(--bg-surface)',
+              borderColor: 'var(--border-subtle)',
+              color: 'var(--text-muted)',
+            }}
+            aria-label="Close notifications"
+          >
+            <X size={13} />
+          </button>
+        </div>
+      </div>
+
+      {/* Empty State */}
+      {totalAlerts === 0 ? (
+        <div className="py-5 px-2 text-center">
+          <div
+            className="h-10 w-10 rounded-2xl mx-auto mb-2 flex items-center justify-center border"
+            style={{
+              background: 'rgba(16,185,129,0.12)',
+              borderColor: 'rgba(16,185,129,0.28)',
+              color: '#10b981',
+            }}
+          >
+            <Check size={18} strokeWidth={2.5} />
+          </div>
+          <p className="text-xs font-bold" style={{ color: 'var(--text-primary)' }}>All caught up</p>
+          <p className="text-[11px] mt-0.5" style={{ color: 'var(--text-muted)' }}>
+            No urgent deadlines or events pending today.
+          </p>
+        </div>
+      ) : (
+        <div className="space-y-3 max-h-[min(46dvh,calc(100dvh-230px))] overflow-y-auto custom-scrollbar pr-0.5">
+          {/* Due / Overdue Tasks */}
+          {dueSoon.length > 0 && (
+            <div className="space-y-1.5">
+              <p className="text-[10px] font-bold uppercase tracking-wider px-0.5" style={{ color: 'var(--text-muted)' }}>
+                Task Deadlines ({dueSoon.length})
+              </p>
+              <ul className="space-y-1.5">
+                {dueSoon.slice(0, 5).map((t) => {
+                  const isOverdue = t.dueDate < todayStr;
+                  const isToday = t.dueDate === todayStr;
+                  const statusColor = isOverdue ? '#e11d48' : isToday ? '#d97706' : 'var(--accent-color)';
+                  const statusLabel = isOverdue ? `Overdue (${t.dueDate})` : isToday ? 'Due Today' : `Due ${t.dueDate}`;
+
+                  return (
+                    <li
+                      key={t.id}
+                      onClick={() => onSelectTask(t)}
+                      className="flex items-start gap-2.5 p-2.5 rounded-xl border cursor-pointer transition-all active:scale-[0.98] group"
+                      style={{
+                        background: 'var(--bg-surface)',
+                        borderColor: 'var(--border-subtle)',
+                      }}
+                      onMouseEnter={e => e.currentTarget.style.borderColor = 'var(--border-card)'}
+                      onMouseLeave={e => e.currentTarget.style.borderColor = 'var(--border-subtle)'}
+                    >
+                      <span
+                        className="h-2 w-2 rounded-full shrink-0 mt-1.5"
+                        style={{ background: statusColor }}
+                      />
+                      <div className="min-w-0 flex-1">
+                        <span className="text-xs font-semibold leading-snug break-words block" style={{ color: 'var(--text-primary)' }}>
+                          {t.title}
+                        </span>
+                        <span className="text-[10px] font-mono font-semibold mt-0.5 block" style={{ color: statusColor }}>
+                          {statusLabel}
+                        </span>
+                      </div>
+                      <ArrowRight size={12} className="shrink-0 opacity-30 group-hover:opacity-80 self-center" style={{ color: 'var(--accent-color)' }} />
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          )}
+
+          {/* Today's Schedule Events */}
+          {todayEvents.length > 0 && (
+            <div className="space-y-1.5">
+              <p className="text-[10px] font-bold uppercase tracking-wider px-0.5" style={{ color: 'var(--text-muted)' }}>
+                Today&rsquo;s Schedule ({todayEvents.length})
+              </p>
+              <ul className="space-y-1.5">
+                {todayEvents.slice(0, 4).map((ev) => (
+                  <li
+                    key={ev.id}
+                    onClick={() => onSelectEvent(ev)}
+                    className="flex items-start gap-2.5 p-2.5 rounded-xl border cursor-pointer transition-all active:scale-[0.98] group"
+                    style={{
+                      background: 'var(--bg-surface)',
+                      borderColor: 'var(--border-subtle)',
+                    }}
+                    onMouseEnter={e => e.currentTarget.style.borderColor = 'var(--border-card)'}
+                    onMouseLeave={e => e.currentTarget.style.borderColor = 'var(--border-subtle)'}
+                  >
+                    <Calendar size={12} className="shrink-0 mt-0.5" style={{ color: 'var(--accent-color)' }} />
+                    <div className="min-w-0 flex-1">
+                      <span className="text-xs font-semibold leading-snug break-words block" style={{ color: 'var(--text-primary)' }}>
+                        {ev.title}
+                      </span>
+                      <span className="text-[10px] font-mono mt-0.5 block" style={{ color: 'var(--text-muted)' }}>
+                        {ev.time || 'All Day'}
+                      </span>
+                    </div>
+                    <ArrowRight size={12} className="shrink-0 opacity-30 group-hover:opacity-80 self-center" style={{ color: 'var(--accent-color)' }} />
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Footer Quick Links (Squircle Action Buttons) */}
+      <div className="pt-2.5 border-t grid grid-cols-1 xs:grid-cols-2 gap-2" style={{ borderColor: 'var(--border-subtle)' }}>
+        <button
+          type="button"
+          onClick={() => onSelectTask(null)}
+          className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl border text-[11px] font-bold transition-all hover:brightness-125 active:scale-95 cursor-pointer whitespace-nowrap"
+          style={{
+            background: 'var(--bg-surface)',
+            borderColor: 'var(--border-card)',
+            color: 'var(--accent-color)',
+          }}
+        >
+          <span>View all tasks</span>
+          <ArrowRight size={11} className="shrink-0" />
+        </button>
+        <button
+          type="button"
+          onClick={() => onSelectEvent(null)}
+          className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl border text-[11px] font-bold transition-all hover:brightness-125 active:scale-95 cursor-pointer whitespace-nowrap"
+          style={{
+            background: 'var(--bg-surface)',
+            borderColor: 'var(--border-card)',
+            color: 'var(--text-primary)',
+          }}
+        >
+          <span>Open calendar</span>
+          <ArrowRight size={11} className="shrink-0" style={{ color: 'var(--accent-color)' }} />
+        </button>
+      </div>
     </div>
   );
 }
