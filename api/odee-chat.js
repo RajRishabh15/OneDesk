@@ -196,7 +196,7 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
-  const apiKey = globalThis.process?.env?.GEMINI_API_KEY;
+  const apiKey = globalThis.process?.env?.GEMINI_API_KEY?.trim();
   if (!apiKey) {
     return res.status(503).json({ fallback: true, error: 'GEMINI_API_KEY is not configured' });
   }
@@ -287,14 +287,18 @@ export default async function handler(req, res) {
     let finalInteractionId = response.id || null;
 
     if (functionResults.length > 0 && !reply) {
-      const followup = await ai.interactions.create({
-        model: MODEL_ID,
-        system_instruction: systemInstruction,
-        tools: ODEE_TOOLS,
-        input: [...usedSteps, ...(response.steps || []), ...functionResults],
-      });
-      reply = (followup.output_text || '').trim() || 'All set!';
-      finalInteractionId = followup.id || finalInteractionId;
+      try {
+        const followup = await ai.interactions.create({
+          model: MODEL_ID,
+          system_instruction: systemInstruction,
+          tools: ODEE_TOOLS,
+          input: [...usedSteps, ...(response.steps || []), ...functionResults],
+        });
+        reply = (followup.output_text || '').trim() || 'All set!';
+        finalInteractionId = followup.id || finalInteractionId;
+      } catch {
+        reply = 'All set!';
+      }
     }
 
     const mood = actions.length > 0 ? 'excited' : 'happy';

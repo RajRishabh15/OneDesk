@@ -221,9 +221,9 @@ export async function executeOdeeCommand(rawInput, ctx) {
   }
 
   // Try live Gemini API endpoint first (supports natural conversation + workspace tool calling)
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 15000);
   try {
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 9000);
     const todayIso = localISO();
     const pendingTasks = (ctx.tasks || [])
       .filter((t) => t.status !== 'Completed')
@@ -261,7 +261,6 @@ export async function executeOdeeCommand(rawInput, ctx) {
         },
       }),
     });
-    clearTimeout(timeoutId);
 
     const contentType = resp.headers.get('content-type') || '';
     if (resp.ok && contentType.includes('application/json')) {
@@ -277,9 +276,17 @@ export async function executeOdeeCommand(rawInput, ctx) {
           ...(actionMeta || {}),
         };
       }
+      console.warn('[Odee] API returned fallback:', data?.error || 'unexpected response');
+    } else if (contentType.includes('application/json')) {
+      const errData = await resp.json().catch(() => ({}));
+      console.warn(`[Odee] /api/odee-chat HTTP ${resp.status}:`, errData?.error || 'fallback active');
+    } else {
+      console.warn(`[Odee] /api/odee-chat returned non-JSON (${contentType || resp.status}); using local fallback.`);
     }
-  } catch {
-    // Offline, local Vite-only dev without vercel dev, or network timeout -> seamless local fallback below
+  } catch (err) {
+    console.warn('[Odee] /api/odee-chat unavailable; using local fallback:', err?.message || err);
+  } finally {
+    clearTimeout(timeoutId);
   }
 
   return executeOdeeLocalRule(input, ctx);
@@ -306,6 +313,39 @@ async function executeOdeeLocalRule(rawInput, ctx) {
 
   if (!input) {
     return { mood: 'curious', reply: 'Tell me what to do! Try "Change theme to Sky Mint" or "Add task Review slides".' };
+  }
+
+  // 0. Friendly conversational greetings & small talk (offline fallback)
+  if (/^(hi|hello|hey|yo|hiya|howdy|sup|good\s+(morning|afternoon|evening))[\s!?.]*$/i.test(q)) {
+    if (playChime) playChime('pop');
+    return {
+      mood: 'happy',
+      reply: `Hey there! I'm ${buddyName}. Ask me to switch themes, add tasks or notes, schedule an event, or summarize your day!`,
+    };
+  }
+
+  if (/\b(how are you|how'?s it going|what'?s up)\b/.test(q)) {
+    if (playChime) playChime('pop');
+    return {
+      mood: 'happy',
+      reply: `Doing great and ready to help! Want me to check today's summary or tidy up your tasks?`,
+    };
+  }
+
+  if (/\b(who are you|what can you do|help me)\b/.test(q)) {
+    if (playChime) playChime('curious');
+    return {
+      mood: 'curious',
+      reply: `I'm ${buddyName}, your OneDesk companion! I can chat, add tasks & notes, schedule calendar events, switch themes, and jump you to any page.`,
+    };
+  }
+
+  if (/^(thanks|thank you|thx|tysm|ty)[\s!?.]*$/i.test(q)) {
+    if (playChime) playChime('success');
+    return {
+      mood: 'excited',
+      reply: `Anytime! Let me know whenever you need another hand.`,
+    };
   }
 
   // 1. Random workspace theme
