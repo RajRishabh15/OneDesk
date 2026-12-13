@@ -953,10 +953,11 @@ export default function OdeeBuddy() {
 
   // AI Assistant Chat State
   const [aiInput, setAiInput] = useState('');
-  const [aiBusy, setAiBusy] = useState(false);
   const [aiMessages, setAiMessages] = useState([]);
-  const aiEndRef = useRef(null);
+  const [aiBusy, setAiBusy] = useState(false);
   const aiInputRef = useRef(null);
+  const aiEndRef = useRef(null);
+  const aiInteractionIdRef = useRef(null);
 
   const buddyName = (settings?.odeeName || '').trim() || 'Odee';
   const buddyThemeId = settings?.odeeTheme || 'sky-mint';
@@ -1744,6 +1745,7 @@ export default function OdeeBuddy() {
     if (!text || aiBusy) return;
     if (typeof customText !== 'string') setAiInput('');
 
+    const priorHistory = aiMessages.slice(-6);
     setAiMessages((prev) => [...prev.slice(-8), { id: Date.now(), role: 'user', text }]);
     setAiBusy(true);
     setManualMood('thinking');
@@ -1751,6 +1753,10 @@ export default function OdeeBuddy() {
     const res = await executeOdeeCommand(text, {
       isAuthenticated,
       buddyName,
+      theme,
+      odeeTheme: buddyThemeId,
+      history: priorHistory,
+      interactionId: aiInteractionIdRef.current,
       setTheme,
       updateSetting,
       addTask,
@@ -1763,6 +1769,10 @@ export default function OdeeBuddy() {
       navigate,
       playChime,
     });
+
+    if (res.interactionId) {
+      aiInteractionIdRef.current = res.interactionId;
+    }
 
     setManualMood(res.mood || 'happy');
     setAiMessages((prev) => [
@@ -2311,7 +2321,10 @@ export default function OdeeBuddy() {
                         </span>
                         <button
                           type="button"
-                          onClick={() => setAiMessages([])}
+                          onClick={() => {
+                            aiInteractionIdRef.current = null;
+                            setAiMessages([]);
+                          }}
                           className="inline-flex items-center gap-1 text-[10px] font-semibold hover:text-rose-600 dark:hover:text-rose-400 cursor-pointer"
                           style={{ color: 'var(--text-muted)' }}
                         >
@@ -2342,7 +2355,7 @@ export default function OdeeBuddy() {
                                     }
                               }
                             >
-                              <p>{msg.text}</p>
+                              <p className="whitespace-pre-line">{msg.text}</p>
                               {msg.actionPath && msg.actionLabel && (
                                 <button
                                   type="button"
@@ -2364,6 +2377,21 @@ export default function OdeeBuddy() {
                             </div>
                           </div>
                         ))}
+                        {aiBusy && (
+                          <div className="flex items-start">
+                            <div
+                              className="px-3 py-2 rounded-2xl border text-xs flex items-center gap-1.5"
+                              style={{
+                                background: 'var(--bg-surface)',
+                                borderColor: 'var(--border-subtle)',
+                                color: 'var(--text-muted)',
+                              }}
+                            >
+                              <span className="h-1.5 w-1.5 rounded-full bg-[var(--accent-color)] animate-pulse" />
+                              <span>{buddyName} is thinking…</span>
+                            </div>
+                          </div>
+                        )}
                         <div ref={aiEndRef} />
                       </div>
                     </div>
