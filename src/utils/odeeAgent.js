@@ -95,10 +95,204 @@ function findOdeePalette(q) {
 }
 
 /**
- * Executes a natural-language command against OneDesk workspace contexts.
- * Returns { reply, mood, actionLabel?, actionPath? }.
+ * Apply structured tool calls returned by Gemini to live OneDesk contexts.
+ */
+async function applyOdeeActions(actions, ctx) {
+  const {
+    isAuthenticated,
+    setTheme,
+    updateSetting,
+    addTask,
+    addNote,
+    addEvent,
+    setTaskStatus,
+    tasks = [],
+    navigate,
+    playChime,
+  } = ctx;
+
+  let actionMeta = null;
+  let executedAny = false;
+
+  for (const act of actions) {
+    const name = act?.name;
+    const args = act?.args || {};
+
+    if (name === 'change_workspace_theme' && args.themeId && setTheme) {
+      const found = THEMES.find((t) => t.id === args.themeId && !t.comingSoon);
+      if (found) {
+        setTheme(found.id);
+        executedAny = true;
+        if (isAuthenticated && !actionMeta) {
+          actionMeta = { actionLabel: 'Browse Themes', actionPath: '/settings/appearance' };
+        }
+      }
+    } else if (name === 'change_odee_look' && updateSetting) {
+      if (args.odeeName && typeof args.odeeName === 'string') {
+        const cleanName = args.odeeName.trim().slice(0, 18);
+        if (cleanName) {
+          updateSetting('odeeName', cleanName);
+          executedAny = true;
+        }
+      }
+      if (args.odeeTheme) {
+        const pal = ODEE_THEMES.find((p) => p.id === args.odeeTheme);
+        if (pal) {
+          updateSetting('odeeTheme', pal.id);
+          executedAny = true;
+        }
+      }
+      if (isAuthenticated && !actionMeta) {
+        actionMeta = { actionLabel: 'Odee Settings', actionPath: '/settings/odee' };
+      }
+    } else if (name === 'add_task' && isAuthenticated && addTask && args.title) {
+      await addTask({
+        title: String(args.title).trim(),
+        priority: ['High', 'Medium', 'Low'].includes(args.priority) ? args.priority : 'Medium',
+        dueDate: args.dueDate || localISO(),
+        category: args.category || 'General',
+        status: 'Todo',
+        description: '',
+      });
+      executedAny = true;
+      actionMeta = { actionLabel: 'Open Tasks', actionPath: '/tasks' };
+    } else if (name === 'complete_task' && isAuthenticated && setTaskStatus && args.titleQuery) {
+      const search = String(args.titleQuery).trim().toLowerCase();
+      const pending = tasks.filter((t) => t.status !== 'Completed');
+      const hit = pending.find((t) => t.title.toLowerCase().includes(search));
+      if (hit) {
+        await setTaskStatus(hit.id, 'Completed');
+        executedAny = true;
+        actionMeta = { actionLabel: 'View Tasks', actionPath: '/tasks' };
+      }
+    } else if (name === 'add_note' && isAuthenticated && addNote && (args.title || args.description)) {
+      await addNote({
+        title: String(args.title || args.description).trim().slice(0, 60),
+        description: String(args.description || args.title || '').trim(),
+        category: args.category || 'Personal',
+        tags: [],
+        color: 'violet',
+      });
+      executedAny = true;
+      actionMeta = { actionLabel: 'Open Notes', actionPath: '/notes' };
+    } else if (name === 'schedule_event' && isAuthenticated && addEvent && args.title) {
+      await addEvent({
+        title: String(args.title).trim(),
+        date: args.date || localISO(),
+        time: args.time || '10:00',
+        category: ['work', 'meeting', 'personal', 'urgent'].includes(args.category) ? args.category : 'work',
+        description: '',
+        reminder: false,
+      });
+      executedAny = true;
+      actionMeta = { actionLabel: 'Open Calendar', actionPath: '/calendar' };
+    } else if (name === 'toggle_setting' && updateSetting && args.key) {
+      updateSetting(args.key, Boolean(args.value));
+      executedAny = true;
+    } else if (name === 'navigate_page' && args.path && navigate) {
+      const publicPaths = ['/login', '/signup', '/landing'];
+      if (isAuthenticated || publicPaths.includes(args.path)) {
+        navigate(args.path);
+        executedAny = true;
+      } else if (!actionMeta) {
+        actionMeta = { actionLabel: 'Sign In', actionPath: '/login' };
+      }
+    }
+  }
+
+  if (executedAny && playChime) {
+    playChime('success');
+  } else if (playChime) {
+    playChime('pop');
+  }
+
+  return actionMeta;
+}
+
+/**
+ * Executes a natural-language command via Gemini API (/api/odee-chat) with
+ * offline/local regex rule fallback so Odee works everywhere seamlessly.
+ * Returns { reply, mood, actionLabel?, actionPath?, interactionId? }.
  */
 export async function executeOdeeCommand(rawInput, ctx) {
+  const input = (rawInput || '').trim();
+  if (!input) {
+    return { mood: 'curious', reply: 'Ask me anything or tell me what to do! Try "Summarize my day" or "Change theme to Sky Mint".' };
+  }
+
+  // Try live Gemini API endpoint first (supports natural conversation + workspace tool calling)
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 15000);
+  try {
+    const todayIso = localISO();
+    const pendingTasks = (ctx.tasks || [])
+      .filter((t) => t.status !== 'Completed')
+      .slice(0, 12)
+      .map((t) => ({ title: t.title, priority: t.priority, dueDate: t.dueDate, status: t.status }));
+    const recentNotes = (ctx.notes || [])
+      .slice(0, 8)
+      .map((n) => ({ title: n.title, category: n.category, pinned: Boolean(n.pinned) }));
+    const upcomingEvents = (ctx.events || [])
+      .filter((e) => e.date >= todayIso)
+      .slice(0, 10)
+      .map((e) => ({ title: e.title, date: e.date, time: e.time, category: e.category }));
+
+    const resp = await fetch('/api/odee-chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      signal: controller.signal,
+      body: JSON.stringify({
+        message: input,
+        buddyName: ctx.buddyName || 'Odee',
+        history: (ctx.history || []).slice(-6),
+        interactionId: ctx.interactionId || null,
+        context: {
+          todayIso,
+          isAuthenticated: Boolean(ctx.isAuthenticated),
+          theme: ctx.theme || 'dark',
+          odeeTheme: ctx.odeeTheme || 'sky-mint',
+          pendingCount: (ctx.tasks || []).filter((t) => t.status !== 'Completed').length,
+          completedCount: (ctx.tasks || []).filter((t) => t.status === 'Completed').length,
+          notesCount: (ctx.notes || []).length,
+          eventsCount: (ctx.events || []).length,
+          pendingTasks,
+          recentNotes,
+          upcomingEvents,
+        },
+      }),
+    });
+
+    const contentType = resp.headers.get('content-type') || '';
+    if (resp.ok && contentType.includes('application/json')) {
+      const data = await resp.json();
+      if (data && typeof data.reply === 'string' && !data.fallback) {
+        const actionMeta = Array.isArray(data.actions)
+          ? await applyOdeeActions(data.actions, ctx)
+          : null;
+        return {
+          mood: data.mood || (data.actions?.length ? 'excited' : 'happy'),
+          reply: data.reply,
+          interactionId: data.interactionId || null,
+          ...(actionMeta || {}),
+        };
+      }
+      console.warn('[Odee] API returned fallback:', data?.error || 'unexpected response');
+    } else if (contentType.includes('application/json')) {
+      const errData = await resp.json().catch(() => ({}));
+      console.warn(`[Odee] /api/odee-chat HTTP ${resp.status}:`, errData?.error || 'fallback active');
+    } else {
+      console.warn(`[Odee] /api/odee-chat returned non-JSON (${contentType || resp.status}); using local fallback.`);
+    }
+  } catch (err) {
+    console.warn('[Odee] /api/odee-chat unavailable; using local fallback:', err?.message || err);
+  } finally {
+    clearTimeout(timeoutId);
+  }
+
+  return executeOdeeLocalRule(input, ctx);
+}
+
+async function executeOdeeLocalRule(rawInput, ctx) {
   const input = (rawInput || '').trim();
   const q = input.toLowerCase();
   const {
@@ -119,6 +313,39 @@ export async function executeOdeeCommand(rawInput, ctx) {
 
   if (!input) {
     return { mood: 'curious', reply: 'Tell me what to do! Try "Change theme to Sky Mint" or "Add task Review slides".' };
+  }
+
+  // 0. Friendly conversational greetings & small talk (offline fallback)
+  if (/^(hi|hello|hey|yo|hiya|howdy|sup|good\s+(morning|afternoon|evening))[\s!?.]*$/i.test(q)) {
+    if (playChime) playChime('pop');
+    return {
+      mood: 'happy',
+      reply: `Hey there! I'm ${buddyName}. Ask me to switch themes, add tasks or notes, schedule an event, or summarize your day!`,
+    };
+  }
+
+  if (/\b(how are you|how'?s it going|what'?s up)\b/.test(q)) {
+    if (playChime) playChime('pop');
+    return {
+      mood: 'happy',
+      reply: `Doing great and ready to help! Want me to check today's summary or tidy up your tasks?`,
+    };
+  }
+
+  if (/\b(who are you|what can you do|help me)\b/.test(q)) {
+    if (playChime) playChime('curious');
+    return {
+      mood: 'curious',
+      reply: `I'm ${buddyName}, your OneDesk companion! I can chat, add tasks & notes, schedule calendar events, switch themes, and jump you to any page.`,
+    };
+  }
+
+  if (/^(thanks|thank you|thx|tysm|ty)[\s!?.]*$/i.test(q)) {
+    if (playChime) playChime('success');
+    return {
+      mood: 'excited',
+      reply: `Anytime! Let me know whenever you need another hand.`,
+    };
   }
 
   // 1. Random workspace theme
@@ -409,6 +636,9 @@ export async function executeOdeeCommand(rawInput, ctx) {
     { keys: ['sign in', 'signin', 'login'], path: '/login', label: 'Sign In', isPublic: true },
     { keys: ['sign up', 'signup', 'create account', 'register'], path: '/signup', label: 'Create Account', isPublic: true },
     { keys: ['landing', 'showcase', 'intro', 'about'], path: '/landing', label: 'Landing Showcase', isPublic: true },
+    { keys: ['reaction speed', 'reflex', 'reaction'], path: '/fun-zone/reaction-speed', label: 'Reaction Speed' },
+    { keys: ['one stroke', 'one-stroke'], path: '/fun-zone/one-stroke', label: 'One-Stroke Path' },
+    { keys: ['echo grid', 'memory grid'], path: '/fun-zone/echo-grid', label: 'Echo Grid' },
     { keys: ['bubble pop', 'zen bubble', 'grid clear', 'play game'], path: '/fun-zone/bubble-pop', label: 'Zen Bubble Pop' },
     { keys: ['fun zone', 'funzone', 'arcade', 'games'], path: '/fun-zone', label: 'Fun Zone' },
     { keys: ['calendar', 'schedule', 'agenda', 'planner'], path: '/calendar', label: 'Schedule' },
