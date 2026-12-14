@@ -18,6 +18,7 @@ import {
   Info,
   Trash2,
   Zap,
+  Moon,
 } from 'lucide-react';
 import { formatStopwatch } from '../pages/BubblePopGame';
 
@@ -94,7 +95,7 @@ export const PAGE_ITEMS = [
   {
     id: 'page-appearance',
     label: 'Themes, Interaction & Appearance',
-    description: '18 bloom themes, hourly quote bar toggle, ambient waves & sensory physics',
+    description: 'Color themes with Dark Mode, hourly quote bar toggle, ambient waves & sensory physics',
     keywords: ['appearance', 'themes', 'styles', 'colors', 'palettes', 'notebook style', 'dark mode', 'light mode', 'design', 'bloom', 'ripple', 'interaction', 'quotes', 'top bar'],
     icon: Palette,
     path: '/settings/appearance',
@@ -174,6 +175,15 @@ export const ACTION_ITEMS = [
     color: '#f472b6',
   },
   {
+    id: 'action-toggle-dark-mode',
+    label: 'Toggle Dark Mode',
+    description: 'Turn dark mode on or off for your currently applied theme',
+    keywords: ['dark mode', 'light mode', 'dark', 'light', 'night mode', 'day mode', 'toggle dark', 'appearance'],
+    icon: Moon,
+    action: 'toggleDarkMode',
+    color: '#6366f1',
+  },
+  {
     id: 'action-toggle-quotes',
     label: 'Toggle Top Bar Hourly Quotes',
     description: 'Switch between unified quote bar and divided corner bubble bars',
@@ -230,7 +240,7 @@ export const SETTINGS_ITEMS = [
   {
     id: 'appearance',
     label: 'Appearance & Bloom Themes',
-    description: '18 themes with circular bloom animations, notebook styles & light/dark pairs',
+    description: 'Color themes with unified Dark Mode toggle, notebook styles & circular bloom transitions',
     keywords: ['theme', 'dark', 'light', 'appearance', 'color', 'notebook', 'style', 'palette', 'mode', 'bloom', 'ripple', 'transition'],
     icon: Palette,
     path: '/settings/appearance',
@@ -477,6 +487,7 @@ export function runDynamicSearch({
   events = [],
   themes = [],
   settings = {},
+  isDark = false,
   bestZenTime = null,
 }) {
   const q = (query || '').toLowerCase().trim();
@@ -493,6 +504,13 @@ export function runDynamicSearch({
     if (a.id === 'action-toggle-quotes') {
       const isOn = settings?.topBarQuotes !== false;
       return { ...a, badge: isOn ? 'ON' : 'OFF' };
+    }
+    if (a.id === 'action-toggle-dark-mode') {
+      return {
+        ...a,
+        label: isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode',
+        badge: isDark ? 'DARK' : 'LIGHT',
+      };
     }
     return a;
   });

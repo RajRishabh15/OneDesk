@@ -1505,8 +1505,8 @@ export default function Settings() {
                 desc: 'Switching tabs now glides with a smooth, bouncy pill animation. On phones, you can drag your finger straight across the bottom bar or swipe left and right on pages to move between Home, Tasks, Planner, and Notes—and swipe down to tuck Odee away.',
               },
               {
-                title: '🎨 Bright Pastel & Matching Dark Themes (+ Notebook Mode)',
-                desc: 'Refreshed the look with seven bright light themes—Sky Mint, Peach Bloom, Cotton Candy, Sunny Citrus, Matcha Frost, Pearl Rose, and Aurora Ice—each with a matching dark mode, alongside Midnight, Daylight, and cozy Notebook Light & Dark.',
+                title: '🎨 Bright Pastel Themes + Instant Dark Mode',
+                desc: 'Seven bright color themes—Sky Mint, Peach Bloom, Cotton Candy, Sunny Citrus, Matcha Frost, Pearl Rose, and Aurora Ice—with a single Dark Mode toggle that transforms your active theme into its matching dark palette, alongside Midnight, Daylight, and Notebook Light.',
               },
               {
                 title: '🎮 Fun Zone: Bubble Pop, One-Stroke & Echo Grid',

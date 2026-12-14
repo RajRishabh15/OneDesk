@@ -19,9 +19,11 @@ import {
   CheckCircle2,
   KeyRound,
   Send,
+  Moon,
+  Sun,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import { useTheme, THEMES, isLightThemeMode } from '../context/ThemeContext';
+import { useTheme, THEMES, isLightThemeMode, getDisplayThemes, toDarkModeVariant } from '../context/ThemeContext';
 import { useSettings } from '../context/SettingsContext';
 import GhostFibers from '../components/GhostFibers';
 import OneDeskLogo from '../components/OneDeskLogo';
@@ -178,11 +180,12 @@ export default function Login() {
 }
 
 export function AuthShell({ children, activeTab = 'login' }) {
-  const { theme, setTheme } = useTheme();
+  const { theme, setTheme, isDark, toggleDarkMode } = useTheme();
   const { settings, toggleSetting, playChime } = useSettings();
   const [toast, setToast] = useState(null);
   const toastTimeoutRef = useRef(null);
   const isLight = isLightThemeMode(theme);
+  const galleryThemes = getDisplayThemes(isDark);
   const [infoOpen, setInfoOpen] = useState(false);
   const infoContainerRef = useRef(null);
   const authTabsRef = useRef(null);
@@ -215,7 +218,7 @@ export function AuthShell({ children, activeTab = 'login' }) {
 
   const themeColors = THEME_FIBER_COLORS[theme] || THEME_FIBER_COLORS.dark;
 
-  function handleThemeChange(newThemeId) {
+  function handleThemeChange(newThemeId, originEvent) {
     const selectedTheme = THEMES.find((t) => t.id === newThemeId);
     if (selectedTheme?.comingSoon) {
       if (playChime) playChime('warning');
@@ -233,7 +236,7 @@ export function AuthShell({ children, activeTab = 'login' }) {
       return;
     }
 
-    setTheme(newThemeId);
+    setTheme(newThemeId, originEvent);
     if (playChime) playChime('pop');
 
     // Pop up notification strictly on mobile devices (<640px)
@@ -254,6 +257,28 @@ export function AuthShell({ children, activeTab = 'login' }) {
         isWhite,
       });
 
+      if (toastTimeoutRef.current) clearTimeout(toastTimeoutRef.current);
+      toastTimeoutRef.current = setTimeout(() => {
+        setToast(null);
+      }, 2200);
+    }
+  }
+
+  function handleToggleDarkMode(originEvent) {
+    const nextId = toDarkModeVariant(theme, !isDark);
+    const nextTheme = THEMES.find((t) => t.id === nextId);
+    toggleDarkMode(originEvent);
+    if (playChime) playChime('pop');
+
+    if (typeof window !== 'undefined' && window.innerWidth < 640) {
+      const isWhite = isLightThemeMode(nextId);
+      setToast({
+        id: Date.now(),
+        type: 'theme',
+        text: `${nextTheme?.name || nextId} (${!isDark ? 'Dark' : 'Light'} mode)`,
+        color: nextTheme?.color || nextTheme?.preview?.[2] || '#818cf8',
+        isWhite,
+      });
       if (toastTimeoutRef.current) clearTimeout(toastTimeoutRef.current);
       toastTimeoutRef.current = setTimeout(() => {
         setToast(null);
@@ -640,7 +665,7 @@ export function AuthShell({ children, activeTab = 'login' }) {
 
           {/* Quick theme bubbles with responsive horizontal scrolling on small screens */}
           <div className="flex items-center gap-1 overflow-x-auto no-scrollbar py-1.5 px-1 max-w-full touch-pan-x">
-            {THEMES.map((t) => {
+            {galleryThemes.map((t) => {
               const active = theme === t.id;
               const isWhite = isLightThemeMode(t.id);
               const isDarkPage = !isLightThemeMode(theme);
@@ -663,9 +688,9 @@ export function AuthShell({ children, activeTab = 'login' }) {
 
               return (
                 <button
-                  key={t.id}
+                  key={t.familyId || t.id}
                   type="button"
-                  onClick={() => handleThemeChange(t.id)}
+                  onClick={(e) => handleThemeChange(t.id, e)}
                   title={isLocked ? `${t.name} (Coming Soon)` : `${t.name}: ${t.description}`}
                   className={`shrink-0 group relative flex items-center justify-center p-1 min-w-[28px] min-h-[28px] rounded-full transition-all duration-200 ${isLocked ? 'cursor-not-allowed opacity-80' : 'cursor-pointer hover:scale-115 active:scale-95'
                     }`}
@@ -699,6 +724,22 @@ export function AuthShell({ children, activeTab = 'login' }) {
               );
             })}
           </div>
+
+          {/* Dark Mode toggle for current theme */}
+          <button
+            type="button"
+            onClick={(e) => handleToggleDarkMode(e)}
+            title={isDark ? 'Switch to light mode for this theme' : 'Turn on dark mode for this theme'}
+            aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+            className="shrink-0 w-8 h-8 flex items-center justify-center rounded-full border transition-all ml-0.5 cursor-pointer hover:scale-105 active:scale-95"
+            style={{
+              background: isDark ? 'var(--bg-surface)' : 'transparent',
+              borderColor: isDark ? 'var(--accent-color)' : 'var(--border-subtle)',
+              color: isDark ? 'var(--accent-color)' : 'var(--text-muted)',
+            }}
+          >
+            {isDark ? <Moon size={13} /> : <Sun size={13} />}
+          </button>
 
           {/* Toggle fibers */}
           <button

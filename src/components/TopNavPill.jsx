@@ -42,7 +42,7 @@ import {
 import { useAuth } from '../context/AuthContext';
 import { useData } from '../context/DataContext';
 import { useSettings } from '../context/SettingsContext';
-import { useTheme, THEMES, isLightThemeMode } from '../context/ThemeContext';
+import { useTheme, THEMES, isLightThemeMode, getDisplayThemes } from '../context/ThemeContext';
 import {
   runDynamicSearch,
   getRecentSearches,
@@ -92,7 +92,7 @@ export default function TopNavPill() {
   const { user, logout } = useAuth();
   const { tasks, notes, events } = useData();
   const { settings, toggleSetting, playChime } = useSettings();
-  const { theme, setTheme } = useTheme();
+  const { theme, setTheme, isDark, toggleDarkMode } = useTheme();
   const navigate = useNavigate();
   const isNotebook = theme === 'notebook-light' || theme === 'notebook-dark';
   const isLight = isLightThemeMode(theme);
@@ -400,11 +400,12 @@ export default function TopNavPill() {
       tasks,
       notes,
       events,
-      themes: THEMES,
+      themes: getDisplayThemes(isDark),
       settings,
+      isDark,
       bestZenTime,
     });
-  }, [query, location.pathname, notes, tasks, events, settings, searchOpen]);
+  }, [query, location.pathname, notes, tasks, events, settings, searchOpen, isDark]);
 
   const totalResultsCount =
     results.pages.length +
@@ -446,6 +447,12 @@ export default function TopNavPill() {
 
     if (type === 'theme') {
       setTheme(item);
+      if (playChime) playChime('success');
+      return;
+    }
+
+    if (item?.action === 'toggleDarkMode') {
+      toggleDarkMode();
       if (playChime) playChime('success');
       return;
     }

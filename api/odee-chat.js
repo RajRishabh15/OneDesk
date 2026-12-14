@@ -13,10 +13,25 @@ const ODEE_TOOLS = [
         themeId: {
           type: 'string',
           description:
-            'Exact theme ID: light (Daylight), dark (Midnight), sky-mint, sky-mint-dark, peach-bloom, peach-bloom-dark, cotton-candy, cotton-candy-dark, sunny-citrus, sunny-citrus-dark, matcha-frost, matcha-frost-dark, pearl-rose, pearl-rose-dark, aurora-ice, aurora-ice-dark, notebook-light, notebook-dark.',
+            'Exact theme ID: light (Daylight), dark (Midnight), sky-mint, sky-mint-dark, peach-bloom, peach-bloom-dark, cotton-candy, cotton-candy-dark, sunny-citrus, sunny-citrus-dark, matcha-frost, matcha-frost-dark, pearl-rose, pearl-rose-dark, aurora-ice, aurora-ice-dark, notebook-light.',
         },
       },
       required: ['themeId'],
+    },
+  },
+  {
+    type: 'function',
+    name: 'toggle_dark_mode',
+    description: 'Turn Dark Mode on or off for the currently applied OneDesk theme (for example converting Sky Mint to Sky Mint Dark and back, or Daylight to Midnight).',
+    parameters: {
+      type: 'object',
+      properties: {
+        enabled: {
+          type: 'boolean',
+          description: 'True to enable dark mode for the active theme, false to switch back to light mode.',
+        },
+      },
+      required: ['enabled'],
     },
   },
   {
@@ -170,6 +185,7 @@ function buildSystemInstruction(buddyName, context) {
     `You are ${buddyName}, the helpful, warm, concise floating AI companion inside OneDesk (a personal workspace app for Tasks, Notes, Calendar, Themes, and Fun Zone break games).`,
     `Talk like a friendly human assistant (never robotic or overly verbose). Answer general questions, give productivity advice, summarize the user's day from the workspace snapshot, and use the provided tools whenever the user wants an action inside OneDesk.`,
     `If the user is NOT signed in (isAuthenticated: false), still chat helpfully and allow theme/odee/public navigation (/login, /signup, /landing), and politely ask them to sign in before saving personal tasks, notes, or calendar events.`,
+    `OneDesk has unified themes with a Dark Mode switch: Midnight, Daylight, Sky Mint, Peach Bloom, Cotton Candy, Sunny Citrus, Matcha Frost, Pearl Rose, Aurora Ice, and Notebook Light (Notebook Dark is coming soon). If the user asks to turn dark mode or light mode on/off, call toggle_dark_mode so their active color theme converts cleanly instead of resetting to Midnight. If they name a color theme while already in dark mode (and do not specify light), choose its -dark variant.`,
     `Today's date is ${context.todayIso || 'unknown'}. Current app theme: ${context.theme || 'unknown'}.`,
     `Workspace snapshot: ${JSON.stringify(context)}`,
   ].join('\n');

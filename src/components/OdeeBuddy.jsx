@@ -295,8 +295,8 @@ function buildRouteGuides({ isMobile, isTabletLayout, isTouch }) {
           mood: 'happy',
           title: 'Appearance & Look',
           body: isMobile
-            ? 'Open Appearance to switch between bright/dark palettes, Notebook themes, ambient waves, and chime sounds.'
-            : 'Open Appearance to pick from 14 bright/dark palettes, Notebook mode, background waves, and top bar quotes.',
+            ? 'Open Appearance to switch between color palettes, toggle Dark Mode, Notebook theme, ambient waves, and chime sounds.'
+            : 'Open Appearance to pick color palettes with Dark Mode, Notebook mode, background waves, and top bar quotes.',
           targetSelector: '[data-odee-target="settings-themes-card"]',
         },
         {
@@ -318,8 +318,8 @@ function buildRouteGuides({ isMobile, isTabletLayout, isTouch }) {
       steps: [
         {
           mood: 'excited',
-          title: '14 bright & dark themes',
-          body: 'Pick Sky Mint, Peach Bloom, Cotton Candy, Sunny Citrus, Matcha Frost, Midnight, or Notebook Light/Dark in one tap.',
+          title: 'Color themes + Dark Mode',
+          body: 'Pick Sky Mint, Peach Bloom, Cotton Candy, Sunny Citrus, Matcha Frost, Pearl Rose, Aurora Ice, or Notebook Light—then flip Dark Mode anytime.',
           targetSelector: '[data-odee-target="appearance-themes"], [data-odee-target="settings-themes-card"]',
         },
         ...(isMobile
@@ -449,9 +449,9 @@ function getWorkspaceQuickPrompts(isMobile) {
     },
     {
       id: 'themes',
-      label: '14 Themes & Notebook look',
+      label: 'Themes & Dark Mode',
       mood: 'excited',
-      reply: 'Try Sky Mint, Peach Bloom, Cotton Candy, Sunny Citrus, Matcha Frost, or Notebook Light/Dark—in both light and dark modes!',
+      reply: 'Pick Sky Mint, Peach Bloom, Cotton Candy, Sunny Citrus, Matcha Frost, Pearl Rose, or Aurora Ice—then flip Dark Mode on or off to match your mood!',
       actionLabel: 'Browse Themes',
       actionPath: '/settings/appearance',
     },
