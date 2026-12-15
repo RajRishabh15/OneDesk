@@ -196,6 +196,9 @@ async function applyOdeeActions(actions, ctx) {
       executedAny = true;
       actionMeta = { actionLabel: 'Open Calendar', actionPath: '/calendar' };
     } else if (name === 'toggle_setting' && updateSetting && args.key) {
+      if (args.key === 'topBarQuotes' && ctx.isMobile) {
+        continue;
+      }
       updateSetting(args.key, Boolean(args.value));
       executedAny = true;
     } else if (name === 'navigate_page' && args.path && navigate) {
@@ -258,6 +261,7 @@ export async function executeOdeeCommand(rawInput, ctx) {
         context: {
           todayIso,
           isAuthenticated: Boolean(ctx.isAuthenticated),
+          isMobile: Boolean(ctx.isMobile),
           theme: ctx.theme || 'dark',
           odeeTheme: ctx.odeeTheme || 'sky-mint',
           pendingCount: (ctx.tasks || []).filter((t) => t.status !== 'Completed').length,
@@ -613,6 +617,13 @@ async function executeOdeeLocalRule(rawInput, ctx) {
 
   // 9. Settings & UI Toggles
   if (/\b(quote|quotes|split\s*nav|top\s*bar)\b/.test(q)) {
+    if (ctx?.isMobile) {
+      if (playChime) playChime('curious');
+      return {
+        mood: 'curious',
+        reply: 'The split top bar and Top Bar Hourly Quotes toggle are only available on desktop and larger screens—phones use the compact bottom navigation dock instead!',
+      };
+    }
     const turnOff = /\b(off|disable|hide|split|divide|remove)\b/.test(q);
     const turnOn = /\b(on|enable|show|join|restore)\b/.test(q);
     if (turnOff || turnOn) {

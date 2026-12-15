@@ -518,7 +518,7 @@ export default function Appearance() {
             />
           </div>
 
-          {/* Hourly Quote Top Bar */}
+          {/* Hourly Quote Top Bar (desktop/tablet >= md only) */}
           <div
             data-odee-target="settings-quotes-toggle"
             role="button"
@@ -530,7 +530,7 @@ export default function Appearance() {
                 handleToggleSetting('topBarQuotes');
               }
             }}
-            className="flex items-center justify-between gap-3 p-3.5 sm:p-4 rounded-2xl border transition-all cursor-pointer hover:border-[var(--accent-color)] active:scale-[0.99] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-color)]"
+            className="hidden md:flex items-center justify-between gap-3 p-3.5 sm:p-4 rounded-2xl border transition-all cursor-pointer hover:border-[var(--accent-color)] active:scale-[0.99] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-color)]"
             style={{
               background: 'var(--bg-surface)',
               borderColor: 'var(--border-subtle)',

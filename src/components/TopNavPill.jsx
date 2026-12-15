@@ -103,6 +103,17 @@ export default function TopNavPill() {
   const [searchAnimating, setSearchAnimating] = useState(false);
   const [activeIndex, setActiveIndex]           = useState(0);
   const [recentSearches, setRecentSearches]     = useState(() => getRecentSearches());
+  const [isMobileView, setIsMobileView]         = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth < 768 : false
+  );
+
+  useEffect(() => {
+    function onResize() {
+      setIsMobileView(window.innerWidth < 768);
+    }
+    window.addEventListener('resize', onResize, { passive: true });
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
 
   /* ── Fluid Fly-Up & Fly-Down Animation Lifecycle ── */
   useEffect(() => {
@@ -403,9 +414,10 @@ export default function TopNavPill() {
       themes: getDisplayThemes(isDark),
       settings,
       isDark,
+      isMobile: isMobileView,
       bestZenTime,
     });
-  }, [query, location.pathname, notes, tasks, events, settings, searchOpen, isDark]);
+  }, [query, location.pathname, notes, tasks, events, settings, searchOpen, isDark, isMobileView]);
 
   const totalResultsCount =
     results.pages.length +
@@ -458,7 +470,9 @@ export default function TopNavPill() {
     }
 
     if (item?.action === 'toggleTopBarQuotes') {
-      toggleSetting?.('topBarQuotes');
+      if (!isMobileView) {
+        toggleSetting?.('topBarQuotes');
+      }
       return;
     }
 
@@ -517,13 +531,23 @@ export default function TopNavPill() {
     }
   }
 
+  const visibleRecentSearches = useMemo(
+    () =>
+      isMobileView
+        ? recentSearches.filter(
+            (rec) => rec.key !== 'action-action-toggle-quotes' && rec.key !== 'setting-top-bar-quotes'
+          )
+        : recentSearches,
+    [recentSearches, isMobileView]
+  );
+
   // Build ordered navigable items matching rendered sections for Up/Down/Enter keyboard nav
   const flatSearchActions = useMemo(() => {
     const list = [];
     const qTrim = query.trim();
 
-    if (results.isDefault && recentSearches.length > 0) {
-      recentSearches.forEach((rec) => {
+    if (results.isDefault && visibleRecentSearches.length > 0) {
+      visibleRecentSearches.forEach((rec) => {
         list.push({
           key: `recent-${rec.key}`,
           trigger: () => handleSelectSearchResult(rec.payload, rec.type),
@@ -580,7 +604,7 @@ export default function TopNavPill() {
     }
 
     return list;
-  }, [results, query, recentSearches]);
+  }, [results, query, visibleRecentSearches]);
 
   const activeItemKey = flatSearchActions[activeIndex]?.key || null;
 
@@ -1321,7 +1345,8 @@ export default function TopNavPill() {
                 query={query}
                 totalCount={totalResultsCount}
                 theme={theme}
-                recentSearches={recentSearches}
+                isMobile={isMobileView}
+                recentSearches={visibleRecentSearches}
                 activeItemKey={activeItemKey}
                 onClearRecent={() => setRecentSearches(clearRecentSearches())}
                 onSelect={handleSelectSearchResult}
@@ -1600,7 +1625,8 @@ export default function TopNavPill() {
               query={query}
               totalCount={totalResultsCount}
               theme={theme}
-              recentSearches={recentSearches}
+              isMobile={isMobileView}
+              recentSearches={visibleRecentSearches}
               activeItemKey={activeItemKey}
               onClearRecent={() => setRecentSearches(clearRecentSearches())}
               onSelect={handleSelectSearchResult}
@@ -2218,6 +2244,7 @@ function SearchDropdownView({
   query,
   totalCount,
   theme,
+  isMobile = false,
   recentSearches = [],
   activeItemKey = null,
   onClearRecent,
@@ -2372,7 +2399,13 @@ function SearchDropdownView({
             No matches for &ldquo;{query}&rdquo;
           </p>
           <p className="text-[11px] mt-1 leading-relaxed" style={{ color: 'var(--text-muted)' }}>
-            Create it instantly below or try <span style={{ color: 'var(--accent-color)' }}>bubble pop</span>, <span style={{ color: 'var(--accent-color)' }}>quotes</span>, <span style={{ color: 'var(--accent-color)' }}>themes</span>, or <span style={{ color: 'var(--accent-color)' }}>app info</span>.
+            Create it instantly below or try <span style={{ color: 'var(--accent-color)' }}>bubble pop</span>,{' '}
+            {!isMobile && (
+              <>
+                <span style={{ color: 'var(--accent-color)' }}>quotes</span>,{' '}
+              </>
+            )}
+            <span style={{ color: 'var(--accent-color)' }}>themes</span>, or <span style={{ color: 'var(--accent-color)' }}>app info</span>.
           </p>
         </div>
       )}

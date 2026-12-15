@@ -488,19 +488,29 @@ export function runDynamicSearch({
   themes = [],
   settings = {},
   isDark = false,
+  isMobile = false,
   bestZenTime = null,
 }) {
   const q = (query || '').toLowerCase().trim();
 
-  // Enrich items with live runtime badges
+  // Enrich items with live runtime badges and hide desktop-only split-bar items on phones
   const livePages = PAGE_ITEMS.map((p) => {
     if (p.id === 'page-bubble-pop' && bestZenTime) {
       return { ...p, badge: `BEST ${formatStopwatch(bestZenTime)}` };
     }
+    if (p.id === 'page-appearance' && isMobile) {
+      return {
+        ...p,
+        description: 'Color themes with Dark Mode, ambient waves & sensory physics',
+        keywords: p.keywords.filter((kw) => kw !== 'quotes' && kw !== 'top bar'),
+      };
+    }
     return p;
   });
 
-  const liveActions = ACTION_ITEMS.map((a) => {
+  const liveActions = ACTION_ITEMS.filter(
+    (a) => !(isMobile && a.id === 'action-toggle-quotes')
+  ).map((a) => {
     if (a.id === 'action-toggle-quotes') {
       const isOn = settings?.topBarQuotes !== false;
       return { ...a, badge: isOn ? 'ON' : 'OFF' };
@@ -515,7 +525,9 @@ export function runDynamicSearch({
     return a;
   });
 
-  const liveSettings = SETTINGS_ITEMS.map((s) => {
+  const liveSettings = SETTINGS_ITEMS.filter(
+    (s) => !(isMobile && s.id === 'top-bar-quotes')
+  ).map((s) => {
     if (s.id === 'top-bar-quotes') {
       const isOn = settings?.topBarQuotes !== false;
       return { ...s, badge: isOn ? 'ON' : 'OFF' };

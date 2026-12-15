@@ -1752,6 +1752,7 @@ export default function OdeeBuddy() {
 
     const res = await executeOdeeCommand(text, {
       isAuthenticated,
+      isMobile: isMobileScreen,
       buddyName,
       theme,
       odeeTheme: buddyThemeId,
