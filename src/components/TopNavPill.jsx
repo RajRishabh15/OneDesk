@@ -54,6 +54,7 @@ import {
 import OneDeskLogo from './OneDeskLogo';
 import SlidingIndicator from './SlidingHighlight';
 import ProfileEditModal from './ProfileEditModal';
+import LogoutConfirmModal from './LogoutConfirmModal';
 
 /* ── 24 Curated Hourly Thoughts (1 Quote Per Hour) ── */
 const HOURLY_THOUGHTS = [
@@ -91,7 +92,7 @@ const navLinks = [
 ];
 
 export default function TopNavPill() {
-  const { user, logout } = useAuth();
+  const { user } = useAuth();
   const { tasks, notes, events } = useData();
   const { settings, toggleSetting, playChime } = useSettings();
   const { theme, setTheme, isDark, toggleDarkMode } = useTheme();
@@ -147,6 +148,7 @@ export default function TopNavPill() {
   }, [searchOpen]);
   const [profileOpen, setProfileOpen]           = useState(false);
   const [editProfileOpen, setEditProfileOpen]   = useState(false);
+  const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
   const [notifOpen, setNotifOpen]               = useState(false);
   const [notifRendered, setNotifRendered]       = useState(false);
 
@@ -359,13 +361,10 @@ export default function TopNavPill() {
   const mobileNotifDropdownRef   = useRef(null);
   const mobileSearchDropdownRef  = useRef(null);
 
-  async function handleLogout() {
+  function handleLogout() {
+    if (playChime) playChime('pop');
     setProfileOpen(false);
-    try {
-      await logout();
-    } finally {
-      navigate('/', { replace: true });
-    }
+    setLogoutConfirmOpen(true);
   }
 
   /* ── Helper to dismiss all top nav dropdowns safely ── */
@@ -2344,6 +2343,11 @@ export default function TopNavPill() {
         <ProfileEditModal
           open={editProfileOpen}
           onClose={() => setEditProfileOpen(false)}
+        />
+
+        <LogoutConfirmModal
+          open={logoutConfirmOpen}
+          onClose={() => setLogoutConfirmOpen(false)}
         />
     </>
   );

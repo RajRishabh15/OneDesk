@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Search, Bell, Menu, LogOut, User as UserIcon, Plus, CheckSquare, FileText, CalendarPlus, X, Sparkles, ArrowRight, Settings as SettingsIcon, Palette, Key, Database, Bell as BellIcon, Trash2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useData } from '../context/DataContext';
+import LogoutConfirmModal from './LogoutConfirmModal';
 
 /* ── Static searchable settings registry ─────────────────── */
 const SETTINGS_ITEMS = [
@@ -64,13 +65,14 @@ const SETTINGS_ITEMS = [
 ];
 
 export default function Navbar({ onMenuClick }) {
-  const { user, logout } = useAuth();
+  const { user } = useAuth();
   const { notes, tasks, events } = useData();
   const navigate = useNavigate();
 
   const [query, setQuery] = useState('');
   const [showResults, setShowResults] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
+  const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
   const [quickAddOpen, setQuickAddOpen] = useState(false);
   const boxRef = useRef(null);
@@ -81,8 +83,7 @@ export default function Navbar({ onMenuClick }) {
 
   function handleLogout() {
     setProfileOpen(false);
-    logout();
-    navigate('/', { replace: true });
+    setLogoutConfirmOpen(true);
   }
 
   useEffect(() => {
@@ -425,6 +426,11 @@ export default function Navbar({ onMenuClick }) {
           )}
         </div>
       </div>
+
+      <LogoutConfirmModal
+        open={logoutConfirmOpen}
+        onClose={() => setLogoutConfirmOpen(false)}
+      />
     </header>
   );
 }

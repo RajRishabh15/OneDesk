@@ -29,6 +29,7 @@ import { getOdeeTheme } from '../utils/odeeThemes';
 import Toggle from '../components/Toggle';
 import Modal from '../components/Modal';
 import ProfileEditModal from '../components/ProfileEditModal';
+import LogoutConfirmModal from '../components/LogoutConfirmModal';
 
 // User Feedback Google Form URL (Provide link to embed)
 const GOOGLE_FORM_URL = "https://forms.gle/SBwAELPdwsbXjFpk8";
@@ -150,7 +151,7 @@ function SettingRow({ icon: Icon, label, description, children, onClick, danger 
 
 export default function Settings() {
   const { theme } = useTheme();
-  const { user, logout, deleteAccount, changePassword } = useAuth();
+  const { user, deleteAccount, changePassword } = useAuth();
   const { clearAll } = useData();
   const {
     settings,
@@ -164,8 +165,9 @@ export default function Settings() {
   const pwTimerRef = useRef(null);
   const testTimerRef = useRef(null);
 
-  // Edit Profile States
+  // Edit Profile & Logout Confirm States
   const [editProfileOpen, setEditProfileOpen] = useState(false);
+  const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
 
   // Test Alert state
   const [testSent, setTestSent] = useState(false);
@@ -312,9 +314,9 @@ export default function Settings() {
 
   const initials = (user?.name || user?.email || 'U').trim()[0]?.toUpperCase() || 'U';
 
-  async function handleLogout() {
-    await logout();
-    navigate('/', { replace: true });
+  function handleLogout() {
+    if (playChime) playChime('pop');
+    setLogoutConfirmOpen(true);
   }
 
   return (
@@ -846,6 +848,12 @@ export default function Settings() {
       <ProfileEditModal
         open={editProfileOpen}
         onClose={() => setEditProfileOpen(false)}
+      />
+
+      {/* ── Logout Confirmation Dialog ─────────────────────────── */}
+      <LogoutConfirmModal
+        open={logoutConfirmOpen}
+        onClose={() => setLogoutConfirmOpen(false)}
       />
 
       {/* ── Delete Account Confirmation Modal ─────────────────── */}
