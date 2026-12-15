@@ -2285,9 +2285,6 @@ function SearchDropdownView({
             </>
           )}
         </div>
-        <span className="text-[10px] font-mono" style={{ color: 'var(--text-muted)' }}>
-          {isDefault ? 'Dynamic' : 'Fuzzy Ranked'}
-        </span>
       </div>
 
       {/* Recent Searches (Shown when input is empty) */}
@@ -2419,16 +2416,18 @@ function SearchDropdownView({
         />
       )}
 
-      {/* Footer shortcut tip */}
-      <div className="pt-2 border-t flex flex-wrap items-center justify-between gap-2 text-[10px]" style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-muted)' }}>
-        <span className="flex items-center gap-1.5">
-          <kbd className="px-1.5 py-0.5 rounded border font-mono text-[9px]" style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}>↑↓</kbd> navigate
-          <kbd className="px-1.5 py-0.5 rounded border font-mono text-[9px] ml-1" style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}>↵</kbd> open
-        </span>
-        <span className="flex items-center gap-1.5">
-          <kbd className="px-1.5 py-0.5 rounded border font-mono text-[9px]" style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}>Esc</kbd> close
-        </span>
-      </div>
+      {/* Footer shortcut tip (desktop/keyboard only) */}
+      {!isMobile && (
+        <div className="hidden md:flex pt-2 border-t flex-wrap items-center justify-between gap-2 text-[10px]" style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-muted)' }}>
+          <span className="flex items-center gap-1.5">
+            <kbd className="px-1.5 py-0.5 rounded border font-mono text-[9px]" style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}>↑↓</kbd> navigate
+            <kbd className="px-1.5 py-0.5 rounded border font-mono text-[9px] ml-1" style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}>↵</kbd> open
+          </span>
+          <span className="flex items-center gap-1.5">
+            <kbd className="px-1.5 py-0.5 rounded border font-mono text-[9px]" style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}>Esc</kbd> close
+          </span>
+        </div>
+      )}
     </div>
   );
 }
