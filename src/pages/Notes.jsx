@@ -1323,7 +1323,7 @@ export default function Notes() {
 
               {moveFolderOpen && (
                 <div
-                  className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-44 rounded-2xl border p-1.5 shadow-2xl space-y-0.5 animate-menu-pop"
+                  className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-44 rounded-3xl border p-2 shadow-2xl space-y-0.5 animate-menu-pop"
                   style={{
                     background: 'var(--bg-card-solid)',
                     borderColor: 'var(--border-card)',
@@ -1334,7 +1334,7 @@ export default function Notes() {
                       key={folder}
                       type="button"
                       onClick={() => handleBulkMoveFolder(folder)}
-                      className="w-full text-left px-2.5 py-1.5 rounded-xl text-xs font-semibold hover:bg-[var(--bg-surface)] transition-colors cursor-pointer"
+                      className="w-full text-left px-3 py-2 rounded-2xl text-xs font-semibold hover:bg-[var(--bg-surface)] transition-colors cursor-pointer"
                       style={{ color: 'var(--text-primary)' }}
                     >
                       {folder}
@@ -1455,7 +1455,7 @@ export default function Notes() {
 
                   {mobileFolderMenuOpen && (
                     <div
-                      className="absolute left-0 top-full mt-1.5 w-44 max-w-[calc(100vw-2rem)] rounded-2xl border p-1.5 shadow-2xl space-y-0.5 z-30 animate-menu-pop"
+                      className="absolute left-0 top-full mt-1.5 w-44 max-w-[calc(100vw-2rem)] rounded-3xl border p-2 shadow-2xl space-y-0.5 z-30 animate-menu-pop"
                       style={{
                         background: 'var(--bg-card-solid)',
                         borderColor: 'var(--border-card)',
@@ -1471,7 +1471,7 @@ export default function Notes() {
                               setForm((f) => ({ ...f, category: cat }));
                               setMobileFolderMenuOpen(false);
                             }}
-                            className="w-full flex items-center justify-between px-2.5 py-2 rounded-xl text-xs font-semibold hover:bg-[var(--bg-surface)] transition-colors cursor-pointer"
+                            className="w-full flex items-center justify-between px-3 py-2 rounded-2xl text-xs font-semibold hover:bg-[var(--bg-surface)] transition-colors cursor-pointer"
                             style={{ color: active ? 'var(--accent-color)' : 'var(--text-primary)' }}
                           >
                             <span className="truncate">{cat}</span>
@@ -1528,7 +1528,7 @@ export default function Notes() {
 
                     {mobileEditorMoreOpen && (
                       <div
-                        className="absolute right-0 top-full mt-1.5 w-44 rounded-2xl border p-1.5 shadow-2xl space-y-0.5 z-30 animate-menu-pop"
+                        className="absolute right-0 top-full mt-1.5 w-44 rounded-3xl border p-2 shadow-2xl space-y-0.5 z-30 animate-menu-pop"
                         style={{
                           background: 'var(--bg-card-solid)',
                           borderColor: 'var(--border-card)',
@@ -1540,7 +1540,7 @@ export default function Notes() {
                             setMobileEditorMoreOpen(false);
                             handleSendToTasks(form);
                           }}
-                          className="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold hover:bg-[var(--bg-surface)] transition-colors cursor-pointer"
+                          className="w-full flex items-center gap-2 px-3 py-2 rounded-2xl text-xs font-semibold hover:bg-[var(--bg-surface)] transition-colors cursor-pointer"
                           style={{ color: 'var(--text-primary)' }}
                         >
                           <Send size={13} style={{ color: 'var(--accent-color)' }} />
@@ -1552,7 +1552,7 @@ export default function Notes() {
                             setMobileEditorMoreOpen(false);
                             handleDeleteFromModal();
                           }}
-                          className="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold hover:bg-rose-500/10 transition-colors cursor-pointer text-rose-600 dark:text-rose-400"
+                          className="w-full flex items-center gap-2 px-3 py-2 rounded-2xl text-xs font-semibold hover:bg-rose-500/10 transition-colors cursor-pointer text-rose-600 dark:text-rose-400"
                         >
                           <Trash2 size={13} />
                           <span>Delete note</span>
@@ -2086,7 +2086,7 @@ export default function Notes() {
           className="fixed bottom-20 md:bottom-24 inset-x-0 mx-auto w-fit max-w-[calc(100vw-24px)] z-[1300] animate-fade-in"
         >
           <div
-            className="flex items-center gap-2.5 sm:gap-3 px-3.5 sm:px-4 py-2.5 rounded-2xl border shadow-2xl text-xs font-semibold"
+            className="flex items-center gap-2.5 sm:gap-3 px-4 py-2.5 rounded-3xl border shadow-2xl text-xs font-semibold"
             style={{
               background: 'var(--bg-card-solid)',
               borderColor: 'var(--border-card)',

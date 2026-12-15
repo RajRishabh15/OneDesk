@@ -314,7 +314,7 @@ export default function NoteCard({
       onTouchCancel={handleTouchEnd}
       className={`relative flex ${
         isList ? 'flex-row items-center justify-between gap-3' : 'flex-col justify-between break-inside-avoid overflow-hidden'
-      } rounded-2xl sm:rounded-3xl p-3 sm:p-4 transition-all duration-200 group cursor-pointer hover:brightness-[1.03] active:scale-[0.99] min-w-0${
+      } rounded-3xl p-3 sm:p-4 transition-all duration-200 group cursor-pointer hover:brightness-[1.03] active:scale-[0.99] min-w-0${
         isNotebook ? ` nb-dog-ear${note.pinned ? ` ${nbWashiClass} mt-3` : ''}` : ''
       }`}
       style={{
@@ -602,7 +602,7 @@ export default function NoteCard({
                   <div
                     ref={menuPanelRef}
                     onClick={(e) => e.stopPropagation()}
-                    className="fixed w-44 rounded-2xl border p-1.5 shadow-2xl space-y-0.5 animate-menu-pop z-[1200]"
+                    className="fixed w-48 rounded-3xl border p-2 shadow-2xl space-y-0.5 animate-menu-pop z-[1200]"
                     style={{
                       left: `${menuPos.left}px`,
                       top: `${menuPos.top}px`,
@@ -618,7 +618,7 @@ export default function NoteCard({
                         setMenuOpen(false);
                         onEdit(note);
                       }}
-                      className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-xs font-semibold hover:bg-[var(--bg-surface)] transition-colors cursor-pointer text-left"
+                      className="w-full flex items-center gap-2 px-3 py-2 rounded-2xl text-xs font-semibold hover:bg-[var(--bg-surface)] transition-colors cursor-pointer text-left"
                       style={{ color: 'var(--text-primary)' }}
                     >
                       <Pencil size={12} style={{ color: 'var(--accent-color)' }} />
@@ -630,7 +630,7 @@ export default function NoteCard({
                         setMenuOpen(false);
                         handleCopy(e);
                       }}
-                      className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-xs font-semibold hover:bg-[var(--bg-surface)] transition-colors cursor-pointer text-left"
+                      className="w-full flex items-center gap-2 px-3 py-2 rounded-2xl text-xs font-semibold hover:bg-[var(--bg-surface)] transition-colors cursor-pointer text-left"
                       style={{ color: 'var(--text-primary)' }}
                     >
                       {copied ? <Check size={12} className="text-emerald-500" /> : <Copy size={12} style={{ color: 'var(--accent-color)' }} />}
@@ -643,7 +643,7 @@ export default function NoteCard({
                           setMenuOpen(false);
                           onShare(note);
                         }}
-                        className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-xs font-semibold hover:bg-[var(--bg-surface)] transition-colors cursor-pointer text-left"
+                        className="w-full flex items-center gap-2 px-3 py-2 rounded-2xl text-xs font-semibold hover:bg-[var(--bg-surface)] transition-colors cursor-pointer text-left"
                         style={{ color: 'var(--text-primary)' }}
                       >
                         <Share2 size={12} style={{ color: 'var(--accent-color)' }} />
@@ -657,7 +657,7 @@ export default function NoteCard({
                           setMenuOpen(false);
                           onSendToTasks(note);
                         }}
-                        className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-xs font-semibold hover:bg-[var(--bg-surface)] transition-colors cursor-pointer text-left"
+                        className="w-full flex items-center gap-2 px-3 py-2 rounded-2xl text-xs font-semibold hover:bg-[var(--bg-surface)] transition-colors cursor-pointer text-left"
                         style={{ color: 'var(--text-primary)' }}
                       >
                         <Send size={12} style={{ color: 'var(--accent-color)' }} />
@@ -671,7 +671,7 @@ export default function NoteCard({
                           setMenuOpen(false);
                           onDuplicate(note);
                         }}
-                        className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-xs font-semibold hover:bg-[var(--bg-surface)] transition-colors cursor-pointer text-left"
+                        className="w-full flex items-center gap-2 px-3 py-2 rounded-2xl text-xs font-semibold hover:bg-[var(--bg-surface)] transition-colors cursor-pointer text-left"
                         style={{ color: 'var(--text-primary)' }}
                       >
                         <Files size={12} style={{ color: 'var(--accent-color)' }} />
@@ -684,7 +684,7 @@ export default function NoteCard({
                         setMenuOpen(false);
                         handleExport(e);
                       }}
-                      className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-xs font-semibold hover:bg-[var(--bg-surface)] transition-colors cursor-pointer text-left"
+                      className="w-full flex items-center gap-2 px-3 py-2 rounded-2xl text-xs font-semibold hover:bg-[var(--bg-surface)] transition-colors cursor-pointer text-left"
                       style={{ color: 'var(--text-primary)' }}
                     >
                       <Download size={12} style={{ color: 'var(--accent-color)' }} />
@@ -697,7 +697,7 @@ export default function NoteCard({
                         setMenuOpen(false);
                         onDelete(note);
                       }}
-                      className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-xs font-semibold hover:bg-rose-500/10 transition-colors cursor-pointer text-left text-rose-600 dark:text-rose-400"
+                      className="w-full flex items-center gap-2 px-3 py-2 rounded-2xl text-xs font-semibold hover:bg-rose-500/10 transition-colors cursor-pointer text-left text-rose-600 dark:text-rose-400"
                     >
                       <Trash2 size={12} />
                       <span>Delete note</span>

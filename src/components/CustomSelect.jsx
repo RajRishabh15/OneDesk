@@ -180,7 +180,7 @@ export default function CustomSelect({
             ref={menuRef}
             role="listbox"
             onClick={(e) => e.stopPropagation()}
-            className="rounded-2xl p-1.5 space-y-0.5 shadow-2xl border animate-fade-up overflow-y-auto custom-scrollbar"
+            className="rounded-3xl p-2 space-y-0.5 shadow-2xl border animate-fade-up overflow-y-auto custom-scrollbar"
             style={{
               position: 'fixed',
               zIndex: 90,
@@ -207,7 +207,7 @@ export default function CustomSelect({
                   aria-selected={isSelected}
                   onMouseEnter={() => setFocusIdx(idx)}
                   onClick={() => handleSelect(opt.value)}
-                  className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-sm font-medium transition-all text-left cursor-pointer"
+                  className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-2xl text-sm font-medium transition-all text-left cursor-pointer"
                   style={{
                     background: isSelected || isFocused ? 'var(--bg-surface)' : 'transparent',
                     color: isSelected ? 'var(--text-primary)' : 'var(--text-secondary)',

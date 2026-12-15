@@ -950,7 +950,7 @@ export default function TopNavPill() {
               {notifRendered && (
                 <div
                   onClick={(e) => e.stopPropagation()}
-                  className={`absolute -right-[60px] sm:-right-[64px] top-full mt-[18px] w-[330px] max-w-[calc(100vw-32px)] rounded-2xl border p-4 z-50 overflow-hidden ${
+                  className={`absolute -right-[60px] sm:-right-[64px] top-full mt-[18px] w-[330px] max-w-[calc(100vw-32px)] rounded-3xl border p-4 z-50 overflow-hidden ${
                     notifOpen ? 'animate-notif-down' : 'animate-notif-up'
                   }`}
                   style={{
@@ -1018,7 +1018,7 @@ export default function TopNavPill() {
               {profileOpen && (
                 <div
                   onClick={(e) => e.stopPropagation()}
-                  className="absolute -right-4 sm:-right-5 top-full mt-[18px] w-64 rounded-2xl border shadow-2xl animate-menu-pop z-50 overflow-hidden"
+                  className="absolute -right-4 sm:-right-5 top-full mt-[18px] w-64 rounded-3xl border shadow-2xl animate-menu-pop z-50 overflow-hidden"
                   style={{
                     background: 'var(--bg-card-solid)',
                     borderColor: 'var(--border-card)',
@@ -1071,7 +1071,7 @@ export default function TopNavPill() {
                   </div>
 
                   {/* Actions */}
-                  <div className="p-1.5 space-y-0.5">
+                  <div className="p-2 space-y-0.5">
                     <button
                       type="button"
                       onClick={() => {
@@ -1079,7 +1079,7 @@ export default function TopNavPill() {
                         setProfileOpen(false);
                         setEditProfileOpen(true);
                       }}
-                      className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-xs font-semibold transition-all cursor-pointer hover:bg-[var(--bg-surface)]"
+                      className="flex w-full items-center gap-3 rounded-2xl px-3 py-2 text-xs font-semibold transition-all cursor-pointer hover:bg-[var(--bg-surface)]"
                       style={{ color: 'var(--text-primary)' }}
                     >
                       <span
@@ -1101,7 +1101,7 @@ export default function TopNavPill() {
                         setProfileOpen(false);
                         navigate('/appearance');
                       }}
-                      className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-xs font-semibold transition-all cursor-pointer hover:bg-[var(--bg-surface)]"
+                      className="flex w-full items-center gap-3 rounded-2xl px-3 py-2 text-xs font-semibold transition-all cursor-pointer hover:bg-[var(--bg-surface)]"
                       style={{ color: 'var(--text-primary)' }}
                     >
                       <span
@@ -1119,7 +1119,7 @@ export default function TopNavPill() {
                         setProfileOpen(false);
                         navigate('/settings');
                       }}
-                      className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-xs font-semibold transition-all cursor-pointer hover:bg-[var(--bg-surface)]"
+                      className="flex w-full items-center gap-3 rounded-2xl px-3 py-2 text-xs font-semibold transition-all cursor-pointer hover:bg-[var(--bg-surface)]"
                       style={{ color: 'var(--text-primary)' }}
                     >
                       <span
@@ -1133,7 +1133,7 @@ export default function TopNavPill() {
                     <button
                       type="button"
                       onClick={handleLogout}
-                      className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-xs font-semibold transition-all text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 cursor-pointer"
+                      className="flex w-full items-center gap-3 rounded-2xl px-3 py-2 text-xs font-semibold transition-all text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 cursor-pointer"
                     >
                       <span
                         className="h-6 w-6 rounded-lg flex items-center justify-center shrink-0 border border-rose-500/30 bg-rose-500/10"
@@ -1630,7 +1630,7 @@ export default function TopNavPill() {
           <div
             ref={mobileNotifDropdownRef}
             onClick={(e) => e.stopPropagation()}
-            className={`md:hidden fixed inset-x-3.5 top-[64px] max-w-sm mx-auto rounded-2xl border p-4 z-50 max-h-[calc(100dvh-84px)] overflow-y-auto custom-scrollbar ${
+            className={`md:hidden fixed inset-x-3.5 top-[64px] max-w-sm mx-auto rounded-3xl border p-4 z-50 max-h-[calc(100dvh-84px)] overflow-y-auto custom-scrollbar ${
               notifOpen ? 'animate-notif-down' : 'animate-notif-up'
             }`}
             style={{
@@ -1671,7 +1671,7 @@ export default function TopNavPill() {
           <div
             ref={mobileSearchDropdownRef}
             onClick={(e) => e.stopPropagation()}
-            className="md:hidden fixed inset-x-3.5 top-[62px] max-w-sm mx-auto rounded-2xl border shadow-2xl p-4 space-y-3 animate-menu-pop z-50 overflow-y-auto max-h-[min(64dvh,calc(100dvh-84px))] custom-scrollbar"
+            className="md:hidden fixed inset-x-3.5 top-[62px] max-w-sm mx-auto rounded-3xl border shadow-2xl p-4 space-y-3 animate-menu-pop z-50 overflow-y-auto max-h-[min(64dvh,calc(100dvh-84px))] custom-scrollbar"
             style={{
               background: 'var(--bg-card-solid)',
               borderColor: 'var(--border-card)',
@@ -1702,7 +1702,7 @@ export default function TopNavPill() {
           <div
             ref={mobileProfileDropdownRef}
             onClick={(e) => e.stopPropagation()}
-            className="md:hidden fixed right-3 top-[62px] w-[272px] max-w-[calc(100vw-24px)] rounded-2xl border shadow-2xl animate-menu-pop z-50 overflow-hidden"
+            className="md:hidden fixed right-3 top-[62px] w-[272px] max-w-[calc(100vw-24px)] rounded-3xl border shadow-2xl animate-menu-pop z-50 overflow-hidden"
             style={{
               background: 'var(--bg-card-solid)',
               borderColor: 'var(--border-card)',
@@ -1765,11 +1765,11 @@ export default function TopNavPill() {
                   setProfileOpen(false);
                   setEditProfileOpen(true);
                 }}
-                className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-semibold transition-all cursor-pointer active:scale-95 hover:bg-[var(--bg-surface)]"
+                className="flex w-full items-center gap-2.5 rounded-2xl px-3 py-2 text-left text-xs font-semibold transition-all cursor-pointer active:scale-95 hover:bg-[var(--bg-surface)]"
                 style={{ color: 'var(--text-primary)' }}
               >
                 <span
-                  className="h-7 w-7 rounded-lg flex items-center justify-center shrink-0 border"
+                  className="h-7 w-7 rounded-xl flex items-center justify-center shrink-0 border"
                   style={{
                     background: 'color-mix(in srgb, var(--accent-color) 12%, var(--bg-surface))',
                     borderColor: 'color-mix(in srgb, var(--accent-color) 32%, var(--border-subtle))',
@@ -1792,11 +1792,11 @@ export default function TopNavPill() {
                   setProfileOpen(false);
                   navigate('/appearance');
                 }}
-                className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold transition-all cursor-pointer active:scale-95 hover:bg-[var(--bg-surface)]"
+                className="flex w-full items-center gap-2.5 rounded-2xl px-3 py-2 text-xs font-semibold transition-all cursor-pointer active:scale-95 hover:bg-[var(--bg-surface)]"
                 style={{ color: 'var(--text-primary)' }}
               >
                 <span
-                  className="h-7 w-7 rounded-lg flex items-center justify-center shrink-0 border"
+                  className="h-7 w-7 rounded-xl flex items-center justify-center shrink-0 border"
                   style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-subtle)', color: 'var(--accent-color)' }}
                 >
                   <Palette size={13} />
@@ -1810,11 +1810,11 @@ export default function TopNavPill() {
                   setProfileOpen(false);
                   navigate('/settings');
                 }}
-                className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold transition-all cursor-pointer active:scale-95 hover:bg-[var(--bg-surface)]"
+                className="flex w-full items-center gap-2.5 rounded-2xl px-3 py-2 text-xs font-semibold transition-all cursor-pointer active:scale-95 hover:bg-[var(--bg-surface)]"
                 style={{ color: 'var(--text-primary)' }}
               >
                 <span
-                  className="h-7 w-7 rounded-lg flex items-center justify-center shrink-0 border"
+                  className="h-7 w-7 rounded-xl flex items-center justify-center shrink-0 border"
                   style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
                 >
                   <Sliders size={13} />
@@ -1824,9 +1824,9 @@ export default function TopNavPill() {
               <button
                 type="button"
                 onClick={handleLogout}
-                className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold transition-all text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 cursor-pointer active:scale-95"
+                className="flex w-full items-center gap-2.5 rounded-2xl px-3 py-2 text-xs font-semibold transition-all text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 cursor-pointer active:scale-95"
               >
-                <span className="h-7 w-7 rounded-lg flex items-center justify-center shrink-0 border border-rose-500/30 bg-rose-500/10">
+                <span className="h-7 w-7 rounded-xl flex items-center justify-center shrink-0 border border-rose-500/30 bg-rose-500/10">
                   <LogOut size={13} />
                 </span>
                 Log out

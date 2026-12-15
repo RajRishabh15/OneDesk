@@ -182,7 +182,7 @@ export default function CustomTimePicker({
       role="dialog"
       aria-label="Time picker"
       onClick={(e) => e.stopPropagation()}
-      className="rounded-2xl p-3.5 shadow-2xl border animate-fade-up w-[288px] max-w-[calc(100vw-24px)] max-h-[85dvh] overflow-y-auto custom-scrollbar"
+      className="rounded-3xl p-3.5 shadow-2xl border animate-fade-up w-[288px] max-w-[calc(100vw-24px)] max-h-[85dvh] overflow-y-auto custom-scrollbar"
       style={{
         background: 'var(--bg-card-solid)',
         borderColor: 'var(--border-card)',

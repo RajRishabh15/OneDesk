@@ -1399,7 +1399,7 @@ export default function Settings() {
           className="fixed bottom-24 md:bottom-8 inset-x-0 mx-auto w-fit max-w-[calc(100vw-24px)] z-[1300] animate-fade-in"
         >
           <div
-            className="flex items-center gap-2.5 px-4 py-2.5 rounded-2xl border shadow-2xl text-xs font-semibold"
+            className="flex items-center gap-2.5 px-4 py-2.5 rounded-3xl border shadow-2xl text-xs font-semibold"
             style={{
               background: 'var(--bg-card-solid)',
               borderColor: 'var(--border-card)',
