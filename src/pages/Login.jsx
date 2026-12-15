@@ -21,6 +21,7 @@ import {
   Send,
   Moon,
   Sun,
+  Download,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useTheme, THEMES, isLightThemeMode, getDisplayThemes, toDarkModeVariant } from '../context/ThemeContext';
@@ -29,6 +30,11 @@ import GhostFibers from '../components/GhostFibers';
 import OneDeskLogo from '../components/OneDeskLogo';
 import OdeeBuddy from '../components/OdeeBuddy';
 import SlidingIndicator from '../components/SlidingHighlight';
+import {
+  getInstallSnapshot,
+  subscribeInstallState,
+  triggerAppInstall,
+} from '../utils/pwaInstall';
 
 export const THEME_FIBER_COLORS = {
   dark: { glowLine: '#140E35', glowColor: '#3437A0' },
@@ -187,8 +193,12 @@ export function AuthShell({ children, activeTab = 'login' }) {
   const isLight = isLightThemeMode(theme);
   const galleryThemes = getDisplayThemes(isDark);
   const [infoOpen, setInfoOpen] = useState(false);
+  const [installState, setInstallState] = useState(() => getInstallSnapshot());
+  const [installingApp, setInstallingApp] = useState(false);
   const infoContainerRef = useRef(null);
   const authTabsRef = useRef(null);
+
+  useEffect(() => subscribeInstallState(setInstallState), []);
 
   useEffect(() => {
     function handleKeyDown(e) {
@@ -208,6 +218,46 @@ export function AuthShell({ children, activeTab = 'login' }) {
       if (playChime) playChime('pop');
       return next;
     });
+  }
+
+  async function handleInstallFromAuth() {
+    if (playChime) playChime('pop');
+    setInfoOpen(false);
+    setInstallingApp(true);
+    try {
+      const outcome = await triggerAppInstall();
+      if (outcome === 'accepted') {
+        if (playChime) playChime('success');
+        setToast({
+          id: Date.now(),
+          type: 'app',
+          text: 'OneDesk app installed! Launch it from your home screen.',
+          enabled: true,
+        });
+      } else if (outcome === 'unavailable') {
+        const isInsecureLan =
+          typeof window !== 'undefined' &&
+          window.location.protocol !== 'https:' &&
+          window.location.hostname !== 'localhost' &&
+          window.location.hostname !== '127.0.0.1';
+        setToast({
+          id: Date.now(),
+          type: 'app',
+          text: isInsecureLan
+            ? 'Open over HTTPS to install directly on Mobile Chrome.'
+            : installState.isIos
+            ? 'In Safari, tap Share → Add to Home Screen.'
+            : 'In Chrome menu (⋮), tap Install app to add OneDesk.',
+          enabled: false,
+        });
+      } else {
+        return;
+      }
+      if (toastTimeoutRef.current) clearTimeout(toastTimeoutRef.current);
+      toastTimeoutRef.current = setTimeout(() => setToast(null), 3200);
+    } finally {
+      setInstallingApp(false);
+    }
   }
 
   useEffect(() => {
@@ -595,7 +645,7 @@ export function AuthShell({ children, activeTab = 'login' }) {
                     <span className="text-[11px] font-medium">Last Updated</span>
                   </div>
                   <span className="text-[11px] font-semibold" style={{ color: 'var(--text-primary)' }}>
-                    12 Dec 2026
+                    15 Dec 2026
                   </span>
                 </div>
               </div>
@@ -626,6 +676,34 @@ export function AuthShell({ children, activeTab = 'login' }) {
             </div>
           )}
         </div>
+
+        {/* Direct Download / Install App Button (Beside Info Button on Login & Signup) */}
+        {!installState.isInstalled && (
+          <button
+            type="button"
+            disabled={installingApp}
+            onClick={handleInstallFromAuth}
+            title="Install OneDesk App"
+            aria-label="Download OneDesk App"
+            className="flex items-center justify-center gap-1.5 h-8 w-8 sm:w-auto sm:h-9 sm:px-3 rounded-full border shadow-md backdrop-blur-xl transition-all duration-200 cursor-pointer active:scale-95 hover:scale-105 disabled:opacity-60"
+            style={{
+              background: installState.canPrompt
+                ? 'color-mix(in srgb, var(--accent-color) 14%, var(--bg-card-solid))'
+                : 'var(--bg-card-solid)',
+              borderColor: installState.canPrompt ? 'var(--accent-color)' : 'var(--border-card)',
+              color: installState.canPrompt ? 'var(--accent-color)' : 'var(--text-primary)',
+            }}
+          >
+            {installingApp ? (
+              <Loader2 size={14} className="animate-spin shrink-0" />
+            ) : (
+              <Download size={14} strokeWidth={2.2} className="shrink-0" />
+            )}
+            <span className="hidden sm:inline text-[11px] font-bold whitespace-nowrap">
+              Install App
+            </span>
+          </button>
+        )}
       </div>
 
 
@@ -759,14 +837,14 @@ export function AuthShell({ children, activeTab = 'login' }) {
         </div>
       </div>
 
-      {/* Mobile Pop-up Notification for Theme & Animated BG (Only for Mobile) */}
+      {/* Pop-up Notification for Theme, Animated BG, and App Install */}
       {toast && (
         <div
           key={toast.id}
-          className="sm:hidden fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom))] inset-x-0 mx-auto w-fit max-w-[calc(100vw-24px)] z-40 pointer-events-none animate-fade-in"
+          className={`${toast.type === 'app' ? '' : 'sm:hidden '}fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom))] sm:bottom-6 inset-x-0 mx-auto w-fit max-w-[calc(100vw-24px)] z-40 pointer-events-none animate-fade-in`}
         >
           <div
-            className="flex items-center gap-2 px-3.5 py-1.5 rounded-full border shadow-2xl backdrop-blur-xl text-xs font-semibold max-w-full"
+            className="flex items-center gap-2 px-3.5 py-2 rounded-full border shadow-2xl backdrop-blur-xl text-xs font-semibold max-w-full"
             style={{
               background: 'var(--bg-card-solid)',
               borderColor:
@@ -791,6 +869,12 @@ export function AuthShell({ children, activeTab = 'login' }) {
                 size={13}
                 className="shrink-0"
                 style={{ color: toast.isWhite ? 'var(--accent-color)' : toast.color }}
+              />
+            ) : toast.type === 'app' ? (
+              <Download
+                size={13}
+                className="shrink-0"
+                style={{ color: toast.enabled ? 'var(--accent-color)' : 'var(--text-muted)' }}
               />
             ) : (
               <Sparkles
