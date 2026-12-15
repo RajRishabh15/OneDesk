@@ -38,6 +38,7 @@ import {
   CircleDot,
   Quote,
   Clock,
+  Pencil,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useData } from '../context/DataContext';
@@ -52,6 +53,7 @@ import {
 } from '../utils/searchEngine';
 import OneDeskLogo from './OneDeskLogo';
 import SlidingIndicator from './SlidingHighlight';
+import ProfileEditModal from './ProfileEditModal';
 
 /* ── 24 Curated Hourly Thoughts (1 Quote Per Hour) ── */
 const HOURLY_THOUGHTS = [
@@ -144,6 +146,7 @@ export default function TopNavPill() {
     }
   }, [searchOpen]);
   const [profileOpen, setProfileOpen]           = useState(false);
+  const [editProfileOpen, setEditProfileOpen]   = useState(false);
   const [notifOpen, setNotifOpen]               = useState(false);
   const [notifRendered, setNotifRendered]       = useState(false);
 
@@ -1016,7 +1019,7 @@ export default function TopNavPill() {
               {profileOpen && (
                 <div
                   onClick={(e) => e.stopPropagation()}
-                  className="absolute -right-4 sm:-right-5 top-full mt-[18px] w-56 rounded-2xl border shadow-2xl animate-menu-pop z-50 overflow-hidden"
+                  className="absolute -right-4 sm:-right-5 top-full mt-[18px] w-64 rounded-2xl border shadow-2xl animate-menu-pop z-50 overflow-hidden"
                   style={{
                     background: 'var(--bg-card-solid)',
                     borderColor: 'var(--border-card)',
@@ -1027,29 +1030,89 @@ export default function TopNavPill() {
                 >
                   {/* User info */}
                   <div
-                    className="px-4 py-3"
+                    className="px-3.5 py-3"
                     style={{ borderBottom: '1px solid var(--border-subtle)' }}
                   >
-                    <div className="flex items-center gap-2.5 mb-0.5">
-                      <div
-                        className="h-8 w-8 rounded-full grid place-items-center text-white text-xs font-black shrink-0 overflow-hidden"
-                        style={{ background: 'var(--accent-gradient)' }}
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <div
+                          className="h-8 w-8 rounded-full grid place-items-center text-white text-xs font-black shrink-0 overflow-hidden"
+                          style={{ background: 'var(--accent-gradient)' }}
+                        >
+                          {user?.photoURL ? (
+                            <img src={user.photoURL} alt={user?.name || 'User'} className="h-full w-full object-cover" referrerPolicy="no-referrer" />
+                          ) : (
+                            initials
+                          )}
+                        </div>
+                        <div className="min-w-0">
+                          <p className="text-xs font-bold truncate" style={{ color: 'var(--text-primary)' }}>{user?.name || 'User'}</p>
+                          <p className="text-[10px] truncate font-mono" style={{ color: 'var(--text-muted)' }}>{user?.email}</p>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (playChime) playChime('pop');
+                          setProfileOpen(false);
+                          setEditProfileOpen(true);
+                        }}
+                        title="Edit profile"
+                        className="shrink-0 inline-flex items-center gap-1 px-2 py-1 rounded-lg border text-[10px] font-bold transition-all hover:border-[var(--accent-color)] active:scale-95 cursor-pointer"
+                        style={{
+                          background: 'var(--bg-surface)',
+                          borderColor: 'var(--border-subtle)',
+                          color: 'var(--accent-color)',
+                        }}
                       >
-                        {user?.photoURL ? (
-                          <img src={user.photoURL} alt={user?.name || 'User'} className="h-full w-full object-cover" referrerPolicy="no-referrer" />
-                        ) : (
-                          initials
-                        )}
-                      </div>
-                      <div className="min-w-0">
-                        <p className="text-xs font-bold truncate" style={{ color: 'var(--text-primary)' }}>{user?.name || 'User'}</p>
-                        <p className="text-[10px] truncate font-mono" style={{ color: 'var(--text-muted)' }}>{user?.email}</p>
-                      </div>
+                        <Pencil size={10} />
+                        <span>Edit</span>
+                      </button>
                     </div>
                   </div>
 
                   {/* Actions */}
                   <div className="p-1.5 space-y-0.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (playChime) playChime('pop');
+                        setProfileOpen(false);
+                        setEditProfileOpen(true);
+                      }}
+                      className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-xs font-semibold transition-all cursor-pointer hover:bg-[var(--bg-surface)]"
+                      style={{ color: 'var(--text-primary)' }}
+                    >
+                      <span
+                        className="h-6 w-6 rounded-lg flex items-center justify-center shrink-0 border"
+                        style={{
+                          background: 'color-mix(in srgb, var(--accent-color) 12%, var(--bg-surface))',
+                          borderColor: 'color-mix(in srgb, var(--accent-color) 32%, var(--border-subtle))',
+                          color: 'var(--accent-color)',
+                        }}
+                      >
+                        <Pencil size={12} />
+                      </span>
+                      Edit Profile
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (playChime) playChime('pop');
+                        setProfileOpen(false);
+                        navigate('/appearance');
+                      }}
+                      className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-xs font-semibold transition-all cursor-pointer hover:bg-[var(--bg-surface)]"
+                      style={{ color: 'var(--text-primary)' }}
+                    >
+                      <span
+                        className="h-6 w-6 rounded-lg flex items-center justify-center shrink-0 border"
+                        style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-subtle)', color: 'var(--accent-color)' }}
+                      >
+                        <Palette size={12} />
+                      </span>
+                      Themes &amp; Appearance
+                    </button>
                     <button
                       type="button"
                       onClick={() => {
@@ -1640,7 +1703,7 @@ export default function TopNavPill() {
           <div
             ref={mobileProfileDropdownRef}
             onClick={(e) => e.stopPropagation()}
-            className="md:hidden fixed right-3.5 top-[62px] w-64 max-w-[calc(100vw-28px)] rounded-2xl border shadow-2xl animate-menu-pop z-50 overflow-hidden"
+            className="md:hidden fixed right-3 top-[62px] w-[272px] max-w-[calc(100vw-24px)] rounded-2xl border shadow-2xl animate-menu-pop z-50 overflow-hidden"
             style={{
               background: 'var(--bg-card-solid)',
               borderColor: 'var(--border-card)',
@@ -1657,25 +1720,90 @@ export default function TopNavPill() {
                 background: 'linear-gradient(90deg, transparent, rgba(255,255,255,0.22), transparent)',
               }}
             />
-            <div className="px-4 py-3.5 border-b" style={{ borderColor: 'var(--border-subtle)' }}>
-              <div className="flex items-center gap-2.5">
-                <div
-                  className="h-9 w-9 rounded-xl grid place-items-center text-white text-xs font-black shrink-0 select-none shadow-sm overflow-hidden"
-                  style={{ background: 'var(--accent-gradient)' }}
+            <div className="px-3.5 py-3 border-b" style={{ borderColor: 'var(--border-subtle)' }}>
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div
+                    className="h-9 w-9 rounded-xl grid place-items-center text-white text-xs font-black shrink-0 select-none shadow-sm overflow-hidden"
+                    style={{ background: 'var(--accent-gradient)' }}
+                  >
+                    {user?.photoURL ? (
+                      <img src={user.photoURL} alt={user?.name || 'User'} className="h-full w-full object-cover" />
+                    ) : (
+                      initials
+                    )}
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-xs font-bold truncate" style={{ color: 'var(--text-primary)' }}>{user?.name || 'User'}</p>
+                    <p className="text-[10px] truncate font-mono mt-0.5" style={{ color: 'var(--text-muted)' }}>{user?.email}</p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (playChime) playChime('pop');
+                    setProfileOpen(false);
+                    setEditProfileOpen(true);
+                  }}
+                  aria-label="Quick edit profile"
+                  className="shrink-0 inline-flex items-center gap-1 px-2 py-1 rounded-lg border text-[10.5px] font-bold active:scale-95 transition-all cursor-pointer"
+                  style={{
+                    background: 'var(--bg-surface)',
+                    borderColor: 'var(--border-subtle)',
+                    color: 'var(--accent-color)',
+                  }}
                 >
-                  {user?.photoURL ? (
-                    <img src={user.photoURL} alt={user?.name || 'User'} className="h-full w-full object-cover" />
-                  ) : (
-                    initials
-                  )}
-                </div>
-                <div className="min-w-0">
-                  <p className="text-xs font-bold truncate" style={{ color: 'var(--text-primary)' }}>{user?.name || 'User'}</p>
-                  <p className="text-[10px] truncate font-mono mt-0.5" style={{ color: 'var(--text-muted)' }}>{user?.email}</p>
-                </div>
+                  <Pencil size={10} />
+                  <span>Edit</span>
+                </button>
               </div>
             </div>
             <div className="p-2 space-y-1">
+              <button
+                type="button"
+                onClick={() => {
+                  if (playChime) playChime('pop');
+                  setProfileOpen(false);
+                  setEditProfileOpen(true);
+                }}
+                className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-semibold transition-all cursor-pointer active:scale-95 hover:bg-[var(--bg-surface)]"
+                style={{ color: 'var(--text-primary)' }}
+              >
+                <span
+                  className="h-7 w-7 rounded-lg flex items-center justify-center shrink-0 border"
+                  style={{
+                    background: 'color-mix(in srgb, var(--accent-color) 12%, var(--bg-surface))',
+                    borderColor: 'color-mix(in srgb, var(--accent-color) 32%, var(--border-subtle))',
+                    color: 'var(--accent-color)',
+                  }}
+                >
+                  <Pencil size={13} />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block leading-tight">Edit Profile</span>
+                  <span className="block text-[10px] font-normal mt-0.5" style={{ color: 'var(--text-muted)' }}>
+                    Name, photo &amp; presets
+                  </span>
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  if (playChime) playChime('pop');
+                  setProfileOpen(false);
+                  navigate('/appearance');
+                }}
+                className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold transition-all cursor-pointer active:scale-95 hover:bg-[var(--bg-surface)]"
+                style={{ color: 'var(--text-primary)' }}
+              >
+                <span
+                  className="h-7 w-7 rounded-lg flex items-center justify-center shrink-0 border"
+                  style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-subtle)', color: 'var(--accent-color)' }}
+                >
+                  <Palette size={13} />
+                </span>
+                Themes &amp; Appearance
+              </button>
               <button
                 type="button"
                 onClick={() => {
@@ -1687,20 +1815,20 @@ export default function TopNavPill() {
                 style={{ color: 'var(--text-primary)' }}
               >
                 <span
-                  className="h-6 w-6 rounded-lg flex items-center justify-center shrink-0 border"
+                  className="h-7 w-7 rounded-lg flex items-center justify-center shrink-0 border"
                   style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
                 >
-                  <Sliders size={12} />
+                  <Sliders size={13} />
                 </span>
-                Settings & Preferences
+                Settings &amp; Preferences
               </button>
               <button
                 type="button"
                 onClick={handleLogout}
                 className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold transition-all text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 cursor-pointer active:scale-95"
               >
-                <span className="h-6 w-6 rounded-lg flex items-center justify-center shrink-0 border border-rose-500/30 bg-rose-500/10">
-                  <LogOut size={12} />
+                <span className="h-7 w-7 rounded-lg flex items-center justify-center shrink-0 border border-rose-500/30 bg-rose-500/10">
+                  <LogOut size={13} />
                 </span>
                 Log out
               </button>
@@ -2212,6 +2340,11 @@ export default function TopNavPill() {
             </div>
           </div>
         </div>
+
+        <ProfileEditModal
+          open={editProfileOpen}
+          onClose={() => setEditProfileOpen(false)}
+        />
     </>
   );
 }

@@ -6,16 +6,12 @@ import {
   Palette,
   Check,
   Sparkles,
-  Lock,
   AlertTriangle,
   Eye,
   EyeOff,
   Loader2,
   Key,
   Bell,
-  User,
-  Mail,
-  Camera,
   Info,
   ChevronRight,
   Pencil,
@@ -32,27 +28,10 @@ import { OdeeAvatar } from '../components/OdeeBuddy';
 import { getOdeeTheme } from '../utils/odeeThemes';
 import Toggle from '../components/Toggle';
 import Modal from '../components/Modal';
+import ProfileEditModal from '../components/ProfileEditModal';
 
-/* ─── Preset Avatars: Nature & Automotive Photography ──────── */
 // User Feedback Google Form URL (Provide link to embed)
 const GOOGLE_FORM_URL = "https://forms.gle/SBwAELPdwsbXjFpk8";
-
-const PRESET_AVATARS = [
-  // Nature & Landscapes
-  { id: 'nat1', category: 'Nature', url: 'https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?w=200&auto=format&fit=crop&q=80', label: 'Mountain Peak' },
-  { id: 'nat2', category: 'Nature', url: 'https://images.unsplash.com/photo-1441974231531-c6227db76b6e?w=200&auto=format&fit=crop&q=80', label: 'Misty Pine Forest' },
-  { id: 'nat3', category: 'Nature', url: 'https://images.unsplash.com/photo-1505118380757-91f5f5632de0?w=200&auto=format&fit=crop&q=80', label: 'Ocean Waves' },
-  { id: 'nat4', category: 'Nature', url: 'https://images.unsplash.com/photo-1531366936337-7c912a4589a7?w=200&auto=format&fit=crop&q=80', label: 'Aurora Night Sky' },
-  { id: 'nat5', category: 'Nature', url: 'https://images.unsplash.com/photo-1506744038136-46273834b3fb?w=200&auto=format&fit=crop&q=80', label: 'Alpine Lake' },
-  { id: 'nat6', category: 'Nature', url: 'https://images.unsplash.com/photo-1509316975850-ff9c5deb0cd9?w=200&auto=format&fit=crop&q=80', label: 'Desert Dunes' },
-
-  // Cars & Automotive
-  { id: 'car1', category: 'Cars', url: 'https://images.unsplash.com/photo-1503376780353-7e6692767b70?w=200&auto=format&fit=crop&q=80', label: 'Dark Porsche 911' },
-  { id: 'car2', category: 'Cars', url: 'https://images.unsplash.com/photo-1617788138017-80ad40651399?w=200&auto=format&fit=crop&q=80', label: 'Matte Supercar' },
-  { id: 'car3', category: 'Cars', url: 'https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?w=200&auto=format&fit=crop&q=80', label: 'Exotic Sportscar' },
-  { id: 'car4', category: 'Cars', url: 'https://images.unsplash.com/photo-1552519507-da3b142c6e3d?w=200&auto=format&fit=crop&q=80', label: 'Classic Blue Coupe' },
-  { id: 'car5', category: 'Cars', url: 'https://images.unsplash.com/photo-1603584173870-7f23fdae1b7a?w=200&auto=format&fit=crop&q=80', label: 'Audi Performance' },
-];
 
 /* ─── Clean UI Card & Row Primitives ──────────────────────── */
 
@@ -171,7 +150,7 @@ function SettingRow({ icon: Icon, label, description, children, onClick, danger 
 
 export default function Settings() {
   const { theme } = useTheme();
-  const { user, updateProfile, logout, deleteAccount, changePassword } = useAuth();
+  const { user, logout, deleteAccount, changePassword } = useAuth();
   const { clearAll } = useData();
   const {
     settings,
@@ -181,17 +160,12 @@ export default function Settings() {
     requestNotificationPermission,
   } = useSettings();
   const navigate = useNavigate();
-  const photoFileRef = useRef(null);
   const modalTimerRef = useRef(null);
   const pwTimerRef = useRef(null);
   const testTimerRef = useRef(null);
 
   // Edit Profile States
   const [editProfileOpen, setEditProfileOpen] = useState(false);
-  const [editName, setEditName] = useState('');
-  const [editPhoto, setEditPhoto] = useState('');
-  const [editSaving, setEditSaving] = useState(false);
-  const [editError, setEditError] = useState('');
 
   // Test Alert state
   const [testSent, setTestSent] = useState(false);
@@ -262,83 +236,7 @@ export default function Settings() {
   }, [location.state]);
 
   function handleOpenEditProfile() {
-    setEditName(user?.name || user?.displayName || '');
-    setEditPhoto(user?.photoURL || '');
-    setEditError('');
     setEditProfileOpen(true);
-  }
-
-  function handlePhotoUpload(e) {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    if (!file.type.startsWith('image/')) {
-      setEditError('Please select a valid image file (PNG, JPG, WebP).');
-      return;
-    }
-    if (file.size > 8 * 1024 * 1024) {
-      setEditError('Image is too large. Please select a photo under 8MB.');
-      return;
-    }
-
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      const img = new Image();
-      img.onload = () => {
-        // Resize onto a crisp canvas (max 200x200) to keep profile photo lightweight & speedy
-        const canvas = document.createElement('canvas');
-        const maxDim = 200;
-        let w = img.width;
-        let h = img.height;
-        if (w > h) {
-          if (w > maxDim) {
-            h = Math.round((h * maxDim) / w);
-            w = maxDim;
-          }
-        } else {
-          if (h > maxDim) {
-            w = Math.round((w * maxDim) / h);
-            h = maxDim;
-          }
-        }
-        canvas.width = w;
-        canvas.height = h;
-        const ctx = canvas.getContext('2d');
-        ctx.drawImage(img, 0, 0, w, h);
-        const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
-        setEditPhoto(dataUrl);
-        setEditError('');
-      };
-      img.src = event.target.result;
-    };
-    reader.readAsDataURL(file);
-  }
-
-  async function handleSaveProfile(e) {
-    if (e) e.preventDefault();
-    if (!editName.trim()) {
-      setEditError('Please enter a display name.');
-      return;
-    }
-    setEditSaving(true);
-    setEditError('');
-
-    try {
-      const success = await updateProfile({
-        name: editName.trim(),
-        photoURL: editPhoto,
-      });
-
-      if (success !== false) {
-        if (playChime) playChime('success');
-        setEditProfileOpen(false);
-      } else {
-        setEditError('Failed to save profile. Please try again.');
-      }
-    } catch {
-      setEditError('An unexpected error occurred while saving.');
-    } finally {
-      setEditSaving(false);
-    }
   }
 
   async function handleDeleteAccount(e) {
@@ -944,241 +842,11 @@ export default function Settings() {
         </p>
       </div>
 
-      {/* ── Edit Profile Modal (Name + PFP) ───────────────────── */}
-      <Modal
+      {/* ── Edit Profile Menu (Name + PFP, Mobile Sheet & Desktop Modal) ── */}
+      <ProfileEditModal
         open={editProfileOpen}
-        onClose={() => !editSaving && setEditProfileOpen(false)}
-        title="Edit Profile"
-      >
-        <form onSubmit={handleSaveProfile} className="space-y-4 sm:space-y-5">
-          {/* Profile Picture (PFP) Editor */}
-          <div>
-            <label className="block text-xs font-semibold mb-1.5" style={{ color: 'var(--text-primary)' }}>
-              Profile Picture
-            </label>
-            <div
-              className="flex flex-col sm:flex-row items-center gap-3.5 sm:gap-4 p-3.5 sm:p-4 rounded-2xl border"
-              style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
-            >
-              {/* Avatar Preview */}
-              <div
-                className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl flex items-center justify-center text-white text-xl sm:text-2xl font-bold shadow-md overflow-hidden border border-white/10 shrink-0"
-                style={{ background: 'var(--accent-gradient)' }}
-              >
-                {editPhoto ? (
-                  <img src={editPhoto} alt="Avatar preview" className="w-full h-full object-cover" />
-                ) : (
-                  (editName || user?.email || 'U').trim()[0]?.toUpperCase() || 'U'
-                )}
-              </div>
-
-              {/* Upload & Clear Controls */}
-              <div className="flex-1 space-y-2 text-center sm:text-left w-full sm:w-auto">
-                <div className="flex flex-row items-center justify-center sm:justify-start gap-2 w-full">
-                  <button
-                    type="button"
-                    onClick={() => photoFileRef.current?.click()}
-                    className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-semibold hover:border-[var(--accent-color)] transition-all cursor-pointer shadow-xs active:scale-95"
-                    style={{
-                      background: 'var(--bg-card-solid)',
-                      borderColor: 'var(--border-subtle)',
-                      color: 'var(--text-primary)',
-                    }}
-                  >
-                    <Camera size={13} />
-                    <span>Upload Photo</span>
-                  </button>
-                  <input
-                    ref={photoFileRef}
-                    type="file"
-                    accept="image/*"
-                    className="hidden"
-                    onChange={handlePhotoUpload}
-                  />
-
-                  {editPhoto && (
-                    <button
-                      type="button"
-                      onClick={() => setEditPhoto('')}
-                      className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-semibold text-rose-400 hover:text-rose-300 hover:bg-rose-500/10 transition-all cursor-pointer active:scale-95"
-                      style={{
-                        background: 'transparent',
-                        borderColor: 'rgba(244,63,94,0.2)',
-                      }}
-                    >
-                      <Trash2 size={13} />
-                      <span>Remove</span>
-                    </button>
-                  )}
-                </div>
-                <p className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
-                  PNG, JPG, or WebP. Auto-scaled for crisp performance.
-                </p>
-              </div>
-            </div>
-
-            {/* Curated Presets: Nature & Cars */}
-            <div className="mt-3.5 space-y-3">
-              {/* Nature & Landscapes */}
-              <div>
-                <div className="flex items-center justify-between mb-1.5">
-                  <span className="text-[11px] font-semibold tracking-wide" style={{ color: 'var(--text-muted)' }}>
-                    Nature &amp; Landscapes
-                  </span>
-                  <span className="text-[10px] opacity-60" style={{ color: 'var(--text-muted)' }}>
-                    6 presets
-                  </span>
-                </div>
-                <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
-                  {PRESET_AVATARS.filter((a) => a.category === 'Nature').map((av) => (
-                    <button
-                      key={av.id}
-                      type="button"
-                      onClick={() => setEditPhoto(av.url)}
-                      title={av.label}
-                      className={`aspect-square rounded-xl overflow-hidden border-2 transition-all cursor-pointer active:scale-90 touch-manipulation ${editPhoto === av.url
-                        ? 'ring-2 ring-[var(--accent-color)] border-[var(--accent-color)] scale-105 shadow-sm'
-                        : 'border-transparent opacity-75 hover:opacity-100 hover:scale-102'
-                        }`}
-                    >
-                      <img src={av.url} alt={av.label} className="w-full h-full object-cover" />
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Cars & Automotive */}
-              <div>
-                <div className="flex items-center justify-between mb-1.5">
-                  <span className="text-[11px] font-semibold tracking-wide" style={{ color: 'var(--text-muted)' }}>
-                    Cars &amp; Automotive
-                  </span>
-                  <span className="text-[10px] opacity-60" style={{ color: 'var(--text-muted)' }}>
-                    5 presets
-                  </span>
-                </div>
-                <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
-                  {PRESET_AVATARS.filter((a) => a.category === 'Cars').map((av) => (
-                    <button
-                      key={av.id}
-                      type="button"
-                      onClick={() => setEditPhoto(av.url)}
-                      title={av.label}
-                      className={`aspect-square rounded-xl overflow-hidden border-2 transition-all cursor-pointer active:scale-90 touch-manipulation ${editPhoto === av.url
-                        ? 'ring-2 ring-[var(--accent-color)] border-[var(--accent-color)] scale-105 shadow-sm'
-                        : 'border-transparent opacity-75 hover:opacity-100 hover:scale-102'
-                        }`}
-                    >
-                      <img src={av.url} alt={av.label} className="w-full h-full object-cover" />
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Name Field (The Rename Box) */}
-          <div>
-            <label className="block text-xs font-semibold mb-1.5" style={{ color: 'var(--text-primary)' }}>
-              Display Name
-            </label>
-            <div className="relative">
-              <User size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color: 'var(--text-muted)' }} />
-              <input
-                type="text"
-                value={editName}
-                onChange={(e) => {
-                  setEditName(e.target.value);
-                  setEditError('');
-                }}
-                placeholder="Your full name"
-                required
-                className="w-full rounded-xl pl-10 pr-3.5 py-2.5 text-base sm:text-sm outline-none border transition-all font-medium"
-                style={{
-                  background: 'var(--bg-surface)',
-                  borderColor: 'var(--border-card)',
-                  color: 'var(--text-primary)',
-                }}
-              />
-            </div>
-          </div>
-
-          {/* Account Email (Non-editable) */}
-          <div>
-            <div className="flex items-center justify-between mb-1.5">
-              <label className="text-xs font-semibold" style={{ color: 'var(--text-primary)' }}>
-                Account Email
-              </label>
-              <span className="text-[10px] text-stone-400 flex items-center gap-1">
-                <Lock size={10} /> Read-only
-              </span>
-            </div>
-            <div className="relative">
-              <Mail size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color: 'var(--text-muted)' }} />
-              <input
-                type="email"
-                value={user?.email || ''}
-                disabled
-                className="w-full rounded-xl pl-10 pr-3.5 py-2.5 text-base sm:text-sm outline-none border opacity-60 cursor-not-allowed font-medium select-none"
-                style={{
-                  background: 'var(--bg-surface)',
-                  borderColor: 'var(--border-subtle)',
-                  color: 'var(--text-muted)',
-                }}
-              />
-            </div>
-            <p className="text-[11px] mt-1" style={{ color: 'var(--text-muted)' }}>
-              Your login email is managed via authentication credentials.
-            </p>
-          </div>
-
-          {/* Error Message */}
-          {editError && (
-            <div className="p-3 rounded-xl border bg-rose-500/10 border-rose-500/25 text-xs text-rose-700 dark:text-rose-400 font-medium">
-              {editError}
-            </div>
-          )}
-
-          {/* Modal Actions */}
-          <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-2 sm:gap-2.5 pt-2">
-            <button
-              type="button"
-              disabled={editSaving}
-              onClick={() => setEditProfileOpen(false)}
-              className="w-full sm:w-auto inline-flex items-center justify-center px-4 py-2.5 min-h-[40px] rounded-xl border text-xs font-semibold transition-all hover:brightness-110 active:scale-95 disabled:opacity-50 cursor-pointer"
-              style={{
-                background: 'var(--bg-surface)',
-                borderColor: 'var(--border-subtle)',
-                color: 'var(--text-primary)',
-              }}
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={editSaving}
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 min-h-[40px] rounded-xl text-xs font-bold transition-all shadow-md active:scale-95 disabled:opacity-50 cursor-pointer"
-              style={{
-                background: 'var(--accent-gradient)',
-                color: 'var(--accent-on-primary, #ffffff)',
-                boxShadow: '0 4px 14px var(--accent-glow)',
-              }}
-            >
-              {editSaving ? (
-                <>
-                  <Loader2 size={14} className="animate-spin" />
-                  <span>Saving…</span>
-                </>
-              ) : (
-                <>
-                  <Check size={14} />
-                  <span>Save Changes</span>
-                </>
-              )}
-            </button>
-          </div>
-        </form>
-      </Modal>
+        onClose={() => setEditProfileOpen(false)}
+      />
 
       {/* ── Delete Account Confirmation Modal ─────────────────── */}
       <Modal
