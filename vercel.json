@@ -16,7 +16,7 @@
   ],
   "rewrites": [
     {
-      "source": "/((?!api/).*)",
+      "source": "/((?!api/|sw\\.js|manifest\\.webmanifest|icon-192\\.png|icon-512\\.png|favicon\\.svg).*)",
       "destination": "/index.html"
     }
   ]

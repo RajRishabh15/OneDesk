@@ -65,10 +65,30 @@ export function subscribeInstallState(listener) {
   return () => listeners.delete(listener);
 }
 
-async function waitForInstallPrompt(timeoutMs = 1200) {
+async function ensureServiceWorkerReady() {
+  if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return;
+  try {
+    const existing = await navigator.serviceWorker.getRegistration('/');
+    if (!existing) {
+      await navigator.serviceWorker.register('/sw.js', { scope: '/' });
+    }
+    await Promise.race([
+      navigator.serviceWorker.ready,
+      new Promise((r) => setTimeout(r, 1200)),
+    ]);
+  } catch {
+    // Ignore SW errors on restricted origins
+  }
+}
+
+async function waitForInstallPrompt(timeoutMs = 2000) {
   syncFromGlobal();
   if (deferredInstallPrompt) return deferredInstallPrompt;
   if (typeof window === 'undefined') return null;
+
+  await ensureServiceWorkerReady();
+  syncFromGlobal();
+  if (deferredInstallPrompt) return deferredInstallPrompt;
 
   return new Promise((resolve) => {
     let settled = false;
@@ -97,7 +117,7 @@ async function waitForInstallPrompt(timeoutMs = 1200) {
 }
 
 export async function triggerAppInstall() {
-  const promptEvent = await waitForInstallPrompt(1200);
+  const promptEvent = await waitForInstallPrompt(2000);
   if (!promptEvent) {
     return 'unavailable';
   }
@@ -154,6 +174,6 @@ export function initPwaInstallListener() {
   }
 
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('/sw.js').catch(() => undefined);
+    navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => undefined);
   }
 }

@@ -9,6 +9,7 @@
   "orientation": "portrait-primary",
   "background_color": "#0d0a1b",
   "theme_color": "#6366f1",
+  "prefer_related_applications": false,
   "icons": [
     {
       "src": "/icon-192.png",

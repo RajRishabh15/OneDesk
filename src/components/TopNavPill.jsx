@@ -39,7 +39,13 @@ import {
   Quote,
   Clock,
   Pencil,
+  Download,
 } from 'lucide-react';
+import {
+  getInstallSnapshot,
+  subscribeInstallState,
+  triggerAppInstall,
+} from '../utils/pwaInstall';
 import { useAuth } from '../context/AuthContext';
 import { useData } from '../context/DataContext';
 import { useSettings } from '../context/SettingsContext';
@@ -149,6 +155,9 @@ export default function TopNavPill() {
   const [profileOpen, setProfileOpen]           = useState(false);
   const [editProfileOpen, setEditProfileOpen]   = useState(false);
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
+  const [installState, setInstallState]         = useState(() => getInstallSnapshot());
+
+  useEffect(() => subscribeInstallState(setInstallState), []);
   const [notifOpen, setNotifOpen]               = useState(false);
   const [notifRendered, setNotifRendered]       = useState(false);
 
@@ -1821,6 +1830,35 @@ export default function TopNavPill() {
                 </span>
                 Settings &amp; Preferences
               </button>
+              {installState.canPrompt && !installState.isInstalled && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (playChime) playChime('pop');
+                    setProfileOpen(false);
+                    triggerAppInstall();
+                  }}
+                  className="flex w-full items-center gap-2.5 rounded-2xl px-3 py-2 text-left text-xs font-semibold transition-all cursor-pointer active:scale-95 hover:bg-[var(--bg-surface)]"
+                  style={{ color: 'var(--text-primary)' }}
+                >
+                  <span
+                    className="h-7 w-7 rounded-xl flex items-center justify-center shrink-0 border"
+                    style={{
+                      background: 'color-mix(in srgb, var(--accent-color) 12%, var(--bg-surface))',
+                      borderColor: 'color-mix(in srgb, var(--accent-color) 32%, var(--border-subtle))',
+                      color: 'var(--accent-color)',
+                    }}
+                  >
+                    <Download size={13} />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block leading-tight">Install OneDesk App</span>
+                    <span className="block text-[10px] font-normal mt-0.5" style={{ color: 'var(--text-muted)' }}>
+                      Add to mobile Chrome home screen
+                    </span>
+                  </span>
+                </button>
+              )}
               <button
                 type="button"
                 onClick={handleLogout}

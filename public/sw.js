@@ -1,5 +1,7 @@
-const CACHE_NAME = 'onedesk-shell-v1';
+const CACHE_NAME = 'onedesk-shell-v2';
 const SHELL_ASSETS = [
+  '/',
+  '/index.html',
   '/manifest.webmanifest',
   '/favicon.svg',
   '/icon-192.png',
@@ -35,18 +37,27 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith('/api/')) return;
 
-  // Serve precached shell icons/manifest smoothly with network fallback
-  if (SHELL_ASSETS.includes(url.pathname)) {
+  if (SHELL_ASSETS.includes(url.pathname) && url.pathname !== '/' && url.pathname !== '/index.html') {
     event.respondWith(
       caches.match(request).then((cached) => cached || fetch(request))
     );
     return;
   }
 
-  // Network-first for page navigations so updates always appear immediately
+  // Network-first for navigations, caching latest index shell for Mobile Chrome WebAPK checks
   if (request.mode === 'navigate') {
     event.respondWith(
-      fetch(request).catch(() => caches.match('/index.html'))
+      fetch(request)
+        .then((res) => {
+          if (res && res.ok) {
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put('/index.html', copy)).catch(() => undefined);
+          }
+          return res;
+        })
+        .catch(() =>
+          caches.match('/index.html').then((cached) => cached || caches.match('/'))
+        )
     );
   }
 });

@@ -282,10 +282,17 @@ export default function Settings() {
         return;
       }
       if (outcome === 'unavailable') {
+        const isInsecureLan =
+          typeof window !== 'undefined' &&
+          window.location.protocol !== 'https:' &&
+          window.location.hostname !== 'localhost' &&
+          window.location.hostname !== '127.0.0.1';
         setInstallHint(
-          installState.isIos
+          isInsecureLan
+            ? 'Mobile Chrome requires HTTPS to install web apps directly — open your deployed HTTPS site to install with one tap.'
+            : installState.isIos
             ? 'Safari requires Share → Add to Home Screen to install web apps on iPhone/iPad.'
-            : 'Chrome has not unlocked the instant prompt for this tab yet — tap Chrome’s ⋮ menu → Install app.'
+            : 'If Chrome did not open the install prompt right away, open Chrome’s ⋮ menu → Install app (or Add to Home screen).'
         );
       }
     } finally {
