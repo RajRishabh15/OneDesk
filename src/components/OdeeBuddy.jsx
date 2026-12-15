@@ -202,26 +202,26 @@ function buildRouteGuides({ isMobile, isTabletLayout, isTouch }) {
       steps: [
         {
           mood: 'excited',
-          title: '1-tap note templates',
+          title: 'Quick + & checklist button',
           body: isMobile
-            ? 'Swipe this horizontal template bar and tap Checklist, Daily Log, Meeting, or Idea to start a note instantly.'
-            : 'Click Checklist, Daily Log, Meeting, or Idea to launch a structured note right away.',
-          targetSelector: '[data-odee-target="notes-templates"]',
+            ? 'Tap + down at the bottom-right to start a clean note fast—or tap the checklist button right beside it.'
+            : 'Click + at the bottom-right to open a clean canvas note or hit Checklist right next to it.',
+          targetSelector: '[data-odee-target="notes-quick-capture"], [data-odee-target="notes-templates"]',
         },
         {
           mood: 'happy',
-          title: isMobile ? 'Touch checklists & pins' : 'Checklists right on cards',
+          title: isMobile ? 'Masonry cards & long-press' : 'Masonry cards & checklists',
           body: isMobile || isTouch
-            ? 'Lines starting with "- [ ]" become tappable checkboxes on the card, and edit/delete icons stay easy to tap without hover.'
-            : 'Lines that start with "- [ ]" turn into live checkboxes on your card—hover a card to pin, recolor, edit, or delete.',
+            ? 'Tick checklists or add items right on cards, and hold any card (or tap Select) to pin, move folders, or delete in bulk.'
+            : 'Tick checklists or add items directly on cards, and use Select or ··· to pin, move folders, or send to Tasks.',
           targetSelector: '[data-odee-target="notes-grid"], [data-odee-target="notes-quick-capture"]',
         },
         {
           mood: 'curious',
-          title: 'Search, pin & layout',
+          title: 'Folders, search & view',
           body: isMobile
-            ? 'Filter notes, tap Pinned, pick colors, or toggle between compact stack and full cards right here.'
-            : 'Search notes, show only Pinned ones, sort cards, or switch cleanly between multi-column grid and list view.',
+            ? 'Tap All notes up top to switch folders, search in the pill bar, or toggle between 2-column masonry and list view.'
+            : 'Switch folders from the top dropdown, search notes, or toggle between staggered masonry and list view.',
           targetSelector: '[data-odee-target="notes-command-strip"]',
         },
       ],

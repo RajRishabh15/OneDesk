@@ -6,7 +6,6 @@ import {
   StickyNote,
   X,
   Pin,
-  FileText,
   Sparkles,
   Check,
   Bold,
@@ -20,10 +19,11 @@ import {
   Trash2,
   Eye,
   PenLine,
-  Tag,
-  SlidersHorizontal,
+  ChevronDown,
+  FolderOpen,
   Send,
   RotateCcw,
+  ListChecks,
 } from 'lucide-react';
 import Modal from '../components/Modal';
 import NoteCard from '../components/NoteCard';
@@ -36,10 +36,10 @@ import { useSettings } from '../context/SettingsContext';
 
 const NOTE_COLORS = [
   { id: 'violet', label: 'Violet', hex: '#8b5cf6' },
-  { id: 'cyan',   label: 'Cyan',   hex: '#38bdf8' },
-  { id: 'green',  label: 'Emerald',hex: '#34d399' },
-  { id: 'amber',  label: 'Amber',  hex: '#fbbf24' },
-  { id: 'rose',   label: 'Rose',   hex: '#fb7185' },
+  { id: 'cyan', label: 'Cyan', hex: '#38bdf8' },
+  { id: 'green', label: 'Emerald', hex: '#34d399' },
+  { id: 'amber', label: 'Amber', hex: '#fbbf24' },
+  { id: 'rose', label: 'Rose', hex: '#fb7185' },
 ];
 
 const CATEGORY_SUGGESTIONS = ['Personal', 'Work', 'Ideas', 'Study', 'Projects', 'Journal'];
@@ -103,9 +103,10 @@ function getTimestampMs(val) {
 export default function Notes() {
   const { notes, addNote, updateNote, deleteNote, togglePinNote, addTask } = useData();
   const { theme } = useTheme();
-  const { playChime } = useSettings();
+  const { settings, playChime } = useSettings();
   const navigate = useNavigate();
   const isNotebook = theme === 'notebook-light' || theme === 'notebook-dark';
+  const odeeVisible = settings?.showOdee !== false;
 
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('All');
@@ -113,8 +114,14 @@ export default function Notes() {
   const [pinnedOnly, setPinnedOnly] = useState(false);
   const [sortBy, setSortBy] = useState('newest'); // 'newest' | 'title' | 'oldest'
   const [layout, setLayout] = useState('grid'); // 'grid' | 'list'
-  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [folderMenuOpen, setFolderMenuOpen] = useState(false);
 
+  // HyperOS Multi-Select Mode
+  const [selectMode, setSelectMode] = useState(false);
+  const [selectedIds, setSelectedIds] = useState([]);
+  const [moveFolderOpen, setMoveFolderOpen] = useState(false);
+
+  // Editor Modal State
   const [modalOpen, setModalOpen] = useState(false);
   const [modalTab, setModalTab] = useState('write'); // 'write' | 'preview'
   const [editing, setEditing] = useState(null);
@@ -123,16 +130,6 @@ export default function Notes() {
   const lastSavedSnapshotRef = useRef('');
   const autoSaveTimerRef = useRef(null);
 
-  // Quick Inline Capture State
-  const [quickTitle, setQuickTitle] = useState('');
-  const [quickDesc, setQuickDesc] = useState('');
-  const [quickCategory, setQuickCategory] = useState('Personal');
-  const [quickColor, setQuickColor] = useState('violet');
-  const [quickExpanded, setQuickExpanded] = useState(false);
-  const [templatesOpen, setTemplatesOpen] = useState(false);
-  const quickTitleRef = useRef(null);
-  const quickDescRef = useRef(null);
-
   // Toast State (Undo Delete + Sent to Tasks)
   const [toast, setToast] = useState(null);
   const toastTimerRef = useRef(null);
@@ -140,8 +137,11 @@ export default function Notes() {
   const location = useLocation();
   const routeTimerRef = useRef(null);
   const layoutToggleRef = useRef(null);
-  const categoryTabsRef = useRef(null);
   const modalTabRef = useRef(null);
+  const folderMenuRef = useRef(null);
+  const moveFolderRef = useRef(null);
+  const modalTitleRef = useRef(null);
+  const modalDescRef = useRef(null);
 
   useEffect(() => {
     return () => {
@@ -151,11 +151,27 @@ export default function Notes() {
   }, []);
 
   useEffect(() => {
+    if (!folderMenuOpen && !moveFolderOpen) return;
+    function onPointerDown(e) {
+      if (folderMenuOpen && folderMenuRef.current && !folderMenuRef.current.contains(e.target)) {
+        setFolderMenuOpen(false);
+      }
+      if (moveFolderOpen && moveFolderRef.current && !moveFolderRef.current.contains(e.target)) {
+        setMoveFolderOpen(false);
+      }
+    }
+    document.addEventListener('pointerdown', onPointerDown);
+    return () => document.removeEventListener('pointerdown', onPointerDown);
+  }, [folderMenuOpen, moveFolderOpen]);
+
+  useEffect(() => {
     if (location.state?.createNote) {
       const prefill = location.state?.prefillTitle || '';
       window.history.replaceState({}, '');
       setEditing(null);
       setModalTab('write');
+      setSaveState('idle');
+      lastSavedSnapshotRef.current = '';
       setForm({ ...emptyForm, title: prefill });
       clearTimeout(routeTimerRef.current);
       routeTimerRef.current = setTimeout(() => setModalOpen(true), 60);
@@ -177,45 +193,6 @@ export default function Notes() {
     toastTimerRef.current = setTimeout(() => {
       setToast(null);
     }, durationMs);
-  }
-
-  function applyQuickTemplate(tpl) {
-    if (playChime) playChime('pop');
-    setQuickTitle(tpl.title);
-    setQuickDesc(tpl.body);
-    setQuickCategory(tpl.category);
-    setQuickColor(tpl.color);
-    setQuickExpanded(true);
-    setTemplatesOpen(false);
-    setTimeout(() => quickDescRef.current?.focus(), 60);
-  }
-
-  function startQuickChecklist() {
-    if (playChime) playChime('pop');
-    setQuickExpanded(true);
-    setTemplatesOpen(false);
-    setQuickDesc((prev) => {
-      if (prev.trim()) return prev;
-      return '- [ ] ';
-    });
-    setTimeout(() => quickDescRef.current?.focus(), 60);
-  }
-
-  function handleQuickSubmit(e) {
-    e?.preventDefault?.();
-    if (!quickTitle.trim() && !quickDesc.trim()) return;
-    addNote({
-      title: quickTitle.trim() || 'Quick Note',
-      description: quickDesc,
-      category: quickCategory,
-      tags: [],
-      color: quickColor,
-    });
-    if (playChime) playChime('success');
-    setQuickTitle('');
-    setQuickDesc('');
-    setQuickExpanded(false);
-    setTemplatesOpen(false);
   }
 
   function handleToggleChecklistOnCard(note, lineIndex) {
@@ -241,9 +218,19 @@ export default function Notes() {
     updateNote(note.id, { description: nextDesc });
   }
 
-  function handleSoftDelete(note) {
-    if (!note?.id) return;
-    const snapshot = {
+  function handleDuplicateNote(note) {
+    if (playChime) playChime('pop');
+    addNote({
+      title: `${note.title || 'Untitled'} (Copy)`,
+      description: note.description || '',
+      category: note.category || 'Personal',
+      tags: Array.isArray(note.tags) ? [...note.tags] : [],
+      color: note.color || 'violet',
+    });
+  }
+
+  function makeNoteSnapshot(note) {
+    return {
       title: note.title || 'Untitled Note',
       description: note.description || '',
       category: note.category || 'Personal',
@@ -251,17 +238,22 @@ export default function Notes() {
       color: note.color || 'violet',
       pinned: Boolean(note.pinned),
     };
+  }
+
+  function handleSoftDelete(note) {
+    if (!note?.id) return;
+    const snapshot = makeNoteSnapshot(note);
     if (playChime) playChime('warning');
     deleteNote(note.id);
-    showToast({ kind: 'deleted', message: 'Note deleted', noteSnapshot: snapshot }, 5000);
+    showToast({ kind: 'deleted', message: 'Note deleted', noteSnapshots: [snapshot] }, 5000);
   }
 
   function handleUndoDelete() {
-    if (!toast?.noteSnapshot) return;
-    const snap = toast.noteSnapshot;
+    if (!toast?.noteSnapshots?.length) return;
+    const snaps = toast.noteSnapshots;
     clearTimeout(toastTimerRef.current);
     setToast(null);
-    addNote(snap);
+    snaps.forEach((snap) => addNote(snap));
     if (playChime) playChime('success');
   }
 
@@ -280,17 +272,6 @@ export default function Notes() {
     });
     if (playChime) playChime('success');
     showToast({ kind: 'task', message: `Sent "${title}" to Tasks` }, 4200);
-  }
-
-  function handleDuplicateNote(note) {
-    if (playChime) playChime('pop');
-    addNote({
-      title: `${note.title || 'Untitled'} (Copy)`,
-      description: note.description || '',
-      category: note.category || 'Personal',
-      tags: Array.isArray(note.tags) ? [...note.tags] : [],
-      color: note.color || 'violet',
-    });
   }
 
   function insertCheckboxAtCursor(textarea, text, updateText) {
@@ -326,7 +307,6 @@ export default function Notes() {
     if (!match) return;
     e.preventDefault();
     const after = text.slice(end);
-    // Pressing Enter on an empty checkbox removes that blank row cleanly
     if (!match[3].trim()) {
       const updated = text.slice(0, lineStart) + after.replace(/^\n/, '');
       updateText(updated);
@@ -345,7 +325,7 @@ export default function Notes() {
   }
 
   function insertFormatting(prefix, suffix = '') {
-    const textarea = document.getElementById('note-modal-description');
+    const textarea = modalDescRef.current;
     if (!textarea) return;
     const start = textarea.selectionStart;
     const end = textarea.selectionEnd;
@@ -362,20 +342,6 @@ export default function Notes() {
 
   const categories = useMemo(() => {
     return ['All', ...new Set(notes.map((n) => n.category).filter(Boolean))];
-  }, [notes]);
-
-  const allTags = useMemo(() => {
-    const map = new Map();
-    notes.forEach((n) => {
-      (n.tags || []).forEach((t) => {
-        const clean = t.trim();
-        if (clean) map.set(clean, (map.get(clean) || 0) + 1);
-      });
-    });
-    return [...map.entries()]
-      .sort((a, b) => b[1] - a[1])
-      .slice(0, 8)
-      .map(([tag]) => tag);
   }, [notes]);
 
   const filtered = useMemo(() => {
@@ -437,14 +403,30 @@ export default function Notes() {
     };
   }, []);
 
-  function openNew() {
+  function openNew(presetForm = null) {
     if (playChime) playChime('pop');
+    const nextCat = category !== 'All' ? category : 'Personal';
     setEditing(null);
     setModalTab('write');
     setSaveState('idle');
     lastSavedSnapshotRef.current = '';
-    setForm(emptyForm);
+    setForm(presetForm ? { ...emptyForm, category: nextCat, ...presetForm } : { ...emptyForm, category: nextCat });
     setModalOpen(true);
+    setTimeout(() => {
+      if (presetForm?.description) {
+        modalDescRef.current?.focus();
+      } else {
+        modalTitleRef.current?.focus();
+      }
+    }, 60);
+  }
+
+  function openNewChecklist() {
+    openNew({
+      title: '',
+      description: '- [ ] ',
+      color: 'green',
+    });
   }
 
   function openEdit(note) {
@@ -524,9 +506,80 @@ export default function Notes() {
     handleSoftDelete(target);
   }
 
+  function applyTemplateInModal(tpl) {
+    if (playChime) playChime('pop');
+    setForm((f) => ({
+      ...f,
+      title: tpl.title,
+      description: tpl.body,
+      category: tpl.category,
+      color: tpl.color,
+    }));
+    setTimeout(() => modalDescRef.current?.focus(), 40);
+  }
+
   function cycleSort() {
     if (playChime) playChime('pop');
     setSortBy((prev) => (prev === 'newest' ? 'title' : prev === 'title' ? 'oldest' : 'newest'));
+  }
+
+  // Multi-select actions (HyperOS Notes batch tools)
+  function toggleSelectNote(id) {
+    if (playChime) playChime('pop');
+    setSelectedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  }
+
+  function enterSelectModeWith(note) {
+    if (playChime) playChime('pop');
+    setSelectMode(true);
+    setSelectedIds(note?.id ? [note.id] : []);
+    setMoveFolderOpen(false);
+  }
+
+  function exitSelectMode() {
+    setSelectMode(false);
+    setSelectedIds([]);
+    setMoveFolderOpen(false);
+  }
+
+  function handleSelectAllToggle() {
+    if (playChime) playChime('pop');
+    const visibleIds = filtered.map((n) => n.id);
+    const allPicked = visibleIds.length > 0 && visibleIds.every((id) => selectedIds.includes(id));
+    setSelectedIds(allPicked ? [] : visibleIds);
+  }
+
+  async function handleBulkPin() {
+    if (selectedIds.length === 0) return;
+    const selectedNotes = notes.filter((n) => selectedIds.includes(n.id));
+    const shouldPin = selectedNotes.some((n) => !n.pinned);
+    await Promise.all(selectedNotes.map((n) => updateNote(n.id, { pinned: shouldPin })));
+    if (playChime) playChime('success');
+    exitSelectMode();
+  }
+
+  async function handleBulkMoveFolder(targetFolder) {
+    if (selectedIds.length === 0) return;
+    await Promise.all(selectedIds.map((id) => updateNote(id, { category: targetFolder })));
+    if (playChime) playChime('success');
+    exitSelectMode();
+  }
+
+  async function handleBulkDelete() {
+    if (selectedIds.length === 0) return;
+    const selectedNotes = notes.filter((n) => selectedIds.includes(n.id));
+    const snapshots = selectedNotes.map(makeNoteSnapshot);
+    if (playChime) playChime('warning');
+    await Promise.all(selectedNotes.map((n) => deleteNote(n.id)));
+    exitSelectMode();
+    showToast(
+      {
+        kind: 'deleted',
+        message: `${snapshots.length} ${snapshots.length === 1 ? 'note' : 'notes'} deleted`,
+        noteSnapshots: snapshots,
+      },
+      5500
+    );
   }
 
   const sortLabel = sortBy === 'newest' ? 'Newest' : sortBy === 'title' ? 'A–Z' : 'Oldest';
@@ -536,603 +589,364 @@ export default function Notes() {
     return trimmed ? trimmed.split(/\s+/).length : 0;
   }, [form.description]);
 
-  const activeExtraFilterCount = (pinnedOnly ? 1 : 0) + (sortBy !== 'newest' ? 1 : 0) + (activeTag ? 1 : 0);
+  const activeFolderLabel = pinnedOnly
+    ? 'Pinned'
+    : category === 'All'
+    ? 'All notes'
+    : category;
+
+  const masonryClass =
+    layout === 'list'
+      ? 'space-y-2.5'
+      : 'columns-2 md:columns-3 xl:columns-4 gap-3 sm:gap-4 [&>*]:mb-3 sm:[&>*]:mb-4';
+
+  const visibleFolderOptions = Array.from(new Set([...CATEGORY_SUGGESTIONS, ...categories.filter((c) => c !== 'All')]));
 
   return (
-    <div className="w-full min-w-0 space-y-3.5 sm:space-y-5 animate-fade-up max-w-7xl mx-auto pb-28 sm:pb-12">
-      {/* ── Compact Header ─────────────────────── */}
-      <div
-        className="flex items-center justify-between gap-3 pb-3 min-w-0"
-        style={{ borderBottom: isNotebook ? '2px solid var(--nb-rule-color)' : '1px solid var(--border-subtle)' }}
-      >
-        <div className="flex items-center gap-2.5 min-w-0">
-          <div
-            className="h-9 w-9 sm:h-10 sm:w-10 rounded-2xl border flex items-center justify-center shrink-0 shadow-xs"
-            style={{
-              background: 'var(--bg-surface)',
-              borderColor: 'var(--border-card)',
-              color: 'var(--accent-color)',
-            }}
-          >
-            <StickyNote size={17} strokeWidth={2.2} />
-          </div>
-
-          <div className="min-w-0">
-            {isNotebook && (
-              <div className="text-[10px] sm:text-xs font-semibold tracking-wider uppercase nb-hand text-[var(--accent-color)] leading-snug break-words">
-                ✎ Journal &amp; Memo Entries
-              </div>
-            )}
-            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 min-w-0">
-              <h1
-                className={`font-display text-lg sm:text-2xl font-extrabold tracking-tight leading-tight${
-                  isNotebook ? ' nb-hand text-2xl sm:text-3xl' : ''
-                }`}
-                style={{ color: 'var(--text-primary)' }}
-              >
-                Notes
-              </h1>
-              <span
-                className={`inline-flex items-center gap-1 text-[10px] sm:text-[11px] font-bold px-2 py-0.5 rounded-xl border shrink-0 whitespace-nowrap${
-                  isNotebook ? ' nb-stamp nb-stamp-memo' : ''
-                }`}
-                style={
-                  isNotebook
-                    ? {}
-                    : {
-                        color: 'var(--accent-color)',
-                        borderColor: 'var(--border-card)',
-                        background: 'var(--bg-surface)',
-                      }
-                }
-              >
-                <FileText size={10} className="shrink-0" /> {notes.length}
-              </span>
-              {pinnedCount > 0 && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (playChime) playChime('pop');
-                    setPinnedOnly((v) => !v);
-                  }}
-                  className={`inline-flex items-center gap-1 text-[10px] sm:text-[11px] font-bold px-2 py-0.5 rounded-xl border cursor-pointer transition-all hover:brightness-115 active:scale-95 shrink-0 whitespace-nowrap${
-                    isNotebook ? ' nb-stamp' : ''
-                  }`}
-                  style={
-                    pinnedOnly
-                      ? {
-                          background: 'rgba(251,191,36,0.22)',
-                          borderColor: 'rgba(251,191,36,0.55)',
-                          color: '#fbbf24',
-                        }
-                      : {
-                          background: 'rgba(251,191,36,0.1)',
-                          borderColor: 'rgba(251,191,36,0.28)',
-                          color: '#fbbf24',
-                        }
-                  }
-                  title="Filter pinned notes"
-                >
-                  <Pin size={10} fill="currentColor" className="shrink-0" /> {pinnedCount} pinned
-                </button>
-              )}
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* ── Single Unified Capture Bar (Bar + 1-Tap Checklist & Templates) ── */}
-      <div
-        data-odee-target="notes-quick-capture"
-        className={`rounded-3xl border p-3 sm:p-4 transition-all duration-300 relative overflow-hidden${
-          isNotebook ? ' nb-brass-corner' : ''
-        }`}
-        style={{
-          background: 'var(--bg-card-solid)',
-          borderColor: quickExpanded ? 'var(--accent-color)' : 'var(--border-card)',
-          boxShadow: quickExpanded ? '0 10px 30px -10px var(--accent-glow)' : 'var(--card-shadow, none)',
-        }}
-      >
-        <form onSubmit={handleQuickSubmit} className="space-y-2.5">
-          <div
-            className="flex items-center gap-1.5 sm:gap-2 px-3 py-1.5 sm:py-2 rounded-2xl border transition-all"
-            style={{
-              background: 'var(--bg-surface)',
-              borderColor: quickExpanded ? 'color-mix(in srgb, var(--accent-color) 45%, transparent)' : 'var(--border-subtle)',
-            }}
-          >
-            <input
-              ref={quickTitleRef}
-              value={quickTitle}
-              onChange={(e) => setQuickTitle(e.target.value)}
-              onFocus={() => setQuickExpanded(true)}
-              placeholder={quickExpanded ? 'Note title…' : 'Take a quick note…'}
-              className="flex-1 min-w-0 bg-transparent text-base sm:text-sm font-semibold outline-none py-1"
-              style={{ color: 'var(--text-primary)' }}
-            />
-
-            <div data-odee-target="notes-templates" className="flex items-center gap-1 shrink-0">
+    <div className="w-full min-w-0 space-y-3.5 sm:space-y-4 animate-fade-up max-w-7xl mx-auto pb-32 sm:pb-20">
+      {/* ── HyperOS Notes Top Bar: Folder Dropdown + Quick View/Select Controls ── */}
+      <div data-odee-target="notes-command-strip" className="space-y-3 min-w-0">
+        <div className="flex items-center justify-between gap-2 min-w-0">
+          {selectMode ? (
+            <div className="flex items-center gap-2 min-w-0">
               <button
                 type="button"
-                onClick={startQuickChecklist}
-                className="inline-flex items-center gap-1 h-8 px-2.5 rounded-xl border text-[11px] font-bold transition-all hover:brightness-115 active:scale-95 cursor-pointer"
+                onClick={exitSelectMode}
+                className="inline-flex items-center gap-1.5 h-9 px-3 rounded-2xl border text-xs font-bold cursor-pointer active:scale-95 transition-all"
                 style={{
-                  background: 'color-mix(in srgb, var(--accent-color) 12%, var(--bg-card-solid))',
-                  borderColor: 'color-mix(in srgb, var(--accent-color) 32%, var(--border-subtle))',
-                  color: 'var(--accent-color)',
+                  background: 'var(--bg-surface)',
+                  borderColor: 'var(--border-card)',
+                  color: 'var(--text-primary)',
                 }}
-                title="Start a checklist note"
               >
-                <CheckSquare size={12} />
-                <span className="hidden xs:inline">Checklist</span>
+                <X size={14} />
+                <span>Cancel</span>
               </button>
-
+              <span className="font-display text-sm sm:text-base font-extrabold truncate" style={{ color: 'var(--text-primary)' }}>
+                {selectedIds.length} selected
+              </span>
+            </div>
+          ) : (
+            /* Folder Dropdown Selector (HyperOS Style) */
+            <div className="relative min-w-0" ref={folderMenuRef}>
               <button
                 type="button"
                 onClick={() => {
                   if (playChime) playChime('pop');
-                  setTemplatesOpen((v) => !v);
+                  setFolderMenuOpen((v) => !v);
                 }}
-                className="inline-flex items-center gap-1 h-8 px-2.5 rounded-xl border text-[11px] font-bold transition-all hover:brightness-115 active:scale-95 cursor-pointer"
-                style={{
-                  background: templatesOpen ? 'var(--bg-card-solid)' : 'var(--bg-card)',
-                  borderColor: templatesOpen ? 'var(--accent-color)' : 'var(--border-subtle)',
-                  color: templatesOpen ? 'var(--accent-color)' : 'var(--text-muted)',
-                }}
-                title="1-Tap starter templates"
+                className="inline-flex items-center gap-2 py-1 pr-2 rounded-2xl transition-all active:scale-95 cursor-pointer group min-w-0"
               >
-                <Sparkles size={12} />
-                <span className="hidden sm:inline">Templates</span>
-              </button>
-            </div>
-          </div>
-
-          {templatesOpen && (
-            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 animate-fade-in">
-              <span className="text-[10px] font-bold uppercase tracking-wider shrink-0" style={{ color: 'var(--text-muted)' }}>
-                Templates:
-              </span>
-              {QUICK_TEMPLATES.map((tpl) => (
-                <button
-                  key={tpl.id}
-                  type="button"
-                  onClick={() => applyQuickTemplate(tpl)}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl border text-[11px] font-semibold transition-all hover:brightness-125 active:scale-95 cursor-pointer shrink-0 whitespace-nowrap"
-                  style={{
-                    background: 'var(--bg-surface)',
-                    borderColor: 'var(--border-subtle)',
-                    color: 'var(--text-secondary)',
-                  }}
-                >
-                  <Plus size={10} style={{ color: 'var(--accent-color)' }} />
-                  <span>{tpl.label}</span>
-                </button>
-              ))}
-            </div>
-          )}
-
-          {quickExpanded && (
-            <div className="space-y-3 pt-1 animate-fade-in">
-              <div className="relative">
-                <textarea
-                  ref={quickDescRef}
-                  value={quickDesc}
-                  onChange={(e) => setQuickDesc(e.target.value)}
-                  onKeyDown={(e) => {
-                    if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
-                      handleQuickSubmit(e);
-                      return;
-                    }
-                    handleChecklistEnter(e, quickDesc, setQuickDesc);
-                  }}
-                  placeholder="Write thoughts, bullets, or tap + Checkbox…"
-                  rows={3}
-                  className={`w-full rounded-2xl p-3 pb-11 text-base sm:text-sm outline-none border transition-all resize-none leading-relaxed${
-                    isNotebook ? ' nb-ruled nb-hand' : ''
-                  }`}
+                <span
+                  className="h-9 w-9 rounded-2xl border flex items-center justify-center shrink-0"
                   style={{
                     background: 'var(--bg-surface)',
                     borderColor: 'var(--border-card)',
-                    color: 'var(--text-primary)',
-                  }}
-                />
-                <button
-                  type="button"
-                  onClick={() => insertCheckboxAtCursor(quickDescRef.current, quickDesc, setQuickDesc)}
-                  className="absolute right-2.5 bottom-2.5 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl border text-[11px] font-bold transition-all hover:brightness-115 active:scale-95 cursor-pointer"
-                  style={{
-                    background: 'color-mix(in srgb, var(--accent-color) 12%, var(--bg-card-solid))',
-                    borderColor: 'color-mix(in srgb, var(--accent-color) 35%, var(--border-subtle))',
                     color: 'var(--accent-color)',
                   }}
-                  title="Insert a 1-tap checkbox item"
                 >
-                  <CheckSquare size={11} /> + Checkbox
-                </button>
-              </div>
-
-              {/* Category Squircle Chips */}
-              <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar">
-                <span className="text-[10px] font-bold uppercase tracking-wider shrink-0" style={{ color: 'var(--text-muted)' }}>
-                  Category:
+                  <StickyNote size={16} strokeWidth={2.2} />
                 </span>
-                {CATEGORY_SUGGESTIONS.map((cat) => {
-                  const active = quickCategory === cat;
-                  return (
-                    <button
-                      key={cat}
-                      type="button"
-                      onClick={() => setQuickCategory(cat)}
-                      className="px-2.5 py-1 rounded-xl text-xs font-semibold shrink-0 transition-all border cursor-pointer active:scale-95"
-                      style={{
-                        background: active ? 'var(--accent-color)' : 'var(--bg-surface)',
-                        color: active ? '#fff' : 'var(--text-muted)',
-                        borderColor: active ? 'var(--accent-color)' : 'var(--border-card)',
-                      }}
-                    >
-                      {cat}
-                    </button>
-                  );
-                })}
-              </div>
-
-              {/* Bottom bar: Squircle Color Swatches & Actions */}
-              <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-                <div className="flex items-center gap-2">
-                  <span className="text-[10px] font-bold uppercase tracking-wider hidden xs:inline" style={{ color: 'var(--text-muted)' }}>
-                    Color:
-                  </span>
-                  <div className="flex items-center gap-1.5">
-                    {NOTE_COLORS.map((c) => {
-                      const active = quickColor === c.id;
-                      return (
-                        <button
-                          key={c.id}
-                          type="button"
-                          onClick={() => setQuickColor(c.id)}
-                          className="w-6 h-6 rounded-lg transition-transform flex items-center justify-center cursor-pointer"
-                          style={{
-                            backgroundColor: c.hex,
-                            transform: active ? 'scale(1.15)' : 'scale(1)',
-                            boxShadow: active ? `0 0 10px ${c.hex}` : 'none',
-                          }}
-                          title={c.label}
-                        >
-                          {active && <Check size={12} className="text-white drop-shadow" />}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-2 ml-auto">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setQuickExpanded(false);
-                      setQuickTitle('');
-                      setQuickDesc('');
-                    }}
-                    className="btn-glass px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer"
-                    style={{ color: 'var(--text-muted)' }}
-                  >
-                    Close
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={!quickTitle.trim() && !quickDesc.trim()}
-                    className="btn-glass-primary rounded-xl px-4 py-1.5 text-xs font-bold disabled:opacity-40 shadow-sm cursor-pointer"
-                  >
-                    Save Note
-                  </button>
-                </div>
-              </div>
-            </div>
-          )}
-        </form>
-      </div>
-
-      {/* ── Compact Search, Filters & View Strip ─────────── */}
-      <div data-odee-target="notes-command-strip" className="space-y-2.5 min-w-0">
-        <div className="flex items-center gap-2 min-w-0">
-          {/* Search Box */}
-          <div className="relative flex-1 min-w-0">
-            <Search
-              size={14}
-              className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2"
-              style={{ color: 'var(--text-muted)' }}
-            />
-            <input
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search notes, categories, or #tags…"
-              className="w-full rounded-xl py-2 pl-9 pr-8 text-base sm:text-sm outline-none border transition-all glass-card"
-              style={{
-                color: 'var(--text-primary)',
-                borderColor: 'var(--border-card)',
-              }}
-            />
-            {query && (
-              <button
-                type="button"
-                onClick={() => setQuery('')}
-                className="absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded-lg transition-all hover:bg-[var(--bg-surface)] cursor-pointer"
-                style={{ color: 'var(--text-muted)' }}
-                aria-label="Clear search"
-              >
-                <X size={13} />
-              </button>
-            )}
-          </div>
-
-          {/* Collapsible Filters Toggle (Pinned, Sort, Tags) */}
-          <button
-            type="button"
-            onClick={() => {
-              if (playChime) playChime('pop');
-              setFiltersOpen((v) => !v);
-            }}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-bold transition-all active:scale-95 cursor-pointer shrink-0"
-            style={
-              filtersOpen || activeExtraFilterCount > 0
-                ? {
-                    background: 'color-mix(in srgb, var(--accent-color) 14%, var(--bg-surface))',
-                    borderColor: 'var(--accent-color)',
-                    color: 'var(--accent-color)',
-                  }
-                : {
-                    background: 'var(--bg-surface)',
-                    borderColor: 'var(--border-card)',
-                    color: 'var(--text-primary)',
-                  }
-            }
-            title="Toggle sort, pinned, and tag filters"
-          >
-            <SlidersHorizontal size={13} />
-            <span className="hidden xs:inline">Filters</span>
-            {activeExtraFilterCount > 0 && (
-              <span
-                className="text-[10px] font-mono px-1.5 rounded-full"
-                style={{
-                  background: 'var(--accent-color)',
-                  color: 'var(--accent-on-primary, #ffffff)',
-                }}
-              >
-                {activeExtraFilterCount}
-              </span>
-            )}
-          </button>
-
-          {/* Grid vs List Layout Switcher */}
-          <div
-            ref={layoutToggleRef}
-            className="relative inline-flex items-center p-1 gap-0.5 rounded-xl border shrink-0"
-            style={{
-              background: 'var(--bg-surface)',
-              borderColor: 'var(--border-card)',
-            }}
-          >
-            <SlidingIndicator
-              containerRef={layoutToggleRef}
-              activeKey={layout}
-              className="rounded-lg"
-              style={{
-                background: 'var(--bg-card-solid)',
-                boxShadow: '0 2px 6px rgba(0,0,0,0.2)',
-              }}
-            />
-            <button
-              type="button"
-              data-slide-key="grid"
-              onClick={() => {
-                if (playChime) playChime('pop');
-                setLayout('grid');
-              }}
-              aria-label="Grid view"
-              className="relative z-10 p-1.5 rounded-lg transition-colors duration-200 active:scale-90 cursor-pointer"
-              style={{
-                color: layout === 'grid' ? 'var(--accent-color)' : 'var(--text-muted)',
-              }}
-            >
-              <LayoutGrid size={13} />
-            </button>
-            <button
-              type="button"
-              data-slide-key="list"
-              onClick={() => {
-                if (playChime) playChime('pop');
-                setLayout('list');
-              }}
-              aria-label="List view"
-              className="relative z-10 p-1.5 rounded-lg transition-colors duration-200 active:scale-90 cursor-pointer"
-              style={{
-                color: layout === 'list' ? 'var(--accent-color)' : 'var(--text-muted)',
-              }}
-            >
-              <Rows3 size={13} />
-            </button>
-          </div>
-        </div>
-
-        {/* Category Squircle Chips Track */}
-        <div className="flex flex-wrap items-center gap-2 min-w-0">
-          <div
-            ref={categoryTabsRef}
-            className="relative flex items-center p-1 gap-1 rounded-xl border overflow-x-auto no-scrollbar max-w-full"
-            style={{
-              background: 'var(--bg-surface)',
-              borderColor: 'var(--border-card)',
-            }}
-          >
-            <SlidingIndicator
-              containerRef={categoryTabsRef}
-              activeKey={category}
-              observeKey={`${categories.join('|')}-${notes.length}`}
-              className="rounded-lg"
-              style={{
-                background: 'var(--bg-card-solid)',
-                boxShadow: '0 2px 8px rgba(0,0,0,0.2)',
-              }}
-            />
-            {categories.map((c) => {
-              const count = c === 'All' ? notes.length : notes.filter((n) => n.category === c).length;
-              const active = category === c;
-              return (
-                <button
-                  key={c}
-                  data-slide-key={c}
-                  type="button"
-                  onClick={() => {
-                    if (playChime) playChime('pop');
-                    setCategory(c);
-                  }}
-                  className="relative z-10 flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-semibold transition-colors duration-200 shrink-0 select-none cursor-pointer"
-                  style={{
-                    color: active ? 'var(--text-primary)' : 'var(--text-muted)',
-                  }}
-                >
-                  <span>{c}</span>
+                <span className="flex items-center gap-1.5 min-w-0">
                   <span
-                    className="text-[10px] font-mono px-1.5 py-0.2 rounded-lg transition-colors duration-200"
-                    style={{
-                      background: active ? 'var(--bg-surface)' : 'transparent',
-                      color: active ? 'var(--accent-color)' : 'var(--text-muted)',
-                    }}
+                    className={`font-display text-xl sm:text-2xl font-extrabold tracking-tight truncate${
+                      isNotebook ? ' nb-hand text-2xl sm:text-3xl' : ''
+                    }`}
+                    style={{ color: 'var(--text-primary)' }}
                   >
-                    {count}
+                    {activeFolderLabel}
                   </span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Collapsible Secondary Filters Drawer (Pinned Only, Sort, #Tags) */}
-        {filtersOpen && (
-          <div
-            className="flex flex-wrap items-center gap-2 p-2.5 rounded-2xl border animate-fade-in"
-            style={{
-              background: 'var(--bg-card-solid)',
-              borderColor: 'var(--border-card)',
-            }}
-          >
-            <button
-              type="button"
-              onClick={() => {
-                if (playChime) playChime('pop');
-                setPinnedOnly((v) => !v);
-              }}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-xs font-bold transition-all active:scale-95 cursor-pointer whitespace-nowrap"
-              style={
-                pinnedOnly
-                  ? {
-                      background: 'rgba(251,191,36,0.18)',
-                      borderColor: 'rgba(251,191,36,0.5)',
-                      color: '#fbbf24',
-                    }
-                  : {
+                  <span
+                    className="text-[11px] font-mono font-bold px-2 py-0.5 rounded-xl border shrink-0"
+                    style={{
                       background: 'var(--bg-surface)',
                       borderColor: 'var(--border-subtle)',
+                      color: 'var(--accent-color)',
+                    }}
+                  >
+                    {filtered.length}
+                  </span>
+                  <ChevronDown
+                    size={16}
+                    className={`shrink-0 transition-transform duration-200 ${folderMenuOpen ? 'rotate-180' : ''}`}
+                    style={{ color: 'var(--text-muted)' }}
+                  />
+                </span>
+              </button>
+
+              {folderMenuOpen && (
+                <div
+                  className="absolute left-0 top-full mt-2 w-60 rounded-3xl border p-2 shadow-2xl space-y-1 z-40 animate-menu-pop"
+                  style={{
+                    background: 'var(--bg-card-solid)',
+                    borderColor: 'var(--border-card)',
+                    backdropFilter: 'blur(16px)',
+                    WebkitBackdropFilter: 'blur(16px)',
+                  }}
+                >
+                  <div className="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
+                    Folders
+                  </div>
+                  {categories.map((c) => {
+                    const count = c === 'All' ? notes.length : notes.filter((n) => n.category === c).length;
+                    const active = !pinnedOnly && category === c;
+                    return (
+                      <button
+                        key={c}
+                        type="button"
+                        onClick={() => {
+                          if (playChime) playChime('pop');
+                          setPinnedOnly(false);
+                          setCategory(c);
+                          setFolderMenuOpen(false);
+                        }}
+                        className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-2xl text-xs font-semibold transition-all cursor-pointer"
+                        style={
+                          active
+                            ? {
+                                background: 'color-mix(in srgb, var(--accent-color) 14%, var(--bg-surface))',
+                                color: 'var(--accent-color)',
+                              }
+                            : {
+                                background: 'transparent',
+                                color: 'var(--text-primary)',
+                              }
+                        }
+                      >
+                        <span className="flex items-center gap-2 truncate">
+                          <FolderOpen size={13} className="shrink-0 opacity-75" />
+                          <span className="truncate">{c === 'All' ? 'All notes' : c}</span>
+                        </span>
+                        <span className="text-[11px] font-mono opacity-75 shrink-0">{count}</span>
+                      </button>
+                    );
+                  })}
+
+                  {pinnedCount > 0 && (
+                    <>
+                      <div className="my-1 border-t" style={{ borderColor: 'var(--border-subtle)' }} />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (playChime) playChime('pop');
+                          setCategory('All');
+                          setPinnedOnly((v) => !v);
+                          setFolderMenuOpen(false);
+                        }}
+                        className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-2xl text-xs font-semibold transition-all cursor-pointer"
+                        style={
+                          pinnedOnly
+                            ? {
+                                background: 'rgba(251,191,36,0.16)',
+                                color: '#fbbf24',
+                              }
+                            : {
+                                background: 'transparent',
+                                color: 'var(--text-primary)',
+                              }
+                        }
+                      >
+                        <span className="flex items-center gap-2">
+                          <Pin size={13} fill={pinnedOnly ? 'currentColor' : 'none'} className="text-amber-400" />
+                          <span>Pinned notes</span>
+                        </span>
+                        <span className="text-[11px] font-mono opacity-75">{pinnedCount}</span>
+                      </button>
+                    </>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Top-Right Compact Controls */}
+          <div className="flex items-center gap-1.5 shrink-0">
+            {selectMode ? (
+              <button
+                type="button"
+                onClick={handleSelectAllToggle}
+                className="inline-flex items-center gap-1.5 h-9 px-3 rounded-2xl border text-xs font-bold cursor-pointer active:scale-95 transition-all"
+                style={{
+                  background: 'var(--bg-surface)',
+                  borderColor: 'var(--border-card)',
+                  color: 'var(--accent-color)',
+                }}
+              >
+                <ListChecks size={14} />
+                <span>{filtered.length > 0 && filtered.every((n) => selectedIds.includes(n.id)) ? 'Deselect' : 'All'}</span>
+              </button>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  onClick={cycleSort}
+                  className="inline-flex items-center gap-1.5 h-9 px-2.5 sm:px-3 rounded-2xl border text-xs font-bold transition-all hover:brightness-110 active:scale-95 cursor-pointer"
+                  style={{
+                    background: 'var(--bg-surface)',
+                    borderColor: 'var(--border-card)',
+                    color: 'var(--text-primary)',
+                  }}
+                  title={`Sort: ${sortLabel}`}
+                >
+                  <ArrowUpDown size={13} style={{ color: 'var(--accent-color)' }} />
+                  <span className="hidden sm:inline">{sortLabel}</span>
+                </button>
+
+                {/* Grid vs List Layout Switcher */}
+                <div
+                  ref={layoutToggleRef}
+                  className="relative inline-flex items-center p-1 gap-0.5 h-9 rounded-2xl border shrink-0"
+                  style={{
+                    background: 'var(--bg-surface)',
+                    borderColor: 'var(--border-card)',
+                  }}
+                >
+                  <SlidingIndicator
+                    containerRef={layoutToggleRef}
+                    activeKey={layout}
+                    className="rounded-xl"
+                    style={{
+                      background: 'var(--bg-card-solid)',
+                      boxShadow: '0 2px 6px rgba(0,0,0,0.2)',
+                    }}
+                  />
+                  <button
+                    type="button"
+                    data-slide-key="grid"
+                    onClick={() => {
+                      if (playChime) playChime('pop');
+                      setLayout('grid');
+                    }}
+                    aria-label="Masonry grid view"
+                    className="relative z-10 p-1.5 rounded-xl transition-colors duration-200 cursor-pointer"
+                    style={{
+                      color: layout === 'grid' ? 'var(--accent-color)' : 'var(--text-muted)',
+                    }}
+                  >
+                    <LayoutGrid size={13} />
+                  </button>
+                  <button
+                    type="button"
+                    data-slide-key="list"
+                    onClick={() => {
+                      if (playChime) playChime('pop');
+                      setLayout('list');
+                    }}
+                    aria-label="List view"
+                    className="relative z-10 p-1.5 rounded-xl transition-colors duration-200 cursor-pointer"
+                    style={{
+                      color: layout === 'list' ? 'var(--accent-color)' : 'var(--text-muted)',
+                    }}
+                  >
+                    <Rows3 size={13} />
+                  </button>
+                </div>
+
+                {notes.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => enterSelectModeWith(null)}
+                    className="inline-flex items-center gap-1 h-9 px-2.5 sm:px-3 rounded-2xl border text-xs font-bold transition-all hover:brightness-110 active:scale-95 cursor-pointer"
+                    style={{
+                      background: 'var(--bg-surface)',
+                      borderColor: 'var(--border-card)',
                       color: 'var(--text-muted)',
-                    }
-              }
-            >
-              <Pin size={11} fill={pinnedOnly ? 'currentColor' : 'none'} />
-              <span>Pinned only</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={cycleSort}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-xs font-bold transition-all hover:brightness-115 active:scale-95 cursor-pointer whitespace-nowrap"
-              style={{
-                background: 'var(--bg-surface)',
-                borderColor: 'var(--border-subtle)',
-                color: 'var(--text-primary)',
-              }}
-              title="Tap to change sort order"
-            >
-              <ArrowUpDown size={11} style={{ color: 'var(--accent-color)' }} />
-              <span>Sort: {sortLabel}</span>
-            </button>
-
-            {allTags.length > 0 && (
-              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar max-w-full py-0.5">
-                <Tag size={11} className="shrink-0 opacity-70" style={{ color: 'var(--text-muted)' }} />
-                {allTags.map((tag) => {
-                  const isSelected = activeTag.toLowerCase() === tag.toLowerCase();
-                  return (
-                    <button
-                      key={tag}
-                      type="button"
-                      onClick={() => {
-                        if (playChime) playChime('pop');
-                        setActiveTag(isSelected ? '' : tag);
-                      }}
-                      className="px-2.5 py-1 min-h-[26px] rounded-lg border text-[10px] font-mono font-semibold transition-all active:scale-95 cursor-pointer shrink-0 whitespace-nowrap"
-                      style={
-                        isSelected
-                          ? {
-                              background: 'var(--accent-gradient)',
-                              borderColor: 'transparent',
-                              color: 'var(--accent-on-primary, #ffffff)',
-                            }
-                          : {
-                              background: 'var(--bg-surface)',
-                              borderColor: 'var(--border-subtle)',
-                              color: 'var(--text-muted)',
-                            }
-                      }
-                    >
-                      #{tag}
-                    </button>
-                  );
-                })}
-              </div>
+                    }}
+                    title="Select multiple notes"
+                  >
+                    <CheckSquare size={13} />
+                    <span className="hidden sm:inline">Select</span>
+                  </button>
+                )}
+              </>
             )}
           </div>
-        )}
+        </div>
 
-        {/* Active Tag Indicator Banner (so tags clicked on cards can always be cleared in 1 tap) */}
-        {activeTag && (
-          <div
-            className="flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl border text-xs"
+        {/* Soft Pill Search Bar (HyperOS Signature) */}
+        <div className="relative min-w-0">
+          <Search
+            size={15}
+            className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2"
+            style={{ color: 'var(--text-muted)' }}
+          />
+          <input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search notes…"
+            className="w-full rounded-full py-2.5 pl-10 pr-9 text-base sm:text-sm outline-none border transition-all"
             style={{
-              background: 'color-mix(in srgb, var(--accent-color) 10%, var(--bg-surface))',
-              borderColor: 'color-mix(in srgb, var(--accent-color) 32%, var(--border-subtle))',
+              background: 'var(--bg-card-solid)',
               color: 'var(--text-primary)',
+              borderColor: 'var(--border-card)',
             }}
-          >
-            <span className="font-mono text-[11px] truncate">
-              Filtering by tag <strong style={{ color: 'var(--accent-color)' }}>#{activeTag}</strong>
-            </span>
+          />
+          {query && (
             <button
               type="button"
-              onClick={() => setActiveTag('')}
-              className="text-[11px] font-bold hover:underline cursor-pointer shrink-0"
-              style={{ color: 'var(--accent-color)' }}
+              onClick={() => setQuery('')}
+              className="absolute right-3 top-1/2 -translate-y-1/2 p-1 rounded-full transition-all hover:bg-[var(--bg-surface)] cursor-pointer"
+              style={{ color: 'var(--text-muted)' }}
+              aria-label="Clear search"
             >
-              Clear tag
+              <X size={14} />
             </button>
+          )}
+        </div>
+
+        {/* Active Filter Pill Banner (Only visible if filtering by #tag or Pinned) */}
+        {(activeTag || pinnedOnly) && (
+          <div className="flex flex-wrap items-center gap-2">
+            {pinnedOnly && (
+              <button
+                type="button"
+                onClick={() => setPinnedOnly(false)}
+                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border text-[11px] font-bold cursor-pointer active:scale-95"
+                style={{
+                  background: 'rgba(251,191,36,0.16)',
+                  borderColor: 'rgba(251,191,36,0.45)',
+                  color: '#fbbf24',
+                }}
+              >
+                <Pin size={10} fill="currentColor" />
+                <span>Pinned only</span>
+                <X size={11} />
+              </button>
+            )}
+            {activeTag && (
+              <button
+                type="button"
+                onClick={() => setActiveTag('')}
+                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border text-[11px] font-mono font-bold cursor-pointer active:scale-95"
+                style={{
+                  background: 'color-mix(in srgb, var(--accent-color) 14%, var(--bg-surface))',
+                  borderColor: 'var(--accent-color)',
+                  color: 'var(--accent-color)',
+                }}
+              >
+                <span>#{activeTag}</span>
+                <X size={11} />
+              </button>
+            )}
           </div>
         )}
       </div>
 
-      {/* ── Notes Canvas (Pinned Spotlight + Organized Grid/List) ── */}
+      {/* ── HyperOS Masonry Grid / Clean List Canvas ── */}
       {filtered.length === 0 ? (
         <Card className="p-8 sm:p-12 text-center" hover={false}>
           <EmptyState
             icon={StickyNote}
-            title={notes.length === 0 ? 'No notes captured yet' : 'No matching notes found'}
+            title={notes.length === 0 ? 'No notes yet' : 'No matching notes'}
             description={
               notes.length === 0
-                ? 'Tap a 1-tap starter above or hit New note to capture thoughts, lists, and ideas.'
-                : 'Try clearing your search query, category, or tag filters.'
+                ? 'Tap the + button below to jot down a note, checklist, or quick idea.'
+                : 'Try clearing your search, folder, or tag filter.'
             }
-            actionLabel={notes.length === 0 ? 'Create first note' : 'Reset filters'}
+            actionLabel={notes.length === 0 ? 'Create note' : 'Reset filters'}
             onAction={
               notes.length === 0
-                ? openNew
+                ? () => openNew()
                 : () => {
                     setQuery('');
                     setCategory('All');
@@ -1143,22 +957,16 @@ export default function Notes() {
           />
         </Card>
       ) : splitPinnedSection ? (
-        <div className="space-y-6">
-          {/* Pinned Group */}
-          <div className="space-y-3">
-            <div className="flex items-center justify-between pb-1.5 border-b" style={{ borderColor: 'var(--border-subtle)' }}>
-              <div className="flex items-center gap-2">
-                <Pin size={13} className="text-amber-400" fill="currentColor" />
-                <span className="text-xs font-extrabold uppercase tracking-wider" style={{ color: 'var(--text-primary)' }}>
-                  Pinned
-                </span>
-              </div>
-              <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-lg" style={{ background: 'var(--bg-surface)', color: 'var(--text-muted)' }}>
-                {pinnedList.length}
+        <div className="space-y-5">
+          {/* Pinned Waterfall */}
+          <div className="space-y-2">
+            <div className="flex items-center gap-1.5 px-1">
+              <Pin size={11} className="text-amber-400" fill="currentColor" />
+              <span className="text-[11px] font-bold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
+                Pinned
               </span>
             </div>
-
-            <div data-odee-target="notes-grid" className={layout === 'list' ? 'space-y-2.5' : 'grid gap-4 sm:grid-cols-2 lg:grid-cols-3'}>
+            <div data-odee-target="notes-grid" className={masonryClass}>
               {pinnedList.map((note) => (
                 <NoteCard
                   key={note.id}
@@ -1173,26 +981,23 @@ export default function Notes() {
                   onSendToTasks={handleSendToTasks}
                   onTagClick={(t) => setActiveTag((cur) => (cur === t ? '' : t))}
                   isNotebook={isNotebook}
+                  selectMode={selectMode}
+                  selected={selectedIds.includes(note.id)}
+                  onToggleSelect={toggleSelectNote}
+                  onLongPressSelect={enterSelectModeWith}
                 />
               ))}
             </div>
           </div>
 
-          {/* All Other Notes Group */}
-          <div className="space-y-3">
-            <div className="flex items-center justify-between pb-1.5 border-b" style={{ borderColor: 'var(--border-subtle)' }}>
-              <div className="flex items-center gap-2">
-                <FileText size={13} style={{ color: 'var(--accent-color)' }} />
-                <span className="text-xs font-extrabold uppercase tracking-wider" style={{ color: 'var(--text-primary)' }}>
-                  Other Notes
-                </span>
-              </div>
-              <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-lg" style={{ background: 'var(--bg-surface)', color: 'var(--text-muted)' }}>
-                {regularList.length}
+          {/* All Other Notes Waterfall */}
+          <div className="space-y-2">
+            <div className="flex items-center gap-1.5 px-1">
+              <span className="text-[11px] font-bold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
+                Others
               </span>
             </div>
-
-            <div className={layout === 'list' ? 'space-y-2.5' : 'grid gap-4 sm:grid-cols-2 lg:grid-cols-3'}>
+            <div className={masonryClass}>
               {regularList.map((note) => (
                 <NoteCard
                   key={note.id}
@@ -1207,13 +1012,17 @@ export default function Notes() {
                   onSendToTasks={handleSendToTasks}
                   onTagClick={(t) => setActiveTag((cur) => (cur === t ? '' : t))}
                   isNotebook={isNotebook}
+                  selectMode={selectMode}
+                  selected={selectedIds.includes(note.id)}
+                  onToggleSelect={toggleSelectNote}
+                  onLongPressSelect={enterSelectModeWith}
                 />
               ))}
             </div>
           </div>
         </div>
       ) : (
-        <div data-odee-target="notes-grid" className={layout === 'list' ? 'space-y-2.5' : 'grid gap-4 sm:grid-cols-2 lg:grid-cols-3'}>
+        <div data-odee-target="notes-grid" className={masonryClass}>
           {filtered.map((note) => (
             <NoteCard
               key={note.id}
@@ -1228,71 +1037,253 @@ export default function Notes() {
               onSendToTasks={handleSendToTasks}
               onTagClick={(t) => setActiveTag((cur) => (cur === t ? '' : t))}
               isNotebook={isNotebook}
+              selectMode={selectMode}
+              selected={selectedIds.includes(note.id)}
+              onToggleSelect={toggleSelectNote}
+              onLongPressSelect={enterSelectModeWith}
             />
           ))}
         </div>
       )}
 
-      {/* ── Enhanced Note Modal (Auto-Save + Write / Preview + Send to Tasks) ── */}
+      {/* ── HyperOS Multi-Select Bottom Action Bar ── */}
+      {selectMode && (
+        <div className="fixed bottom-[90px] md:bottom-7 inset-x-0 mx-auto w-fit max-w-[calc(100vw-24px)] z-40 animate-fade-in">
+          <div
+            className="flex items-center gap-1.5 sm:gap-2 px-3 py-2 rounded-3xl border shadow-2xl"
+            style={{
+              background: 'var(--bg-card-solid)',
+              borderColor: 'var(--border-card)',
+              backdropFilter: 'blur(16px)',
+              WebkitBackdropFilter: 'blur(16px)',
+            }}
+          >
+            <button
+              type="button"
+              disabled={selectedIds.length === 0}
+              onClick={handleBulkPin}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-2xl text-xs font-bold transition-all hover:bg-[var(--bg-surface)] disabled:opacity-40 cursor-pointer"
+              style={{ color: 'var(--text-primary)' }}
+            >
+              <Pin size={13} style={{ color: 'var(--accent-color)' }} />
+              <span>Pin</span>
+            </button>
+
+            <div className="relative" ref={moveFolderRef}>
+              <button
+                type="button"
+                disabled={selectedIds.length === 0}
+                onClick={() => setMoveFolderOpen((v) => !v)}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-2xl text-xs font-bold transition-all hover:bg-[var(--bg-surface)] disabled:opacity-40 cursor-pointer"
+                style={{ color: 'var(--text-primary)' }}
+              >
+                <FolderOpen size={13} style={{ color: 'var(--accent-color)' }} />
+                <span>Move</span>
+              </button>
+
+              {moveFolderOpen && (
+                <div
+                  className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-44 rounded-2xl border p-1.5 shadow-2xl space-y-0.5 animate-menu-pop"
+                  style={{
+                    background: 'var(--bg-card-solid)',
+                    borderColor: 'var(--border-card)',
+                  }}
+                >
+                  {visibleFolderOptions.map((folder) => (
+                    <button
+                      key={folder}
+                      type="button"
+                      onClick={() => handleBulkMoveFolder(folder)}
+                      className="w-full text-left px-2.5 py-1.5 rounded-xl text-xs font-semibold hover:bg-[var(--bg-surface)] transition-colors cursor-pointer"
+                      style={{ color: 'var(--text-primary)' }}
+                    >
+                      {folder}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <button
+              type="button"
+              disabled={selectedIds.length === 0}
+              onClick={handleBulkDelete}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-2xl text-xs font-bold transition-all hover:bg-rose-500/10 disabled:opacity-40 cursor-pointer text-rose-600 dark:text-rose-400"
+            >
+              <Trash2 size={13} />
+              <span>Delete</span>
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* ── HyperOS Floating Action Cluster: Quick Checklist + Primary '+' FAB ── */}
+      {!selectMode && !modalOpen && (
+        <div
+          data-odee-target="notes-quick-capture"
+          className={`fixed bottom-[90px] md:bottom-8 z-30 flex items-center gap-2 ${
+            odeeVisible ? 'right-[86px] md:right-8' : 'right-4 md:right-8'
+          }`}
+        >
+          <button
+            type="button"
+            data-odee-target="notes-templates"
+            onClick={openNewChecklist}
+            aria-label="New checklist note"
+            title="Quick checklist"
+            className="h-11 px-3 rounded-2xl border flex items-center gap-1.5 text-xs font-bold shadow-lg transition-all hover:scale-105 active:scale-95 cursor-pointer"
+            style={{
+              background: 'var(--bg-card-solid)',
+              borderColor: 'var(--border-card)',
+              color: 'var(--text-primary)',
+            }}
+          >
+            <CheckSquare size={15} style={{ color: 'var(--accent-color)' }} />
+            <span className="hidden sm:inline">Checklist</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => openNew()}
+            aria-label="Create new note"
+            title="New note"
+            className="h-13 w-13 rounded-2xl flex items-center justify-center shadow-2xl transition-all hover:scale-105 active:scale-92 cursor-pointer"
+            style={{
+              background: 'var(--accent-gradient)',
+              color: 'var(--accent-on-primary, #ffffff)',
+              boxShadow: '0 10px 28px var(--accent-glow)',
+            }}
+          >
+            <Plus size={24} strokeWidth={2.6} />
+          </button>
+        </div>
+      )}
+
+      {/* ── HyperOS Distraction-Free Canvas Note Editor Modal ── */}
       <Modal
         open={modalOpen}
         onClose={closeNoteModal}
         title={editing ? 'Edit note' : 'New note'}
         wide
       >
-        <form onSubmit={handleSubmit} className="space-y-3.5">
-          {/* Note Title + Pin Switch */}
-          <div className="flex items-end gap-2">
-            <div className="flex-1 min-w-0">
-              <label
-                className="block text-[10px] font-bold uppercase tracking-[0.1em] mb-1"
-                style={{ color: 'var(--text-muted)' }}
-              >
-                Note Title
-              </label>
-              <input
-                value={form.title}
-                onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))}
-                placeholder="Give your note a title…"
-                className="w-full rounded-xl px-3.5 py-2.5 text-base sm:text-sm font-semibold outline-none border transition-all"
-                style={{
-                  background: 'var(--bg-surface)',
-                  borderColor: 'var(--border-card)',
-                  color: 'var(--text-primary)',
-                }}
-              />
+        <form onSubmit={handleSubmit} className="space-y-3">
+          {/* 1-Tap Templates Strip (when creating a new note) */}
+          {!editing && (
+            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
+              <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider shrink-0" style={{ color: 'var(--text-muted)' }}>
+                <Sparkles size={10} style={{ color: 'var(--accent-color)' }} /> Templates:
+              </span>
+              {QUICK_TEMPLATES.map((tpl) => (
+                <button
+                  key={tpl.id}
+                  type="button"
+                  onClick={() => applyTemplateInModal(tpl)}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl border text-[11px] font-semibold transition-all hover:brightness-115 active:scale-95 cursor-pointer shrink-0 whitespace-nowrap"
+                  style={{
+                    background: 'var(--bg-surface)',
+                    borderColor: 'var(--border-subtle)',
+                    color: 'var(--text-secondary)',
+                  }}
+                >
+                  <Plus size={10} style={{ color: 'var(--accent-color)' }} />
+                  <span>{tpl.label}</span>
+                </button>
+              ))}
+            </div>
+          )}
+
+          {/* Top Canvas Meta Strip: Folder + Colors + Pin */}
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b" style={{ borderColor: 'var(--border-subtle)' }}>
+            {/* Folder Chips */}
+            <div className="flex items-center gap-1 overflow-x-auto no-scrollbar max-w-full">
+              {CATEGORY_SUGGESTIONS.map((cat) => {
+                const active = form.category === cat;
+                return (
+                  <button
+                    key={cat}
+                    type="button"
+                    onClick={() => setForm((f) => ({ ...f, category: cat }))}
+                    className="text-[10.5px] font-semibold px-2.5 py-1 rounded-xl border transition-all shrink-0 cursor-pointer"
+                    style={{
+                      background: active ? 'var(--accent-color)' : 'var(--bg-surface)',
+                      borderColor: active ? 'var(--accent-color)' : 'var(--border-subtle)',
+                      color: active ? 'var(--accent-on-primary, #ffffff)' : 'var(--text-muted)',
+                    }}
+                  >
+                    {cat}
+                  </button>
+                );
+              })}
             </div>
 
-            {editing && (
-              <button
-                type="button"
-                onClick={() => setForm((f) => ({ ...f, pinned: !f.pinned }))}
-                className={`h-[42px] px-3 rounded-xl border flex items-center gap-1.5 text-xs font-bold transition-all active:scale-95 cursor-pointer shrink-0 ${
-                  form.pinned ? 'text-amber-600 dark:text-amber-400' : ''
-                }`}
-                style={
-                  form.pinned
-                    ? {
-                        background: 'rgba(245,158,11,0.16)',
-                        borderColor: 'rgba(245,158,11,0.48)',
-                      }
-                    : {
-                        background: 'var(--bg-surface)',
-                        borderColor: 'var(--border-card)',
-                        color: 'var(--text-muted)',
-                      }
-                }
-                title={form.pinned ? 'Unpin note' : 'Pin note'}
-              >
-                <Pin size={13} fill={form.pinned ? 'currentColor' : 'none'} />
-                <span className="hidden sm:inline">{form.pinned ? 'Pinned' : 'Pin'}</span>
-              </button>
-            )}
+            {/* Color Dots + Pin */}
+            <div className="flex items-center gap-1.5 shrink-0">
+              <div className="flex items-center gap-1 px-1.5 py-1 rounded-xl border" style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}>
+                {NOTE_COLORS.map((c) => {
+                  const active = form.color === c.id;
+                  return (
+                    <button
+                      key={c.id}
+                      type="button"
+                      onClick={() => setForm((f) => ({ ...f, color: c.id }))}
+                      className="w-4 h-4 rounded-md transition-transform flex items-center justify-center cursor-pointer"
+                      style={{
+                        backgroundColor: c.hex,
+                        transform: active ? 'scale(1.22)' : 'scale(1)',
+                        boxShadow: active ? `0 0 8px ${c.hex}` : 'none',
+                      }}
+                      title={c.label}
+                    >
+                      {active && <Check size={9} className="text-white drop-shadow" strokeWidth={3} />}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {editing && (
+                <button
+                  type="button"
+                  onClick={() => setForm((f) => ({ ...f, pinned: !f.pinned }))}
+                  className={`h-7 px-2.5 rounded-xl border flex items-center gap-1 text-[11px] font-bold transition-all active:scale-95 cursor-pointer shrink-0 ${
+                    form.pinned ? 'text-amber-600 dark:text-amber-400' : ''
+                  }`}
+                  style={
+                    form.pinned
+                      ? {
+                          background: 'rgba(245,158,11,0.16)',
+                          borderColor: 'rgba(245,158,11,0.48)',
+                        }
+                      : {
+                          background: 'var(--bg-surface)',
+                          borderColor: 'var(--border-subtle)',
+                          color: 'var(--text-muted)',
+                        }
+                  }
+                  title={form.pinned ? 'Unpin note' : 'Pin note'}
+                >
+                  <Pin size={11} fill={form.pinned ? 'currentColor' : 'none'} />
+                </button>
+              )}
+            </div>
           </div>
 
-          {/* Toolbar: Write / Preview + Markdown Formatting */}
+          {/* Borderless HyperOS-Style Title + Sub-info Line */}
           <div>
-            <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+            <input
+              ref={modalTitleRef}
+              value={form.title}
+              onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))}
+              placeholder="Title"
+              className={`w-full bg-transparent text-lg sm:text-xl font-extrabold font-display tracking-tight outline-none py-1${
+                isNotebook ? ' nb-hand text-2xl' : ''
+              }`}
+              style={{ color: 'var(--text-primary)' }}
+            />
+            <div className="flex items-center justify-between gap-2 text-[11px] font-mono mt-0.5" style={{ color: 'var(--text-muted)' }}>
+              <span>
+                {wordCount} {wordCount === 1 ? 'word' : 'words'} · {form.description.length} chars
+              </span>
+
               <div
                 ref={modalTabRef}
                 className="relative inline-flex items-center p-0.5 gap-0.5 rounded-xl border"
@@ -1312,287 +1303,186 @@ export default function Notes() {
                   type="button"
                   data-slide-key="write"
                   onClick={() => setModalTab('write')}
-                  className="relative z-10 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold transition-colors duration-200 cursor-pointer"
+                  className="relative z-10 inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10.5px] font-bold transition-colors duration-200 cursor-pointer"
                   style={{
                     color: modalTab === 'write' ? 'var(--text-primary)' : 'var(--text-muted)',
                   }}
                 >
-                  <PenLine size={11} /> Write
+                  <PenLine size={10} /> Write
                 </button>
                 <button
                   type="button"
                   data-slide-key="preview"
                   onClick={() => setModalTab('preview')}
-                  className="relative z-10 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold transition-colors duration-200 cursor-pointer"
+                  className="relative z-10 inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10.5px] font-bold transition-colors duration-200 cursor-pointer"
                   style={{
                     color: modalTab === 'preview' ? 'var(--accent-color)' : 'var(--text-muted)',
                   }}
                 >
-                  <Eye size={11} /> Preview
+                  <Eye size={10} /> Preview
                 </button>
               </div>
+            </div>
+          </div>
 
-              {modalTab === 'write' && (
-                <div className="flex flex-wrap items-center gap-1">
-                  <button
-                    type="button"
-                    onClick={() => insertFormatting('**', '**')}
-                    className="p-1.5 rounded-lg border text-xs font-bold transition-all hover:bg-[var(--bg-card)] hover:text-[var(--text-primary)] cursor-pointer"
-                    style={{
-                      background: 'var(--bg-surface)',
-                      borderColor: 'var(--border-subtle)',
-                      color: 'var(--text-muted)',
-                    }}
-                    title="Bold (**text**)"
-                  >
-                    <Bold size={12} />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => insertFormatting('*', '*')}
-                    className="p-1.5 rounded-lg border text-xs transition-all hover:bg-[var(--bg-card)] hover:text-[var(--text-primary)] cursor-pointer"
-                    style={{
-                      background: 'var(--bg-surface)',
-                      borderColor: 'var(--border-subtle)',
-                      color: 'var(--text-muted)',
-                    }}
-                    title="Italic (*text*)"
-                  >
-                    <Italic size={12} />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => insertFormatting('\n## ')}
-                    className="p-1.5 rounded-lg border text-xs transition-all hover:bg-[var(--bg-card)] hover:text-[var(--text-primary)] cursor-pointer"
-                    style={{
-                      background: 'var(--bg-surface)',
-                      borderColor: 'var(--border-subtle)',
-                      color: 'var(--text-muted)',
-                    }}
-                    title="Heading (## )"
-                  >
-                    <Heading2 size={12} />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => insertFormatting('\n- ')}
-                    className="p-1.5 rounded-lg border text-xs transition-all hover:bg-[var(--bg-card)] hover:text-[var(--text-primary)] cursor-pointer"
-                    style={{
-                      background: 'var(--bg-surface)',
-                      borderColor: 'var(--border-subtle)',
-                      color: 'var(--text-muted)',
-                    }}
-                    title="Bullet List (- item)"
-                  >
-                    <List size={12} />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      insertCheckboxAtCursor(
-                        document.getElementById('note-modal-description'),
-                        form.description,
-                        (val) => setForm((f) => ({ ...f, description: val }))
-                      )
-                    }
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl border text-[11px] font-bold transition-all hover:brightness-115 active:scale-95 cursor-pointer"
-                    style={{
-                      background: 'color-mix(in srgb, var(--accent-color) 12%, var(--bg-surface))',
-                      borderColor: 'color-mix(in srgb, var(--accent-color) 35%, var(--border-subtle))',
-                      color: 'var(--accent-color)',
-                    }}
-                    title="Insert a checkbox item directly"
-                  >
-                    <CheckSquare size={12} />
-                    <span>+ Checkbox</span>
-                  </button>
-                  <span className="text-[10px] font-mono ml-1 hidden xs:inline" style={{ color: 'var(--text-muted)' }}>
-                    {wordCount}w · {form.description.length}c
-                  </span>
-                </div>
+          {/* Open Canvas Body */}
+          {modalTab === 'write' ? (
+            <textarea
+              ref={modalDescRef}
+              value={form.description}
+              onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
+              onKeyDown={(e) =>
+                handleChecklistEnter(e, form.description, (val) =>
+                  setForm((f) => ({ ...f, description: val }))
+                )
+              }
+              rows={7}
+              placeholder="Start typing…"
+              className={`w-full rounded-2xl p-3 text-base sm:text-sm outline-none border transition-all resize-y min-h-[155px] max-h-[300px] custom-scrollbar leading-relaxed${
+                isNotebook ? ' nb-ruled nb-hand' : ''
+              }`}
+              style={{
+                background: 'var(--bg-surface)',
+                borderColor: 'var(--border-subtle)',
+                color: 'var(--text-primary)',
+              }}
+            />
+          ) : (
+            <div
+              className="w-full rounded-2xl p-3.5 text-xs sm:text-sm border min-h-[155px] max-h-[300px] overflow-y-auto custom-scrollbar space-y-1.5 leading-relaxed break-words"
+              style={{
+                background: 'var(--bg-surface)',
+                borderColor: 'var(--border-subtle)',
+                color: 'var(--text-secondary)',
+              }}
+            >
+              {!form.description.trim() ? (
+                <p className="italic opacity-50">Nothing to preview yet…</p>
+              ) : (
+                form.description.split('\n').map((line, i) => {
+                  const renderInline = (str) =>
+                    str.split(/(\*\*[^*]+\*\*|\*[^*]+\*)/g).map((part, idx) => {
+                      if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
+                        return <strong key={idx} style={{ color: 'var(--text-primary)' }}>{part.slice(2, -2)}</strong>;
+                      }
+                      if (part.startsWith('*') && part.endsWith('*') && part.length > 2) {
+                        return <em key={idx}>{part.slice(1, -1)}</em>;
+                      }
+                      return part;
+                    });
+
+                  const chk = line.match(/^\s*[-*]\s\[( |x|X)\]\s*(.*)$/);
+                  if (chk) {
+                    const done = chk[1].toLowerCase() === 'x';
+                    return (
+                      <div key={i} className="flex items-start gap-2">
+                        <span className={done ? 'text-emerald-600 dark:text-emerald-400' : ''} style={!done ? { color: 'var(--accent-color)' } : undefined}>
+                          {done ? '☑' : '☐'}
+                        </span>
+                        <span className={done ? 'line-through opacity-50' : ''}>{renderInline(chk[2])}</span>
+                      </div>
+                    );
+                  }
+                  if (line.startsWith('## ')) {
+                    return (
+                      <h4 key={i} className="font-display font-bold text-sm pt-1" style={{ color: 'var(--text-primary)' }}>
+                        {renderInline(line.slice(3))}
+                      </h4>
+                    );
+                  }
+                  if (/^\s*[-*]\s+/.test(line)) {
+                    return (
+                      <div key={i} className="flex items-start gap-2 pl-1">
+                        <span className="opacity-60">•</span>
+                        <span>{renderInline(line.replace(/^\s*[-*]\s+/, ''))}</span>
+                      </div>
+                    );
+                  }
+                  return <p key={i}>{line ? renderInline(line) : '\u00A0'}</p>;
+                })
               )}
             </div>
+          )}
 
+          {/* Bottom Formatting Toolbar + Tags Input */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             {modalTab === 'write' ? (
-              <textarea
-                id="note-modal-description"
-                value={form.description}
-                onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
-                onKeyDown={(e) =>
-                  handleChecklistEnter(e, form.description, (val) =>
-                    setForm((f) => ({ ...f, description: val }))
-                  )
-                }
-                rows={5}
-                placeholder="Write notes, thoughts, or tap + Checkbox…"
-                className="w-full rounded-2xl p-3.5 text-base sm:text-sm outline-none border transition-all resize-y min-h-[115px] max-h-[260px] custom-scrollbar leading-relaxed"
-                style={{
-                  background: 'var(--bg-surface)',
-                  borderColor: 'var(--border-card)',
-                  color: 'var(--text-primary)',
-                }}
-              />
+              <div className="flex flex-wrap items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() =>
+                    insertCheckboxAtCursor(
+                      modalDescRef.current,
+                      form.description,
+                      (val) => setForm((f) => ({ ...f, description: val }))
+                    )
+                  }
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border text-[11px] font-bold transition-all hover:brightness-115 active:scale-95 cursor-pointer"
+                  style={{
+                    background: 'color-mix(in srgb, var(--accent-color) 12%, var(--bg-surface))',
+                    borderColor: 'color-mix(in srgb, var(--accent-color) 35%, var(--border-subtle))',
+                    color: 'var(--accent-color)',
+                  }}
+                  title="Insert checkbox item"
+                >
+                  <CheckSquare size={12} />
+                  <span>+ Checkbox</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => insertFormatting('**', '**')}
+                  className="p-1.5 rounded-xl border text-xs font-bold transition-all hover:bg-[var(--bg-card)] hover:text-[var(--text-primary)] cursor-pointer"
+                  style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-subtle)', color: 'var(--text-muted)' }}
+                  title="Bold"
+                >
+                  <Bold size={12} />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => insertFormatting('*', '*')}
+                  className="p-1.5 rounded-xl border text-xs transition-all hover:bg-[var(--bg-card)] hover:text-[var(--text-primary)] cursor-pointer"
+                  style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-subtle)', color: 'var(--text-muted)' }}
+                  title="Italic"
+                >
+                  <Italic size={12} />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => insertFormatting('\n## ')}
+                  className="p-1.5 rounded-xl border text-xs transition-all hover:bg-[var(--bg-card)] hover:text-[var(--text-primary)] cursor-pointer"
+                  style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-subtle)', color: 'var(--text-muted)' }}
+                  title="Heading"
+                >
+                  <Heading2 size={12} />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => insertFormatting('\n- ')}
+                  className="p-1.5 rounded-xl border text-xs transition-all hover:bg-[var(--bg-card)] hover:text-[var(--text-primary)] cursor-pointer"
+                  style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-subtle)', color: 'var(--text-muted)' }}
+                  title="Bullet list"
+                >
+                  <List size={12} />
+                </button>
+              </div>
             ) : (
-              <div
-                className="w-full rounded-2xl p-3.5 text-xs sm:text-sm border min-h-[115px] max-h-[260px] overflow-y-auto custom-scrollbar space-y-1.5 leading-relaxed break-words"
-                style={{
-                  background: 'var(--bg-surface)',
-                  borderColor: 'var(--border-card)',
-                  color: 'var(--text-secondary)',
-                }}
-              >
-                {!form.description.trim() ? (
-                  <p className="italic opacity-50">Nothing to preview yet…</p>
-                ) : (
-                  form.description.split('\n').map((line, i) => {
-                    const renderInline = (str) =>
-                      str.split(/(\*\*[^*]+\*\*|\*[^*]+\*)/g).map((part, idx) => {
-                        if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
-                          return <strong key={idx} style={{ color: 'var(--text-primary)' }}>{part.slice(2, -2)}</strong>;
-                        }
-                        if (part.startsWith('*') && part.endsWith('*') && part.length > 2) {
-                          return <em key={idx}>{part.slice(1, -1)}</em>;
-                        }
-                        return part;
-                      });
-
-                    const chk = line.match(/^\s*[-*]\s\[( |x|X)\]\s*(.*)$/);
-                    if (chk) {
-                      const done = chk[1].toLowerCase() === 'x';
-                      return (
-                        <div key={i} className="flex items-start gap-2">
-                          <span className={done ? 'text-emerald-600 dark:text-emerald-400' : ''} style={!done ? { color: 'var(--accent-color)' } : undefined}>
-                            {done ? '☑' : '☐'}
-                          </span>
-                          <span className={done ? 'line-through opacity-50' : ''}>{renderInline(chk[2])}</span>
-                        </div>
-                      );
-                    }
-                    if (line.startsWith('## ')) {
-                      return (
-                        <h4 key={i} className="font-display font-bold text-sm pt-1" style={{ color: 'var(--text-primary)' }}>
-                          {renderInline(line.slice(3))}
-                        </h4>
-                      );
-                    }
-                    if (/^\s*[-*]\s+/.test(line)) {
-                      return (
-                        <div key={i} className="flex items-start gap-2 pl-1">
-                          <span className="opacity-60">•</span>
-                          <span>{renderInline(line.replace(/^\s*[-*]\s+/, ''))}</span>
-                        </div>
-                      );
-                    }
-                    return <p key={i}>{line ? renderInline(line) : '\u00A0'}</p>;
-                  })
-                )}
-              </div>
+              <div />
             )}
+
+            <input
+              value={form.tags}
+              onChange={(e) => setForm((f) => ({ ...f, tags: e.target.value }))}
+              placeholder="# tags (comma-separated)…"
+              className="sm:w-52 rounded-xl px-3 py-1.5 text-base sm:text-xs outline-none border transition-all font-mono"
+              style={{
+                background: 'var(--bg-surface)',
+                borderColor: 'var(--border-subtle)',
+                color: 'var(--text-primary)',
+              }}
+            />
           </div>
 
-          {/* Category & Tags with Quick Squircle Chips */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label
-                className="block text-[10px] font-bold uppercase tracking-[0.1em] mb-1"
-                style={{ color: 'var(--text-muted)' }}
-              >
-                Category
-              </label>
-              <input
-                value={form.category}
-                onChange={(e) => setForm((f) => ({ ...f, category: e.target.value }))}
-                placeholder="e.g., Personal, Work, Ideas..."
-                className="w-full rounded-xl px-3.5 py-2 text-base sm:text-sm outline-none border transition-all mb-1.5"
-                style={{
-                  background: 'var(--bg-surface)',
-                  borderColor: 'var(--border-card)',
-                  color: 'var(--text-primary)',
-                }}
-              />
-              <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 no-scrollbar">
-                {CATEGORY_SUGGESTIONS.map((cat) => (
-                  <button
-                    key={cat}
-                    type="button"
-                    onClick={() => setForm((f) => ({ ...f, category: cat }))}
-                    className="text-[10px] font-semibold px-2.5 py-1 min-h-[28px] rounded-lg border transition-all shrink-0 cursor-pointer"
-                    style={{
-                      background: form.category === cat ? 'var(--accent-color)' : 'var(--bg-surface)',
-                      borderColor: form.category === cat ? 'var(--accent-color)' : 'var(--border-subtle)',
-                      color: form.category === cat ? 'var(--accent-on-primary, #ffffff)' : 'var(--text-muted)',
-                    }}
-                  >
-                    {cat}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div>
-              <label
-                className="block text-[10px] font-bold uppercase tracking-[0.1em] mb-1"
-                style={{ color: 'var(--text-muted)' }}
-              >
-                Tags (comma-separated)
-              </label>
-              <input
-                value={form.tags}
-                onChange={(e) => setForm((f) => ({ ...f, tags: e.target.value }))}
-                placeholder="e.g., AI, study, urgent"
-                className="w-full rounded-xl px-3.5 py-2 text-base sm:text-sm outline-none border transition-all"
-                style={{
-                  background: 'var(--bg-surface)',
-                  borderColor: 'var(--border-card)',
-                  color: 'var(--text-primary)',
-                }}
-              />
-              <p className="text-[10px] mt-1.5" style={{ color: 'var(--text-muted)' }}>
-                Tags become 1-tap filter chips on the board
-              </p>
-            </div>
-          </div>
-
-          {/* Color Swatches */}
-          <div>
-            <label
-              className="block text-[10px] font-bold uppercase tracking-[0.1em] mb-1.5"
-              style={{ color: 'var(--text-muted)' }}
-            >
-              Card Accent Theme
-            </label>
-            <div className="flex flex-wrap items-center gap-2">
-              {NOTE_COLORS.map((c) => {
-                const active = form.color === c.id;
-                return (
-                  <button
-                    key={c.id}
-                    type="button"
-                    onClick={() => setForm((f) => ({ ...f, color: c.id }))}
-                    className="flex items-center gap-2 px-3 py-1.5 rounded-xl border transition-all duration-200 cursor-pointer"
-                    style={{
-                      background: active ? `${c.hex}25` : 'var(--bg-surface)',
-                      borderColor: active ? c.hex : 'var(--border-subtle)',
-                      boxShadow: active ? `0 0 14px ${c.hex}55` : 'none',
-                    }}
-                  >
-                    <span
-                      className="h-3.5 w-3.5 rounded-lg shadow-sm"
-                      style={{ background: c.hex }}
-                    />
-                    <span
-                      className="text-xs font-semibold"
-                      style={{ color: active ? 'var(--text-primary)' : 'var(--text-muted)' }}
-                    >
-                      {c.label}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Modal Actions */}
+          {/* Modal Footer Actions */}
           <div
             className="flex flex-wrap items-center justify-between gap-2 pt-3"
             style={{ borderTop: '1px solid var(--border-subtle)' }}
@@ -1668,7 +1558,7 @@ export default function Notes() {
         </form>
       </Modal>
 
-      {/* ── Undo Delete & Sent to Tasks Floating Toast ─────────── */}
+      {/* ── Undo Delete & Sent to Tasks Floating Toast ── */}
       {toast && (
         <div
           key={toast.id}
@@ -1685,7 +1575,7 @@ export default function Notes() {
             }}
           >
             <span>{toast.message}</span>
-            {toast.kind === 'deleted' && toast.noteSnapshot && (
+            {toast.kind === 'deleted' && toast.noteSnapshots?.length > 0 && (
               <button
                 type="button"
                 onClick={handleUndoDelete}
