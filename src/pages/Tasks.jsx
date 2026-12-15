@@ -380,7 +380,7 @@ export default function Tasks() {
         <div
           ref={statusTabsRef}
           data-odee-target="tasks-status-tabs"
-          className="relative flex items-center gap-1 p-1 rounded-3xl border overflow-x-auto no-scrollbar max-w-full touch-pan-x flex-1 min-w-0"
+          className="relative grid grid-cols-4 sm:flex items-center gap-0.5 sm:gap-1 p-1 rounded-3xl border flex-1 min-w-0"
           style={{
             background: 'var(--bg-surface)',
             borderColor: 'var(--border-subtle)',
@@ -398,10 +398,10 @@ export default function Tasks() {
             }}
           />
           {[
-            { id: 'All', label: 'All', count: tasks.length },
-            { id: 'Todo', label: 'To Do', count: tasks.filter((t) => t.status === 'Todo').length },
-            { id: 'In Progress', label: 'In Progress', count: tasks.filter((t) => t.status === 'In Progress').length },
-            { id: 'Completed', label: 'Done', count: completedCount },
+            { id: 'All', label: 'All', mobileLabel: 'All', count: tasks.length },
+            { id: 'Todo', label: 'To Do', mobileLabel: 'To Do', count: tasks.filter((t) => t.status === 'Todo').length },
+            { id: 'In Progress', label: 'In Progress', mobileLabel: 'Active', count: tasks.filter((t) => t.status === 'In Progress').length },
+            { id: 'Completed', label: 'Done', mobileLabel: 'Done', count: completedCount },
           ].map((tab) => {
             const active = statusFilter === tab.id;
             return (
@@ -413,16 +413,17 @@ export default function Tasks() {
                   if (playChime) playChime('pop');
                   setStatusFilter(tab.id);
                 }}
-                className={`relative z-10 flex items-center gap-1.5 px-3 py-1.5 min-h-[34px] rounded-2xl text-xs transition-colors duration-200 shrink-0 select-none active:scale-95 cursor-pointer ${
+                className={`relative z-10 flex items-center justify-center sm:justify-start gap-1 sm:gap-1.5 px-1.5 sm:px-3 py-1.5 min-h-[34px] rounded-2xl text-[11px] sm:text-xs transition-colors duration-200 min-w-0 select-none active:scale-95 cursor-pointer ${
                   active ? 'font-bold' : 'font-medium opacity-80 hover:opacity-100'
                 }`}
                 style={{
                   color: active ? 'var(--text-primary)' : 'var(--text-muted)',
                 }}
               >
-                <span>{tab.label}</span>
+                <span className="sm:hidden truncate">{tab.mobileLabel}</span>
+                <span className="hidden sm:inline truncate">{tab.label}</span>
                 <span
-                  className="text-[10px] font-mono px-1.5 py-0.2 rounded-full transition-colors duration-200"
+                  className="hidden min-[380px]:inline text-[9.5px] sm:text-[10px] font-mono px-1 sm:px-1.5 py-0.2 rounded-full transition-colors duration-200 shrink-0"
                   style={{
                     background: active ? 'var(--bg-surface)' : 'var(--bg-card-solid)',
                     color: active ? 'var(--accent-color)' : 'var(--text-muted)',
@@ -464,7 +465,7 @@ export default function Tasks() {
 
           {filterMenuOpen && (
             <div
-              className="absolute right-0 top-full mt-2 w-64 max-w-[calc(100vw-2rem)] rounded-3xl border p-2 shadow-2xl space-y-1 z-40 animate-menu-pop max-h-[70dvh] overflow-y-auto custom-scrollbar"
+              className="absolute right-0 top-full mt-2 w-[276px] max-w-[calc(100vw-24px)] rounded-3xl border p-2.5 shadow-2xl space-y-2.5 z-40 animate-menu-pop"
               style={{
                 background: 'var(--bg-card-solid)',
                 borderColor: 'var(--border-card)',
@@ -472,98 +473,52 @@ export default function Tasks() {
                 WebkitBackdropFilter: 'blur(16px)',
               }}
             >
-              {/* Header + Quick Reset */}
-              <div className="flex items-center justify-between px-2.5 py-1">
-                <span className="text-[10px] font-bold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
-                  Priority
-                </span>
-                {hasActiveMenuFilter && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (playChime) playChime('pop');
-                      setPriorityFilter('All');
-                      setCategoryFilter('All');
-                      setSortBy('default');
-                      setFilterMenuOpen(false);
-                    }}
-                    className="text-[10.5px] font-bold hover:underline cursor-pointer"
-                    style={{ color: 'var(--accent-color)' }}
-                  >
-                    Reset
-                  </button>
-                )}
-              </div>
+              {/* Priority Compact 2-Column Pills */}
+              <div>
+                <div className="flex items-center justify-between px-1.5 mb-1.5">
+                  <span className="text-[10px] font-bold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
+                    Priority
+                  </span>
+                  {hasActiveMenuFilter && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (playChime) playChime('pop');
+                        setPriorityFilter('All');
+                        setCategoryFilter('All');
+                        setSortBy('default');
+                        setFilterMenuOpen(false);
+                      }}
+                      className="text-[10.5px] font-bold hover:underline cursor-pointer"
+                      style={{ color: 'var(--accent-color)' }}
+                    >
+                      Reset
+                    </button>
+                  )}
+                </div>
 
-              {[
-                { id: 'All', label: 'All priorities', dot: null },
-                { id: 'High', label: 'High priority', dot: '#f43f5e' },
-                { id: 'Medium', label: 'Medium priority', dot: '#f59e0b' },
-                { id: 'Low', label: 'Low priority', dot: '#10b981' },
-              ].map((p) => {
-                const count =
-                  p.id === 'All'
-                    ? tasks.length
-                    : tasks.filter((t) => (t.priority || 'Medium') === p.id).length;
-                const active = priorityFilter === p.id;
-                return (
-                  <button
-                    key={p.id}
-                    type="button"
-                    onClick={() => {
-                      if (playChime) playChime('pop');
-                      setPriorityFilter(p.id);
-                      setFilterMenuOpen(false);
-                    }}
-                    className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-2xl text-xs font-semibold transition-all cursor-pointer"
-                    style={
-                      active
-                        ? {
-                            background: 'color-mix(in srgb, var(--accent-color) 14%, var(--bg-surface))',
-                            color: 'var(--accent-color)',
-                          }
-                        : {
-                            background: 'transparent',
-                            color: 'var(--text-primary)',
-                          }
-                    }
-                  >
-                    <span className="flex items-center gap-2 truncate">
-                      {p.dot ? (
-                        <span className="w-2 h-2 rounded-full shrink-0" style={{ background: p.dot }} />
-                      ) : (
-                        <SlidersHorizontal size={12} className="shrink-0 opacity-75" />
-                      )}
-                      <span className="truncate">{p.label}</span>
-                    </span>
-                    <span className="text-[11px] font-mono opacity-75 shrink-0">{count}</span>
-                  </button>
-                );
-              })}
-
-              {/* Categories Section */}
-              {taskCategories.length > 1 && (
-                <>
-                  <div className="my-1 border-t" style={{ borderColor: 'var(--border-subtle)' }} />
-                  <div className="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
-                    Category
-                  </div>
-                  {taskCategories.map((cat) => {
+                <div className="grid grid-cols-2 gap-1">
+                  {[
+                    { id: 'All', label: 'All', dot: null },
+                    { id: 'High', label: 'High', dot: '#f43f5e' },
+                    { id: 'Medium', label: 'Medium', dot: '#f59e0b' },
+                    { id: 'Low', label: 'Low', dot: '#10b981' },
+                  ].map((p) => {
                     const count =
-                      cat === 'All'
+                      p.id === 'All'
                         ? tasks.length
-                        : tasks.filter((t) => (t.category || 'General') === cat).length;
-                    const active = categoryFilter === cat;
+                        : tasks.filter((t) => (t.priority || 'Medium') === p.id).length;
+                    const active = priorityFilter === p.id;
                     return (
                       <button
-                        key={cat}
+                        key={p.id}
                         type="button"
                         onClick={() => {
                           if (playChime) playChime('pop');
-                          setCategoryFilter(cat);
+                          setPriorityFilter(p.id);
                           setFilterMenuOpen(false);
                         }}
-                        className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-2xl text-xs font-semibold transition-all cursor-pointer"
+                        className="flex items-center justify-between gap-1.5 px-2.5 py-2 rounded-2xl text-xs font-semibold transition-all cursor-pointer min-w-0"
                         style={
                           active
                             ? {
@@ -576,57 +531,108 @@ export default function Tasks() {
                               }
                         }
                       >
-                        <span className="flex items-center gap-2 truncate">
-                          <FolderOpen size={13} className="shrink-0 opacity-75" />
-                          <span className="truncate">{cat === 'All' ? 'All categories' : cat}</span>
+                        <span className="flex items-center gap-1.5 truncate">
+                          {p.dot ? (
+                            <span className="w-2 h-2 rounded-full shrink-0" style={{ background: p.dot }} />
+                          ) : (
+                            <SlidersHorizontal size={11} className="shrink-0 opacity-75" />
+                          )}
+                          <span className="truncate">{p.label}</span>
                         </span>
-                        <span className="text-[11px] font-mono opacity-75 shrink-0">{count}</span>
+                        <span className="text-[10.5px] font-mono opacity-75 shrink-0">{count}</span>
                       </button>
                     );
                   })}
-                </>
+                </div>
+              </div>
+
+              {/* Categories Compact 2-Column Grid */}
+              {taskCategories.length > 1 && (
+                <div className="pt-2 border-t" style={{ borderColor: 'var(--border-subtle)' }}>
+                  <div className="px-1.5 mb-1.5 text-[10px] font-bold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
+                    Category
+                  </div>
+                  <div className="grid grid-cols-2 gap-1">
+                    {taskCategories.map((cat) => {
+                      const count =
+                        cat === 'All'
+                          ? tasks.length
+                          : tasks.filter((t) => (t.category || 'General') === cat).length;
+                      const active = categoryFilter === cat;
+                      return (
+                        <button
+                          key={cat}
+                          type="button"
+                          onClick={() => {
+                            if (playChime) playChime('pop');
+                            setCategoryFilter(cat);
+                            setFilterMenuOpen(false);
+                          }}
+                          className="flex items-center justify-between gap-1.5 px-2.5 py-1.5 rounded-2xl text-xs font-semibold transition-all cursor-pointer min-w-0"
+                          style={
+                            active
+                              ? {
+                                  background: 'color-mix(in srgb, var(--accent-color) 14%, var(--bg-surface))',
+                                  color: 'var(--accent-color)',
+                                }
+                              : {
+                                  background: 'transparent',
+                                  color: 'var(--text-primary)',
+                                }
+                          }
+                        >
+                          <span className="flex items-center gap-1.5 truncate">
+                            <FolderOpen size={11} className="shrink-0 opacity-75" />
+                            <span className="truncate">{cat}</span>
+                          </span>
+                          <span className="text-[10.5px] font-mono opacity-75 shrink-0">{count}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
               )}
 
-              {/* Sort By Section */}
-              <div className="my-1 border-t" style={{ borderColor: 'var(--border-subtle)' }} />
-              <div className="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
-                Sort by
+              {/* Sort Compact Single Row */}
+              <div className="pt-2 border-t" style={{ borderColor: 'var(--border-subtle)' }}>
+                <div className="px-1.5 mb-1.5 text-[10px] font-bold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
+                  Sort by
+                </div>
+                <div className="grid grid-cols-3 gap-1">
+                  {[
+                    { id: 'default', label: 'Order' },
+                    { id: 'priority', label: 'Priority' },
+                    { id: 'dueDate', label: 'Due date' },
+                  ].map((opt) => {
+                    const active = sortBy === opt.id;
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => {
+                          if (playChime) playChime('pop');
+                          setSortBy(opt.id);
+                          setFilterMenuOpen(false);
+                        }}
+                        className="flex items-center justify-center px-2 py-1.5 rounded-2xl text-[11px] font-semibold transition-all cursor-pointer truncate"
+                        style={
+                          active
+                            ? {
+                                background: 'color-mix(in srgb, var(--accent-color) 14%, var(--bg-surface))',
+                                color: 'var(--accent-color)',
+                              }
+                            : {
+                                background: 'transparent',
+                                color: 'var(--text-primary)',
+                              }
+                        }
+                      >
+                        <span className="truncate">{opt.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
-              {[
-                { id: 'default', label: 'Default order' },
-                { id: 'priority', label: 'Priority (High → Low)' },
-                { id: 'dueDate', label: 'Due date (Soonest)' },
-              ].map((opt) => {
-                const active = sortBy === opt.id;
-                return (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    onClick={() => {
-                      if (playChime) playChime('pop');
-                      setSortBy(opt.id);
-                      setFilterMenuOpen(false);
-                    }}
-                    className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-2xl text-xs font-semibold transition-all cursor-pointer"
-                    style={
-                      active
-                        ? {
-                            background: 'color-mix(in srgb, var(--accent-color) 14%, var(--bg-surface))',
-                            color: 'var(--accent-color)',
-                          }
-                        : {
-                            background: 'transparent',
-                            color: 'var(--text-primary)',
-                          }
-                    }
-                  >
-                    <span className="flex items-center gap-2 truncate">
-                      <ArrowUpDown size={12} className="shrink-0 opacity-75" />
-                      <span className="truncate">{opt.label}</span>
-                    </span>
-                  </button>
-                );
-              })}
             </div>
           )}
         </div>

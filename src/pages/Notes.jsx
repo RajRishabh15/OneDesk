@@ -119,6 +119,7 @@ export default function Notes() {
   const [sortBy, setSortBy] = useState('newest'); // 'newest' | 'title' | 'oldest'
   const [layout, setLayout] = useState('grid'); // 'grid' | 'list'
   const [folderMenuOpen, setFolderMenuOpen] = useState(false);
+  const [sortMenuOpen, setSortMenuOpen] = useState(false);
 
   // HyperOS Multi-Select Mode
   const [selectMode, setSelectMode] = useState(false);
@@ -148,6 +149,7 @@ export default function Notes() {
   const layoutToggleRef = useRef(null);
   const modalTabRef = useRef(null);
   const folderMenuRef = useRef(null);
+  const sortMenuRef = useRef(null);
   const moveFolderRef = useRef(null);
   const mobileFolderMenuRef = useRef(null);
   const mobileEditorMoreRef = useRef(null);
@@ -169,10 +171,13 @@ export default function Notes() {
   }, []);
 
   useEffect(() => {
-    if (!folderMenuOpen && !moveFolderOpen && !mobileFolderMenuOpen && !mobileEditorMoreOpen) return;
+    if (!folderMenuOpen && !sortMenuOpen && !moveFolderOpen && !mobileFolderMenuOpen && !mobileEditorMoreOpen) return;
     function onPointerDown(e) {
       if (folderMenuOpen && folderMenuRef.current && !folderMenuRef.current.contains(e.target)) {
         setFolderMenuOpen(false);
+      }
+      if (sortMenuOpen && sortMenuRef.current && !sortMenuRef.current.contains(e.target)) {
+        setSortMenuOpen(false);
       }
       if (moveFolderOpen && moveFolderRef.current && !moveFolderRef.current.contains(e.target)) {
         setMoveFolderOpen(false);
@@ -186,7 +191,7 @@ export default function Notes() {
     }
     document.addEventListener('pointerdown', onPointerDown);
     return () => document.removeEventListener('pointerdown', onPointerDown);
-  }, [folderMenuOpen, moveFolderOpen, mobileFolderMenuOpen, mobileEditorMoreOpen]);
+  }, [folderMenuOpen, sortMenuOpen, moveFolderOpen, mobileFolderMenuOpen, mobileEditorMoreOpen]);
 
   useEffect(() => {
     if (location.state?.createNote) {
@@ -636,11 +641,6 @@ export default function Notes() {
     setTimeout(() => modalDescRef.current?.focus(), 40);
   }
 
-  function cycleSort() {
-    if (playChime) playChime('pop');
-    setSortBy((prev) => (prev === 'newest' ? 'title' : prev === 'title' ? 'oldest' : 'newest'));
-  }
-
   // Multi-select actions (HyperOS Notes batch tools)
   function toggleSelectNote(id) {
     if (playChime) playChime('pop');
@@ -1015,20 +1015,82 @@ export default function Notes() {
               </button>
             ) : (
               <>
-                <button
-                  type="button"
-                  onClick={cycleSort}
-                  className="inline-flex items-center gap-1.5 h-8 sm:h-9 px-2 sm:px-3 rounded-2xl border text-xs font-bold transition-all hover:brightness-110 active:scale-95 cursor-pointer"
-                  style={{
-                    background: 'var(--bg-surface)',
-                    borderColor: 'var(--border-card)',
-                    color: 'var(--text-primary)',
-                  }}
-                  title={`Sort: ${sortLabel}`}
-                >
-                  <ArrowUpDown size={13} style={{ color: 'var(--accent-color)' }} />
-                  <span className="hidden sm:inline">{sortLabel}</span>
-                </button>
+                <div className="relative" ref={sortMenuRef}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (playChime) playChime('pop');
+                      setSortMenuOpen((v) => !v);
+                    }}
+                    className="inline-flex items-center gap-1.5 h-8 sm:h-9 px-2 sm:px-3 rounded-2xl border text-xs font-bold transition-all hover:brightness-110 active:scale-95 cursor-pointer"
+                    style={{
+                      background: 'var(--bg-surface)',
+                      borderColor: sortMenuOpen ? 'var(--accent-color)' : 'var(--border-card)',
+                      color: 'var(--text-primary)',
+                    }}
+                    title={`Sort: ${sortLabel}`}
+                  >
+                    <ArrowUpDown size={13} style={{ color: 'var(--accent-color)' }} />
+                    <span className="hidden sm:inline">{sortLabel}</span>
+                    <ChevronDown
+                      size={12}
+                      className={`hidden sm:inline transition-transform duration-200 ${sortMenuOpen ? 'rotate-180' : ''}`}
+                      style={{ color: 'var(--text-muted)' }}
+                    />
+                  </button>
+
+                  {sortMenuOpen && (
+                    <div
+                      className="absolute right-0 top-full mt-2 w-48 max-w-[calc(100vw-2rem)] rounded-3xl border p-2 shadow-2xl space-y-0.5 z-40 animate-menu-pop"
+                      style={{
+                        background: 'var(--bg-card-solid)',
+                        borderColor: 'var(--border-card)',
+                        backdropFilter: 'blur(16px)',
+                        WebkitBackdropFilter: 'blur(16px)',
+                      }}
+                    >
+                      <div className="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
+                        Sort by
+                      </div>
+                      {[
+                        { id: 'newest', label: 'Newest first' },
+                        { id: 'title', label: 'Title A–Z' },
+                        { id: 'oldest', label: 'Oldest first' },
+                      ].map((opt) => {
+                        const active = sortBy === opt.id;
+                        return (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            onClick={() => {
+                              if (playChime) playChime('pop');
+                              setSortBy(opt.id);
+                              setSortMenuOpen(false);
+                            }}
+                            className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-2xl text-xs font-semibold transition-all cursor-pointer"
+                            style={
+                              active
+                                ? {
+                                    background: 'color-mix(in srgb, var(--accent-color) 14%, var(--bg-surface))',
+                                    color: 'var(--accent-color)',
+                                  }
+                                : {
+                                    background: 'transparent',
+                                    color: 'var(--text-primary)',
+                                  }
+                            }
+                          >
+                            <span className="flex items-center gap-2 truncate">
+                              <ArrowUpDown size={12} className="shrink-0 opacity-75" />
+                              <span className="truncate">{opt.label}</span>
+                            </span>
+                            {active && <Check size={12} className="shrink-0" />}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
 
                 {/* Grid vs List Layout Switcher */}
                 <div
