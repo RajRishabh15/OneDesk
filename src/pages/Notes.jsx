@@ -1,5 +1,5 @@
-import { useMemo, useState, useEffect, useRef } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useMemo, useState, useEffect, useRef, useCallback } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import {
   Plus,
   Search,
@@ -21,6 +21,9 @@ import {
   Eye,
   PenLine,
   Tag,
+  SlidersHorizontal,
+  Send,
+  RotateCcw,
 } from 'lucide-react';
 import Modal from '../components/Modal';
 import NoteCard from '../components/NoteCard';
@@ -85,6 +88,11 @@ const emptyForm = {
   pinned: false,
 };
 
+function localTodayISO() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
 function getTimestampMs(val) {
   if (!val) return 0;
   if (typeof val?.toDate === 'function') return val.toDate().getTime();
@@ -93,9 +101,10 @@ function getTimestampMs(val) {
 }
 
 export default function Notes() {
-  const { notes, addNote, updateNote, deleteNote, togglePinNote } = useData();
+  const { notes, addNote, updateNote, deleteNote, togglePinNote, addTask } = useData();
   const { theme } = useTheme();
   const { playChime } = useSettings();
+  const navigate = useNavigate();
   const isNotebook = theme === 'notebook-light' || theme === 'notebook-dark';
 
   const [query, setQuery] = useState('');
@@ -104,11 +113,15 @@ export default function Notes() {
   const [pinnedOnly, setPinnedOnly] = useState(false);
   const [sortBy, setSortBy] = useState('newest'); // 'newest' | 'title' | 'oldest'
   const [layout, setLayout] = useState('grid'); // 'grid' | 'list'
+  const [filtersOpen, setFiltersOpen] = useState(false);
 
   const [modalOpen, setModalOpen] = useState(false);
   const [modalTab, setModalTab] = useState('write'); // 'write' | 'preview'
   const [editing, setEditing] = useState(null);
   const [form, setForm] = useState(emptyForm);
+  const [saveState, setSaveState] = useState('idle'); // 'idle' | 'saving' | 'saved'
+  const lastSavedSnapshotRef = useRef('');
+  const autoSaveTimerRef = useRef(null);
 
   // Quick Inline Capture State
   const [quickTitle, setQuickTitle] = useState('');
@@ -116,14 +129,26 @@ export default function Notes() {
   const [quickCategory, setQuickCategory] = useState('Personal');
   const [quickColor, setQuickColor] = useState('violet');
   const [quickExpanded, setQuickExpanded] = useState(false);
+  const [templatesOpen, setTemplatesOpen] = useState(false);
   const quickTitleRef = useRef(null);
   const quickDescRef = useRef(null);
+
+  // Toast State (Undo Delete + Sent to Tasks)
+  const [toast, setToast] = useState(null);
+  const toastTimerRef = useRef(null);
 
   const location = useLocation();
   const routeTimerRef = useRef(null);
   const layoutToggleRef = useRef(null);
   const categoryTabsRef = useRef(null);
   const modalTabRef = useRef(null);
+
+  useEffect(() => {
+    return () => {
+      clearTimeout(toastTimerRef.current);
+      clearTimeout(autoSaveTimerRef.current);
+    };
+  }, []);
 
   useEffect(() => {
     if (location.state?.createNote) {
@@ -143,7 +168,16 @@ export default function Notes() {
       }
     }
     return () => clearTimeout(routeTimerRef.current);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [location.state, notes]);
+
+  function showToast(nextToast, durationMs = 4500) {
+    clearTimeout(toastTimerRef.current);
+    setToast({ id: Date.now(), ...nextToast });
+    toastTimerRef.current = setTimeout(() => {
+      setToast(null);
+    }, durationMs);
+  }
 
   function applyQuickTemplate(tpl) {
     if (playChime) playChime('pop');
@@ -152,6 +186,18 @@ export default function Notes() {
     setQuickCategory(tpl.category);
     setQuickColor(tpl.color);
     setQuickExpanded(true);
+    setTemplatesOpen(false);
+    setTimeout(() => quickDescRef.current?.focus(), 60);
+  }
+
+  function startQuickChecklist() {
+    if (playChime) playChime('pop');
+    setQuickExpanded(true);
+    setTemplatesOpen(false);
+    setQuickDesc((prev) => {
+      if (prev.trim()) return prev;
+      return '- [ ] ';
+    });
     setTimeout(() => quickDescRef.current?.focus(), 60);
   }
 
@@ -169,6 +215,7 @@ export default function Notes() {
     setQuickTitle('');
     setQuickDesc('');
     setQuickExpanded(false);
+    setTemplatesOpen(false);
   }
 
   function handleToggleChecklistOnCard(note, lineIndex) {
@@ -182,6 +229,57 @@ export default function Notes() {
     lines[lineIndex] = `${match[1]}[${nextMark}]${match[3]}`;
     if (playChime) playChime('pop');
     updateNote(note.id, { description: lines.join('\n') });
+  }
+
+  function handleAddChecklistItemOnCard(note, itemText) {
+    const clean = (itemText || '').trim();
+    if (!clean) return;
+    const cur = note?.description || '';
+    const needsNewline = cur.length > 0 && !cur.endsWith('\n');
+    const nextDesc = `${cur}${needsNewline ? '\n' : ''}- [ ] ${clean}`;
+    if (playChime) playChime('pop');
+    updateNote(note.id, { description: nextDesc });
+  }
+
+  function handleSoftDelete(note) {
+    if (!note?.id) return;
+    const snapshot = {
+      title: note.title || 'Untitled Note',
+      description: note.description || '',
+      category: note.category || 'Personal',
+      tags: Array.isArray(note.tags) ? [...note.tags] : [],
+      color: note.color || 'violet',
+      pinned: Boolean(note.pinned),
+    };
+    if (playChime) playChime('warning');
+    deleteNote(note.id);
+    showToast({ kind: 'deleted', message: 'Note deleted', noteSnapshot: snapshot }, 5000);
+  }
+
+  function handleUndoDelete() {
+    if (!toast?.noteSnapshot) return;
+    const snap = toast.noteSnapshot;
+    clearTimeout(toastTimerRef.current);
+    setToast(null);
+    addNote(snap);
+    if (playChime) playChime('success');
+  }
+
+  async function handleSendToTasks(noteLike) {
+    if (!addTask) return;
+    const title = (noteLike?.title || '').trim() || 'Note Action Item';
+    const description = (noteLike?.description || '').trim();
+    const cat = (noteLike?.category || '').trim() || 'General';
+    await addTask({
+      title,
+      description,
+      priority: 'Medium',
+      dueDate: localTodayISO(),
+      category: cat,
+      status: 'Todo',
+    });
+    if (playChime) playChime('success');
+    showToast({ kind: 'task', message: `Sent "${title}" to Tasks` }, 4200);
   }
 
   function handleDuplicateNote(note) {
@@ -320,61 +418,110 @@ export default function Notes() {
   const regularList = filtered.filter((n) => !n.pinned);
   const splitPinnedSection = !pinnedOnly && pinnedList.length > 0 && regularList.length > 0;
 
+  const buildNormalizedPayload = useCallback((f) => {
+    const uniqueTags = [
+      ...new Set(
+        (f.tags || '')
+          .split(',')
+          .map((t) => t.trim())
+          .filter(Boolean)
+      ),
+    ];
+    return {
+      title: (f.title || '').trim() || 'Untitled Note',
+      description: f.description || '',
+      category: (f.category || '').trim() || 'General',
+      tags: uniqueTags,
+      color: f.color || 'violet',
+      pinned: Boolean(f.pinned),
+    };
+  }, []);
+
   function openNew() {
     if (playChime) playChime('pop');
     setEditing(null);
     setModalTab('write');
+    setSaveState('idle');
+    lastSavedSnapshotRef.current = '';
     setForm(emptyForm);
     setModalOpen(true);
   }
 
   function openEdit(note) {
     if (playChime) playChime('pop');
-    setEditing(note);
-    setModalTab('write');
-    setForm({
+    const initialForm = {
       title: note.title || '',
       description: note.description || '',
       category: note.category || 'Personal',
       tags: note.tags?.join(', ') || '',
       color: note.color || 'violet',
       pinned: !!note.pinned,
-    });
+    };
+    setEditing(note);
+    setModalTab('write');
+    setSaveState('saved');
+    lastSavedSnapshotRef.current = JSON.stringify(buildNormalizedPayload(initialForm));
+    setForm(initialForm);
     setModalOpen(true);
+  }
+
+  // Debounced auto-save while editing an existing note
+  useEffect(() => {
+    if (!modalOpen || !editing?.id) return;
+    if (!form.title.trim() && !form.description.trim()) return;
+    const payload = buildNormalizedPayload(form);
+    const serialized = JSON.stringify(payload);
+    if (serialized === lastSavedSnapshotRef.current) return;
+
+    setSaveState('saving');
+    clearTimeout(autoSaveTimerRef.current);
+    autoSaveTimerRef.current = setTimeout(() => {
+      updateNote(editing.id, payload);
+      lastSavedSnapshotRef.current = serialized;
+      setSaveState('saved');
+    }, 450);
+
+    return () => clearTimeout(autoSaveTimerRef.current);
+  }, [modalOpen, editing?.id, form, buildNormalizedPayload, updateNote]);
+
+  function closeNoteModal() {
+    clearTimeout(autoSaveTimerRef.current);
+    if (editing?.id && (form.title.trim() || form.description.trim())) {
+      const payload = buildNormalizedPayload(form);
+      const serialized = JSON.stringify(payload);
+      if (serialized !== lastSavedSnapshotRef.current) {
+        updateNote(editing.id, payload);
+        lastSavedSnapshotRef.current = serialized;
+      }
+    }
+    setModalOpen(false);
   }
 
   function handleSubmit(e) {
     e.preventDefault();
     if (!form.title.trim() && !form.description.trim()) return;
-    const uniqueTags = [
-      ...new Set(
-        form.tags
-          .split(',')
-          .map((t) => t.trim())
-          .filter(Boolean)
-      ),
-    ];
-    const payload = {
-      title: form.title.trim() || 'Untitled Note',
-      description: form.description,
-      category: form.category.trim() || 'General',
-      tags: uniqueTags,
-      color: form.color,
-    };
+    const payload = buildNormalizedPayload(form);
     if (editing) {
-      updateNote(editing.id, { ...payload, pinned: !!form.pinned });
+      clearTimeout(autoSaveTimerRef.current);
+      const serialized = JSON.stringify(payload);
+      if (serialized !== lastSavedSnapshotRef.current) {
+        updateNote(editing.id, payload);
+        lastSavedSnapshotRef.current = serialized;
+      }
+      if (playChime) playChime('pop');
     } else {
       addNote(payload);
+      if (playChime) playChime('success');
     }
-    if (playChime) playChime('success');
     setModalOpen(false);
   }
 
   function handleDeleteFromModal() {
     if (!editing) return;
-    if (playChime) playChime('warning');
-    deleteNote(editing.id);
+    clearTimeout(autoSaveTimerRef.current);
+    const target = editing;
     setModalOpen(false);
+    handleSoftDelete(target);
   }
 
   function cycleSort() {
@@ -389,108 +536,95 @@ export default function Notes() {
     return trimmed ? trimmed.split(/\s+/).length : 0;
   }, [form.description]);
 
+  const activeExtraFilterCount = (pinnedOnly ? 1 : 0) + (sortBy !== 'newest' ? 1 : 0) + (activeTag ? 1 : 0);
+
   return (
-    <div className="w-full min-w-0 space-y-4 sm:space-y-6 animate-fade-up max-w-7xl mx-auto pb-28 sm:pb-12">
-      {/* ── Unified Modern Command Header ─────────────────────── */}
+    <div className="w-full min-w-0 space-y-3.5 sm:space-y-5 animate-fade-up max-w-7xl mx-auto pb-28 sm:pb-12">
+      {/* ── Compact Header ─────────────────────── */}
       <div
-        className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3.5 min-w-0"
+        className="flex items-center justify-between gap-3 pb-3 min-w-0"
         style={{ borderBottom: isNotebook ? '2px solid var(--nb-rule-color)' : '1px solid var(--border-subtle)' }}
       >
-        <div className="flex items-center justify-between gap-2.5 min-w-0">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <div
-              className="h-10 w-10 rounded-2xl border flex items-center justify-center shrink-0 shadow-xs"
-              style={{
-                background: 'var(--bg-surface)',
-                borderColor: 'var(--border-card)',
-                color: 'var(--accent-color)',
-              }}
-            >
-              <StickyNote size={18} strokeWidth={2.2} />
-            </div>
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div
+            className="h-9 w-9 sm:h-10 sm:w-10 rounded-2xl border flex items-center justify-center shrink-0 shadow-xs"
+            style={{
+              background: 'var(--bg-surface)',
+              borderColor: 'var(--border-card)',
+              color: 'var(--accent-color)',
+            }}
+          >
+            <StickyNote size={17} strokeWidth={2.2} />
+          </div>
 
-            <div className="min-w-0">
-              {isNotebook && (
-                <div className="text-[10px] sm:text-xs font-semibold tracking-wider uppercase nb-hand text-[var(--accent-color)] leading-snug break-words">
-                  ✎ Journal &amp; Memo Entries
-                </div>
-              )}
-              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 min-w-0">
-                <h1
-                  className={`font-display text-lg sm:text-2xl font-extrabold tracking-tight leading-tight${
-                    isNotebook ? ' nb-hand text-2xl sm:text-3xl' : ''
-                  }`}
-                  style={{ color: 'var(--text-primary)' }}
-                >
-                  Notes &amp; Ideas
-                </h1>
-                <span
-                  className={`inline-flex items-center gap-1 text-[10px] sm:text-[11px] font-bold px-2.5 py-0.5 rounded-xl border shrink-0 whitespace-nowrap${
-                    isNotebook ? ' nb-stamp nb-stamp-memo' : ''
+          <div className="min-w-0">
+            {isNotebook && (
+              <div className="text-[10px] sm:text-xs font-semibold tracking-wider uppercase nb-hand text-[var(--accent-color)] leading-snug break-words">
+                ✎ Journal &amp; Memo Entries
+              </div>
+            )}
+            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 min-w-0">
+              <h1
+                className={`font-display text-lg sm:text-2xl font-extrabold tracking-tight leading-tight${
+                  isNotebook ? ' nb-hand text-2xl sm:text-3xl' : ''
+                }`}
+                style={{ color: 'var(--text-primary)' }}
+              >
+                Notes
+              </h1>
+              <span
+                className={`inline-flex items-center gap-1 text-[10px] sm:text-[11px] font-bold px-2 py-0.5 rounded-xl border shrink-0 whitespace-nowrap${
+                  isNotebook ? ' nb-stamp nb-stamp-memo' : ''
+                }`}
+                style={
+                  isNotebook
+                    ? {}
+                    : {
+                        color: 'var(--accent-color)',
+                        borderColor: 'var(--border-card)',
+                        background: 'var(--bg-surface)',
+                      }
+                }
+              >
+                <FileText size={10} className="shrink-0" /> {notes.length}
+              </span>
+              {pinnedCount > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (playChime) playChime('pop');
+                    setPinnedOnly((v) => !v);
+                  }}
+                  className={`inline-flex items-center gap-1 text-[10px] sm:text-[11px] font-bold px-2 py-0.5 rounded-xl border cursor-pointer transition-all hover:brightness-115 active:scale-95 shrink-0 whitespace-nowrap${
+                    isNotebook ? ' nb-stamp' : ''
                   }`}
                   style={
-                    isNotebook
-                      ? {}
+                    pinnedOnly
+                      ? {
+                          background: 'rgba(251,191,36,0.22)',
+                          borderColor: 'rgba(251,191,36,0.55)',
+                          color: '#fbbf24',
+                        }
                       : {
-                          color: 'var(--accent-color)',
-                          borderColor: 'var(--border-card)',
-                          background: 'var(--bg-surface)',
+                          background: 'rgba(251,191,36,0.1)',
+                          borderColor: 'rgba(251,191,36,0.28)',
+                          color: '#fbbf24',
                         }
                   }
+                  title="Filter pinned notes"
                 >
-                  <FileText size={11} className="shrink-0" /> {notes.length} saved
-                </span>
-                {pinnedCount > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (playChime) playChime('pop');
-                      setPinnedOnly((v) => !v);
-                    }}
-                    className={`inline-flex items-center gap-1 text-[10px] sm:text-[11px] font-bold px-2.5 py-0.5 rounded-xl border cursor-pointer transition-all hover:brightness-115 active:scale-95 shrink-0 whitespace-nowrap${
-                      isNotebook ? ' nb-stamp' : ''
-                    }`}
-                    style={
-                      pinnedOnly
-                        ? {
-                            background: 'rgba(251,191,36,0.22)',
-                            borderColor: 'rgba(251,191,36,0.55)',
-                            color: '#fbbf24',
-                          }
-                        : {
-                            background: 'rgba(251,191,36,0.1)',
-                            borderColor: 'rgba(251,191,36,0.28)',
-                            color: '#fbbf24',
-                          }
-                    }
-                    title="Filter pinned notes"
-                  >
-                    <Pin size={10} fill="currentColor" className="shrink-0" /> {pinnedCount} pinned
-                  </button>
-                )}
-              </div>
-              <p className="text-[11px] sm:text-xs leading-snug break-words mt-0.5" style={{ color: 'var(--text-muted)' }}>
-                Capture ideas, interactive checklists, and structured knowledge in one tap.
-              </p>
+                  <Pin size={10} fill="currentColor" className="shrink-0" /> {pinnedCount} pinned
+                </button>
+              )}
             </div>
           </div>
         </div>
-
-        <button
-          type="button"
-          onClick={openNew}
-          className="btn-glass-primary rounded-xl px-4 py-2 text-xs font-bold shrink-0 shadow-md cursor-pointer whitespace-nowrap w-full sm:w-auto"
-          style={{ boxShadow: '0 4px 18px var(--accent-glow)' }}
-        >
-          <Plus size={15} className="shrink-0" />
-          <span>New note</span>
-        </button>
       </div>
 
-      {/* ── Quick Capture + 1-Tap Smart Templates ─────────────── */}
+      {/* ── Single Unified Capture Bar (Bar + 1-Tap Checklist & Templates) ── */}
       <div
         data-odee-target="notes-quick-capture"
-        className={`rounded-3xl border p-3.5 sm:p-5 transition-all duration-300 relative overflow-hidden${
+        className={`rounded-3xl border p-3 sm:p-4 transition-all duration-300 relative overflow-hidden${
           isNotebook ? ' nb-brass-corner' : ''
         }`}
         style={{
@@ -499,46 +633,9 @@ export default function Notes() {
           boxShadow: quickExpanded ? '0 10px 30px -10px var(--accent-glow)' : 'var(--card-shadow, none)',
         }}
       >
-        {/* Top Row: Quick Note badge + 1-Tap Template Pills */}
-        <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-          <div className="flex items-center gap-2">
-            <div
-              className="w-7 h-7 rounded-xl flex items-center justify-center shrink-0 shadow-sm"
-              style={{ background: 'var(--accent-gradient)', color: '#fff' }}
-            >
-              <Sparkles size={14} />
-            </div>
-            <span className="text-xs font-bold uppercase tracking-wider" style={{ color: 'var(--text-primary)' }}>
-              Quick Capture
-            </span>
-          </div>
-
-          <div data-odee-target="notes-templates" className="flex items-center gap-1.5 overflow-x-auto no-scrollbar max-w-full py-0.5">
-            <span className="text-[10px] font-bold uppercase tracking-wider shrink-0 hidden sm:inline" style={{ color: 'var(--text-muted)' }}>
-              1-Tap Start:
-            </span>
-            {QUICK_TEMPLATES.map((tpl) => (
-              <button
-                key={tpl.id}
-                type="button"
-                onClick={() => applyQuickTemplate(tpl)}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl border text-[11px] font-semibold transition-all hover:brightness-125 active:scale-95 cursor-pointer shrink-0 whitespace-nowrap"
-                style={{
-                  background: 'var(--bg-surface)',
-                  borderColor: 'var(--border-subtle)',
-                  color: 'var(--text-secondary)',
-                }}
-              >
-                <Plus size={10} style={{ color: 'var(--accent-color)' }} />
-                <span>{tpl.label}</span>
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <form onSubmit={handleQuickSubmit} className="space-y-3">
+        <form onSubmit={handleQuickSubmit} className="space-y-2.5">
           <div
-            className="flex items-center gap-2 px-3 py-2 rounded-xl border transition-all"
+            className="flex items-center gap-1.5 sm:gap-2 px-3 py-1.5 sm:py-2 rounded-2xl border transition-all"
             style={{
               background: 'var(--bg-surface)',
               borderColor: quickExpanded ? 'color-mix(in srgb, var(--accent-color) 45%, transparent)' : 'var(--border-subtle)',
@@ -549,24 +646,70 @@ export default function Notes() {
               value={quickTitle}
               onChange={(e) => setQuickTitle(e.target.value)}
               onFocus={() => setQuickExpanded(true)}
-              placeholder={quickExpanded ? 'Note title…' : 'Take a quick note or idea…'}
-              className="flex-1 min-w-0 bg-transparent text-base sm:text-sm font-semibold outline-none"
+              placeholder={quickExpanded ? 'Note title…' : 'Take a quick note…'}
+              className="flex-1 min-w-0 bg-transparent text-base sm:text-sm font-semibold outline-none py-1"
               style={{ color: 'var(--text-primary)' }}
             />
-            {!quickExpanded && (
+
+            <div data-odee-target="notes-templates" className="flex items-center gap-1 shrink-0">
+              <button
+                type="button"
+                onClick={startQuickChecklist}
+                className="inline-flex items-center gap-1 h-8 px-2.5 rounded-xl border text-[11px] font-bold transition-all hover:brightness-115 active:scale-95 cursor-pointer"
+                style={{
+                  background: 'color-mix(in srgb, var(--accent-color) 12%, var(--bg-card-solid))',
+                  borderColor: 'color-mix(in srgb, var(--accent-color) 32%, var(--border-subtle))',
+                  color: 'var(--accent-color)',
+                }}
+                title="Start a checklist note"
+              >
+                <CheckSquare size={12} />
+                <span className="hidden xs:inline">Checklist</span>
+              </button>
+
               <button
                 type="button"
                 onClick={() => {
-                  setQuickExpanded(true);
-                  setTimeout(() => quickTitleRef.current?.focus(), 40);
+                  if (playChime) playChime('pop');
+                  setTemplatesOpen((v) => !v);
                 }}
-                className="btn-glass px-2.5 py-1 rounded-lg text-[10px] font-bold shrink-0 cursor-pointer"
-                style={{ color: 'var(--accent-color)' }}
+                className="inline-flex items-center gap-1 h-8 px-2.5 rounded-xl border text-[11px] font-bold transition-all hover:brightness-115 active:scale-95 cursor-pointer"
+                style={{
+                  background: templatesOpen ? 'var(--bg-card-solid)' : 'var(--bg-card)',
+                  borderColor: templatesOpen ? 'var(--accent-color)' : 'var(--border-subtle)',
+                  color: templatesOpen ? 'var(--accent-color)' : 'var(--text-muted)',
+                }}
+                title="1-Tap starter templates"
               >
-                Expand
+                <Sparkles size={12} />
+                <span className="hidden sm:inline">Templates</span>
               </button>
-            )}
+            </div>
           </div>
+
+          {templatesOpen && (
+            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 animate-fade-in">
+              <span className="text-[10px] font-bold uppercase tracking-wider shrink-0" style={{ color: 'var(--text-muted)' }}>
+                Templates:
+              </span>
+              {QUICK_TEMPLATES.map((tpl) => (
+                <button
+                  key={tpl.id}
+                  type="button"
+                  onClick={() => applyQuickTemplate(tpl)}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl border text-[11px] font-semibold transition-all hover:brightness-125 active:scale-95 cursor-pointer shrink-0 whitespace-nowrap"
+                  style={{
+                    background: 'var(--bg-surface)',
+                    borderColor: 'var(--border-subtle)',
+                    color: 'var(--text-secondary)',
+                  }}
+                >
+                  <Plus size={10} style={{ color: 'var(--accent-color)' }} />
+                  <span>{tpl.label}</span>
+                </button>
+              ))}
+            </div>
+          )}
 
           {quickExpanded && (
             <div className="space-y-3 pt-1 animate-fade-in">
@@ -689,9 +832,9 @@ export default function Notes() {
         </form>
       </div>
 
-      {/* ── Search, Sort, View & Filter Command Strip ─────────── */}
+      {/* ── Compact Search, Filters & View Strip ─────────── */}
       <div data-odee-target="notes-command-strip" className="space-y-2.5 min-w-0">
-        <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-2.5 min-w-0">
+        <div className="flex items-center gap-2 min-w-0">
           {/* Search Box */}
           <div className="relative flex-1 min-w-0">
             <Search
@@ -703,7 +846,7 @@ export default function Notes() {
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search notes, categories, or #tags…"
-              className="w-full rounded-xl py-2.5 pl-10 pr-9 text-xs sm:text-sm outline-none border transition-all glass-card"
+              className="w-full rounded-xl py-2 pl-9 pr-8 text-base sm:text-sm outline-none border transition-all glass-card"
               style={{
                 color: 'var(--text-primary)',
                 borderColor: 'var(--border-card)',
@@ -713,7 +856,7 @@ export default function Notes() {
               <button
                 type="button"
                 onClick={() => setQuery('')}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-lg transition-all hover:bg-[var(--bg-surface)] cursor-pointer"
+                className="absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded-lg transition-all hover:bg-[var(--bg-surface)] cursor-pointer"
                 style={{ color: 'var(--text-muted)' }}
                 aria-label="Clear search"
               >
@@ -722,97 +865,92 @@ export default function Notes() {
             )}
           </div>
 
-          {/* 1-Tap Handy Controls: Pinned Only / Sort / Grid vs List */}
-          <div className="flex items-center justify-between sm:justify-end gap-2 shrink-0">
+          {/* Collapsible Filters Toggle (Pinned, Sort, Tags) */}
+          <button
+            type="button"
+            onClick={() => {
+              if (playChime) playChime('pop');
+              setFiltersOpen((v) => !v);
+            }}
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-bold transition-all active:scale-95 cursor-pointer shrink-0"
+            style={
+              filtersOpen || activeExtraFilterCount > 0
+                ? {
+                    background: 'color-mix(in srgb, var(--accent-color) 14%, var(--bg-surface))',
+                    borderColor: 'var(--accent-color)',
+                    color: 'var(--accent-color)',
+                  }
+                : {
+                    background: 'var(--bg-surface)',
+                    borderColor: 'var(--border-card)',
+                    color: 'var(--text-primary)',
+                  }
+            }
+            title="Toggle sort, pinned, and tag filters"
+          >
+            <SlidersHorizontal size={13} />
+            <span className="hidden xs:inline">Filters</span>
+            {activeExtraFilterCount > 0 && (
+              <span
+                className="text-[10px] font-mono px-1.5 rounded-full"
+                style={{
+                  background: 'var(--accent-color)',
+                  color: 'var(--accent-on-primary, #ffffff)',
+                }}
+              >
+                {activeExtraFilterCount}
+              </span>
+            )}
+          </button>
+
+          {/* Grid vs List Layout Switcher */}
+          <div
+            ref={layoutToggleRef}
+            className="relative inline-flex items-center p-1 gap-0.5 rounded-xl border shrink-0"
+            style={{
+              background: 'var(--bg-surface)',
+              borderColor: 'var(--border-card)',
+            }}
+          >
+            <SlidingIndicator
+              containerRef={layoutToggleRef}
+              activeKey={layout}
+              className="rounded-lg"
+              style={{
+                background: 'var(--bg-card-solid)',
+                boxShadow: '0 2px 6px rgba(0,0,0,0.2)',
+              }}
+            />
             <button
               type="button"
+              data-slide-key="grid"
               onClick={() => {
                 if (playChime) playChime('pop');
-                setPinnedOnly((v) => !v);
+                setLayout('grid');
               }}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-bold transition-all active:scale-95 cursor-pointer whitespace-nowrap"
-              style={
-                pinnedOnly
-                  ? {
-                      background: 'rgba(251,191,36,0.18)',
-                      borderColor: 'rgba(251,191,36,0.5)',
-                      color: '#fbbf24',
-                    }
-                  : {
-                      background: 'var(--bg-surface)',
-                      borderColor: 'var(--border-card)',
-                      color: 'var(--text-muted)',
-                    }
-              }
+              aria-label="Grid view"
+              className="relative z-10 p-1.5 rounded-lg transition-colors duration-200 active:scale-90 cursor-pointer"
+              style={{
+                color: layout === 'grid' ? 'var(--accent-color)' : 'var(--text-muted)',
+              }}
             >
-              <Pin size={12} fill={pinnedOnly ? 'currentColor' : 'none'} />
-              <span>Pinned</span>
+              <LayoutGrid size={13} />
             </button>
-
             <button
               type="button"
-              onClick={cycleSort}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-bold transition-all hover:brightness-115 active:scale-95 cursor-pointer whitespace-nowrap"
-              style={{
-                background: 'var(--bg-surface)',
-                borderColor: 'var(--border-card)',
-                color: 'var(--text-primary)',
+              data-slide-key="list"
+              onClick={() => {
+                if (playChime) playChime('pop');
+                setLayout('list');
               }}
-              title="Tap to change sort order"
+              aria-label="List view"
+              className="relative z-10 p-1.5 rounded-lg transition-colors duration-200 active:scale-90 cursor-pointer"
+              style={{
+                color: layout === 'list' ? 'var(--accent-color)' : 'var(--text-muted)',
+              }}
             >
-              <ArrowUpDown size={12} style={{ color: 'var(--accent-color)' }} />
-              <span>{sortLabel}</span>
+              <Rows3 size={13} />
             </button>
-
-            {/* Grid vs List Layout Switcher */}
-            <div
-              ref={layoutToggleRef}
-              className="relative inline-flex items-center p-1 gap-0.5 rounded-xl border shrink-0"
-              style={{
-                background: 'var(--bg-surface)',
-                borderColor: 'var(--border-card)',
-              }}
-            >
-              <SlidingIndicator
-                containerRef={layoutToggleRef}
-                activeKey={layout}
-                className="rounded-lg"
-                style={{
-                  background: 'var(--bg-card-solid)',
-                  boxShadow: '0 2px 6px rgba(0,0,0,0.2)',
-                }}
-              />
-              <button
-                type="button"
-                data-slide-key="grid"
-                onClick={() => {
-                  if (playChime) playChime('pop');
-                  setLayout('grid');
-                }}
-                aria-label="Grid view"
-                className="relative z-10 p-1.5 rounded-lg transition-colors duration-200 active:scale-90 cursor-pointer"
-                style={{
-                  color: layout === 'grid' ? 'var(--accent-color)' : 'var(--text-muted)',
-                }}
-              >
-                <LayoutGrid size={13} />
-              </button>
-              <button
-                type="button"
-                data-slide-key="list"
-                onClick={() => {
-                  if (playChime) playChime('pop');
-                  setLayout('list');
-                }}
-                aria-label="List view"
-                className="relative z-10 p-1.5 rounded-lg transition-colors duration-200 active:scale-90 cursor-pointer"
-                style={{
-                  color: layout === 'list' ? 'var(--accent-color)' : 'var(--text-muted)',
-                }}
-              >
-                <Rows3 size={13} />
-              </button>
-            </div>
           </div>
         </div>
 
@@ -867,66 +1005,117 @@ export default function Notes() {
               );
             })}
           </div>
+        </div>
 
-          {/* Quick Tag Filter Chips (1-Tap Filter) */}
-          {allTags.length > 0 && (
-            <div data-odee-target="notes-templates" className="flex items-center gap-1.5 overflow-x-auto no-scrollbar max-w-full py-0.5">
-              <Tag size={11} className="shrink-0 opacity-70" style={{ color: 'var(--text-muted)' }} />
-              {allTags.map((tag) => {
-                const isSelected = activeTag.toLowerCase() === tag.toLowerCase();
-                return (
-                  <button
-                    key={tag}
-                    type="button"
-                    onClick={() => {
-                      if (playChime) playChime('pop');
-                      setActiveTag(isSelected ? '' : tag);
-                    }}
-                    className="px-2.5 py-1 min-h-[28px] rounded-lg border text-[10px] font-mono font-semibold transition-all active:scale-95 cursor-pointer shrink-0 whitespace-nowrap"
-                    style={
-                      isSelected
-                        ? {
-                            background: 'var(--accent-gradient)',
-                            borderColor: 'transparent',
-                            color: 'var(--accent-on-primary, #ffffff)',
-                          }
-                        : {
-                            background: 'var(--bg-surface)',
-                            borderColor: 'var(--border-subtle)',
-                            color: 'var(--text-muted)',
-                          }
+        {/* Collapsible Secondary Filters Drawer (Pinned Only, Sort, #Tags) */}
+        {filtersOpen && (
+          <div
+            className="flex flex-wrap items-center gap-2 p-2.5 rounded-2xl border animate-fade-in"
+            style={{
+              background: 'var(--bg-card-solid)',
+              borderColor: 'var(--border-card)',
+            }}
+          >
+            <button
+              type="button"
+              onClick={() => {
+                if (playChime) playChime('pop');
+                setPinnedOnly((v) => !v);
+              }}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-xs font-bold transition-all active:scale-95 cursor-pointer whitespace-nowrap"
+              style={
+                pinnedOnly
+                  ? {
+                      background: 'rgba(251,191,36,0.18)',
+                      borderColor: 'rgba(251,191,36,0.5)',
+                      color: '#fbbf24',
                     }
-                  >
-                    #{tag}
-                  </button>
-                );
-              })}
-            </div>
-          )}
+                  : {
+                      background: 'var(--bg-surface)',
+                      borderColor: 'var(--border-subtle)',
+                      color: 'var(--text-muted)',
+                    }
+              }
+            >
+              <Pin size={11} fill={pinnedOnly ? 'currentColor' : 'none'} />
+              <span>Pinned only</span>
+            </button>
 
-          {/* Active Tag Indicator Banner (so tags outside top 8 can be cleared with 1 tap) */}
-          {activeTag && (
-            <div className="flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl border text-xs"
+            <button
+              type="button"
+              onClick={cycleSort}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-xs font-bold transition-all hover:brightness-115 active:scale-95 cursor-pointer whitespace-nowrap"
               style={{
-                background: 'color-mix(in srgb, var(--accent-color) 10%, var(--bg-surface))',
-                borderColor: 'color-mix(in srgb, var(--accent-color) 32%, var(--border-subtle))',
+                background: 'var(--bg-surface)',
+                borderColor: 'var(--border-subtle)',
                 color: 'var(--text-primary)',
               }}
+              title="Tap to change sort order"
             >
-              <span className="font-mono text-[11px] truncate">
-                Filtering by tag <strong style={{ color: 'var(--accent-color)' }}>#{activeTag}</strong>
-              </span>
-              <button
-                type="button"
-                onClick={() => setActiveTag('')}
-                className="text-[11px] font-bold hover:underline cursor-pointer shrink-0"
-                style={{ color: 'var(--accent-color)' }}
-              >
-                Clear tag
-              </button>
-            </div>
-          )}
-        </div>
+              <ArrowUpDown size={11} style={{ color: 'var(--accent-color)' }} />
+              <span>Sort: {sortLabel}</span>
+            </button>
+
+            {allTags.length > 0 && (
+              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar max-w-full py-0.5">
+                <Tag size={11} className="shrink-0 opacity-70" style={{ color: 'var(--text-muted)' }} />
+                {allTags.map((tag) => {
+                  const isSelected = activeTag.toLowerCase() === tag.toLowerCase();
+                  return (
+                    <button
+                      key={tag}
+                      type="button"
+                      onClick={() => {
+                        if (playChime) playChime('pop');
+                        setActiveTag(isSelected ? '' : tag);
+                      }}
+                      className="px-2.5 py-1 min-h-[26px] rounded-lg border text-[10px] font-mono font-semibold transition-all active:scale-95 cursor-pointer shrink-0 whitespace-nowrap"
+                      style={
+                        isSelected
+                          ? {
+                              background: 'var(--accent-gradient)',
+                              borderColor: 'transparent',
+                              color: 'var(--accent-on-primary, #ffffff)',
+                            }
+                          : {
+                              background: 'var(--bg-surface)',
+                              borderColor: 'var(--border-subtle)',
+                              color: 'var(--text-muted)',
+                            }
+                      }
+                    >
+                      #{tag}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Active Tag Indicator Banner (so tags clicked on cards can always be cleared in 1 tap) */}
+        {activeTag && (
+          <div
+            className="flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl border text-xs"
+            style={{
+              background: 'color-mix(in srgb, var(--accent-color) 10%, var(--bg-surface))',
+              borderColor: 'color-mix(in srgb, var(--accent-color) 32%, var(--border-subtle))',
+              color: 'var(--text-primary)',
+            }}
+          >
+            <span className="font-mono text-[11px] truncate">
+              Filtering by tag <strong style={{ color: 'var(--accent-color)' }}>#{activeTag}</strong>
+            </span>
+            <button
+              type="button"
+              onClick={() => setActiveTag('')}
+              className="text-[11px] font-bold hover:underline cursor-pointer shrink-0"
+              style={{ color: 'var(--accent-color)' }}
+            >
+              Clear tag
+            </button>
+          </div>
+        )}
       </div>
 
       {/* ── Notes Canvas (Pinned Spotlight + Organized Grid/List) ── */}
@@ -976,10 +1165,12 @@ export default function Notes() {
                   note={note}
                   layout={layout}
                   onEdit={openEdit}
-                  onDelete={deleteNote}
+                  onDelete={handleSoftDelete}
                   onTogglePin={togglePinNote}
                   onToggleChecklist={handleToggleChecklistOnCard}
+                  onAddChecklistItem={handleAddChecklistItemOnCard}
                   onDuplicate={handleDuplicateNote}
+                  onSendToTasks={handleSendToTasks}
                   onTagClick={(t) => setActiveTag((cur) => (cur === t ? '' : t))}
                   isNotebook={isNotebook}
                 />
@@ -1008,10 +1199,12 @@ export default function Notes() {
                   note={note}
                   layout={layout}
                   onEdit={openEdit}
-                  onDelete={deleteNote}
+                  onDelete={handleSoftDelete}
                   onTogglePin={togglePinNote}
                   onToggleChecklist={handleToggleChecklistOnCard}
+                  onAddChecklistItem={handleAddChecklistItemOnCard}
                   onDuplicate={handleDuplicateNote}
+                  onSendToTasks={handleSendToTasks}
                   onTagClick={(t) => setActiveTag((cur) => (cur === t ? '' : t))}
                   isNotebook={isNotebook}
                 />
@@ -1027,10 +1220,12 @@ export default function Notes() {
               note={note}
               layout={layout}
               onEdit={openEdit}
-              onDelete={deleteNote}
+              onDelete={handleSoftDelete}
               onTogglePin={togglePinNote}
               onToggleChecklist={handleToggleChecklistOnCard}
+              onAddChecklistItem={handleAddChecklistItemOnCard}
               onDuplicate={handleDuplicateNote}
+              onSendToTasks={handleSendToTasks}
               onTagClick={(t) => setActiveTag((cur) => (cur === t ? '' : t))}
               isNotebook={isNotebook}
             />
@@ -1038,10 +1233,10 @@ export default function Notes() {
         </div>
       )}
 
-      {/* ── Enhanced Note Modal (Write / Live Preview + 1-Tap Tools) ── */}
+      {/* ── Enhanced Note Modal (Auto-Save + Write / Preview + Send to Tasks) ── */}
       <Modal
         open={modalOpen}
-        onClose={() => setModalOpen(false)}
+        onClose={closeNoteModal}
         title={editing ? 'Edit note' : 'New note'}
         wide
       >
@@ -1403,39 +1598,134 @@ export default function Notes() {
             style={{ borderTop: '1px solid var(--border-subtle)' }}
           >
             {editing ? (
-              <button
-                type="button"
-                onClick={handleDeleteFromModal}
-                className="flex items-center gap-1.5 rounded-xl px-3.5 py-2 min-h-[36px] text-xs font-semibold transition-all hover:brightness-110 cursor-pointer shrink-0 whitespace-nowrap text-rose-600 dark:text-rose-400"
-                style={{
-                  background: 'rgba(244,63,94,0.12)',
-                  border: '1px solid rgba(244,63,94,0.32)',
-                }}
-              >
-                <Trash2 size={13} /> Delete
-              </button>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={handleDeleteFromModal}
+                  className="flex items-center gap-1.5 rounded-xl px-3 py-2 min-h-[36px] text-xs font-semibold transition-all hover:brightness-110 cursor-pointer shrink-0 whitespace-nowrap text-rose-600 dark:text-rose-400"
+                  style={{
+                    background: 'rgba(244,63,94,0.12)',
+                    border: '1px solid rgba(244,63,94,0.32)',
+                  }}
+                >
+                  <Trash2 size={13} /> Delete
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleSendToTasks(form)}
+                  className="btn-glass flex items-center gap-1.5 rounded-xl px-3 py-2 min-h-[36px] text-xs font-semibold transition-all hover:brightness-110 cursor-pointer shrink-0 whitespace-nowrap"
+                  style={{ color: 'var(--accent-color)' }}
+                >
+                  <Send size={12} /> Send to Tasks
+                </button>
+              </div>
             ) : (
               <div />
             )}
 
             <div className="flex items-center gap-2 ml-auto shrink-0">
-              <button
-                type="button"
-                onClick={() => setModalOpen(false)}
-                className="btn-glass rounded-xl px-4 py-2 min-h-[36px] text-xs font-semibold cursor-pointer whitespace-nowrap"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                className="btn-glass-primary rounded-xl px-5 py-2 min-h-[36px] text-xs font-bold shadow-md active:scale-95 cursor-pointer whitespace-nowrap"
-              >
-                {editing ? 'Save changes' : 'Add note'}
-              </button>
+              {editing ? (
+                <>
+                  <span
+                    className="inline-flex items-center gap-1 text-[11px] font-mono px-2 py-1 rounded-lg"
+                    style={{ color: saveState === 'saved' ? 'var(--accent-color)' : 'var(--text-muted)' }}
+                  >
+                    {saveState === 'saving' ? (
+                      'Saving…'
+                    ) : (
+                      <>
+                        <Check size={11} /> Saved
+                      </>
+                    )}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={closeNoteModal}
+                    className="btn-glass-primary rounded-xl px-5 py-2 min-h-[36px] text-xs font-bold shadow-md active:scale-95 cursor-pointer whitespace-nowrap"
+                  >
+                    Done
+                  </button>
+                </>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setModalOpen(false)}
+                    className="btn-glass rounded-xl px-4 py-2 min-h-[36px] text-xs font-semibold cursor-pointer whitespace-nowrap"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className="btn-glass-primary rounded-xl px-5 py-2 min-h-[36px] text-xs font-bold shadow-md active:scale-95 cursor-pointer whitespace-nowrap"
+                  >
+                    Add note
+                  </button>
+                </>
+              )}
             </div>
           </div>
         </form>
       </Modal>
+
+      {/* ── Undo Delete & Sent to Tasks Floating Toast ─────────── */}
+      {toast && (
+        <div
+          key={toast.id}
+          className="fixed bottom-20 md:bottom-24 inset-x-0 mx-auto w-fit max-w-[calc(100vw-24px)] z-[1100] animate-fade-in"
+        >
+          <div
+            className="flex items-center gap-3 px-4 py-2.5 rounded-2xl border shadow-2xl text-xs font-semibold"
+            style={{
+              background: 'var(--bg-card-solid)',
+              borderColor: 'var(--border-card)',
+              color: 'var(--text-primary)',
+              backdropFilter: 'blur(16px)',
+              WebkitBackdropFilter: 'blur(16px)',
+            }}
+          >
+            <span>{toast.message}</span>
+            {toast.kind === 'deleted' && toast.noteSnapshot && (
+              <button
+                type="button"
+                onClick={handleUndoDelete}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-[11px] font-bold cursor-pointer transition-transform active:scale-95"
+                style={{
+                  background: 'var(--accent-gradient)',
+                  color: 'var(--accent-on-primary, #ffffff)',
+                }}
+              >
+                <RotateCcw size={11} /> Undo
+              </button>
+            )}
+            {toast.kind === 'task' && (
+              <button
+                type="button"
+                onClick={() => {
+                  setToast(null);
+                  navigate('/tasks');
+                }}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-[11px] font-bold cursor-pointer transition-transform active:scale-95"
+                style={{
+                  background: 'var(--accent-gradient)',
+                  color: 'var(--accent-on-primary, #ffffff)',
+                }}
+              >
+                View Tasks
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setToast(null)}
+              aria-label="Dismiss notification"
+              className="p-1 rounded-lg opacity-65 hover:opacity-100 cursor-pointer"
+              style={{ color: 'var(--text-muted)' }}
+            >
+              <X size={12} />
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
