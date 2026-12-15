@@ -865,16 +865,22 @@ function getDefaultPos(w, h, isAuth = false) {
     : { x: 20, y: Math.max(80, vh - 92) };
 }
 
-function clampPos(x, y, w, h, orbFootprint = null) {
+function getOdeeBounds(w, h, orbFootprint = null) {
   const vw = typeof w === 'number' ? w : typeof window !== 'undefined' ? window.innerWidth : 1200;
   const vh = typeof h === 'number' ? h : typeof window !== 'undefined' ? window.innerHeight : 800;
   const isMobile = vw < 768;
   const footprint = orbFootprint ?? (isMobile ? 64 : 72);
+  const minX = 10;
   const maxX = Math.max(10, vw - footprint - 10);
   const minY = isMobile ? 64 : 16;
   const maxY = Math.max(minY, vh - footprint - (isMobile ? 84 : 16));
+  return { minX, maxX, minY, maxY };
+}
+
+function clampPos(x, y, w, h, orbFootprint = null) {
+  const { minX, maxX, minY, maxY } = getOdeeBounds(w, h, orbFootprint);
   return {
-    x: Math.round(Math.min(Math.max(10, x), maxX)),
+    x: Math.round(Math.min(Math.max(minX, x), maxX)),
     y: Math.round(Math.min(Math.max(minY, y), maxY)),
   };
 }
@@ -930,6 +936,7 @@ export default function OdeeBuddy() {
     buddyName: 'Odee',
     soundEnabled: true,
   });
+  const rootRef = useRef(null);
   const orbRef = useRef(null);
   const cardRef = useRef(null);
   const sheetBackdropRef = useRef(null);
@@ -1101,13 +1108,60 @@ export default function OdeeBuddy() {
 
   const [isDragging, setIsDragging] = useState(false);
   const [hasMovedDrag, setHasMovedDrag] = useState(false);
+  const [isThrowing, setIsThrowing] = useState(false);
   const dragRef = useRef({ active: false, moved: false, startX: 0, startY: 0, originX: 0, originY: 0 });
+  const velocitySamplesRef = useRef([]);
+  const throwRafRef = useRef(null);
   const justDraggedRef = useRef(false);
   const latestPosRef = useRef(pos);
+  const orbFootprintRef = useRef(viewport.w < 640 ? 64 : 72);
+  const openStateRef = useRef(open);
+  const playChimeRef = useRef(playChime);
 
   useEffect(() => {
     latestPosRef.current = pos;
   }, [pos]);
+
+  useEffect(() => {
+    openStateRef.current = open;
+  }, [open]);
+
+  useEffect(() => {
+    playChimeRef.current = playChime;
+  }, [playChime]);
+
+  useEffect(() => {
+    const base = viewport.w < 640 ? 64 : 72;
+    orbFootprintRef.current = Math.round(base * odeeScale);
+  }, [viewport.w, odeeScale]);
+
+  const cancelThrowPhysics = useCallback((commitCurrentPos = true) => {
+    if (throwRafRef.current) {
+      cancelAnimationFrame(throwRafRef.current);
+      throwRafRef.current = null;
+    }
+    if (orbRef.current) {
+      orbRef.current.style.transform = '';
+    }
+    setIsThrowing(false);
+    if (commitCurrentPos && rootRef.current) {
+      const committed = clampPos(
+        latestPosRef.current.x,
+        latestPosRef.current.y,
+        window.innerWidth,
+        window.innerHeight,
+        orbFootprintRef.current
+      );
+      latestPosRef.current = committed;
+      setPos(committed);
+    }
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (throwRafRef.current) cancelAnimationFrame(throwRafRef.current);
+    };
+  }, []);
 
   const visible = settings?.showOdee !== false;
 
@@ -1127,7 +1181,7 @@ export default function OdeeBuddy() {
     return () => window.removeEventListener('resize', onResize);
   }, [isAuthenticated]);
 
-  // Drag move & drop lifecycle (mouse + touch)
+  // Drag move & drop lifecycle (mouse + touch) with throw & bounce physics
   useEffect(() => {
     if (!isDragging) return;
 
@@ -1140,27 +1194,174 @@ export default function OdeeBuddy() {
         setHasMovedDrag(true);
       }
       if (dragRef.current.moved) {
-        const next = clampPos(dragRef.current.originX + dx, dragRef.current.originY + dy, window.innerWidth, window.innerHeight);
+        const next = clampPos(
+          dragRef.current.originX + dx,
+          dragRef.current.originY + dy,
+          window.innerWidth,
+          window.innerHeight,
+          orbFootprintRef.current
+        );
         latestPosRef.current = next;
         setPos(next);
+
+        const now = performance.now();
+        const samples = velocitySamplesRef.current;
+        samples.push({ x: e.clientX, y: e.clientY, t: now });
+        while (samples.length > 6 || (samples.length > 1 && now - samples[0].t > 110)) {
+          samples.shift();
+        }
       }
     }
 
     function onPointerUp() {
-      if (dragRef.current.moved) {
+      const wasMoved = dragRef.current.moved;
+      if (wasMoved) {
         justDraggedRef.current = true;
         setTimeout(() => {
           justDraggedRef.current = false;
         }, 80);
-        try {
-          const key = getPosStorageKey(window.innerWidth);
-          localStorage.setItem(key, JSON.stringify(latestPosRef.current));
-        } catch {}
       }
+
+      const now = performance.now();
+      const samples = velocitySamplesRef.current.filter((s) => now - s.t <= 95);
+      let vx = 0;
+      let vy = 0;
+      if (samples.length >= 2) {
+        const first = samples[0];
+        const last = samples[samples.length - 1];
+        const dtSec = (last.t - first.t) / 1000;
+        if (dtSec >= 0.008) {
+          vx = (last.x - first.x) / dtSec;
+          vy = (last.y - first.y) / dtSec;
+        }
+      }
+      velocitySamplesRef.current = [];
+
+      const maxSpeed = 2600;
+      const speed = Math.hypot(vx, vy);
+      if (speed > maxSpeed) {
+        const ratio = maxSpeed / speed;
+        vx *= ratio;
+        vy *= ratio;
+      }
+
+      const reducedMotion = Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
+      const shouldThrow = wasMoved && !openStateRef.current && !reducedMotion && Math.hypot(vx, vy) >= 165;
+
       dragRef.current.active = false;
       dragRef.current.moved = false;
       setIsDragging(false);
       setHasMovedDrag(false);
+
+      if (!shouldThrow) {
+        if (wasMoved) {
+          try {
+            const key = getPosStorageKey(window.innerWidth);
+            localStorage.setItem(key, JSON.stringify(latestPosRef.current));
+          } catch {}
+        }
+        return;
+      }
+
+      // Elastic wall-bounce fling simulation
+      setIsThrowing(true);
+      let x = latestPosRef.current.x;
+      let y = latestPosRef.current.y;
+      let squashX = 1;
+      let squashY = 1;
+      let lastTs = performance.now();
+      let lastSoundAt = 0;
+      const restitution = 0.8;
+
+      const stepPhysics = (ts) => {
+        const dt = Math.min(0.032, Math.max(0.001, (ts - lastTs) / 1000));
+        lastTs = ts;
+
+        const damping = Math.exp(-2.1 * dt);
+        vx *= damping;
+        vy *= damping;
+        x += vx * dt;
+        y += vy * dt;
+
+        const { minX, maxX, minY, maxY } = getOdeeBounds(
+          window.innerWidth,
+          window.innerHeight,
+          orbFootprintRef.current
+        );
+        let hitWall = false;
+
+        if (x < minX) {
+          x = minX;
+          vx = Math.abs(vx) * restitution;
+          squashX = 0.72;
+          squashY = 1.28;
+          hitWall = true;
+        } else if (x > maxX) {
+          x = maxX;
+          vx = -Math.abs(vx) * restitution;
+          squashX = 0.72;
+          squashY = 1.28;
+          hitWall = true;
+        }
+
+        if (y < minY) {
+          y = minY;
+          vy = Math.abs(vy) * restitution;
+          squashX = 1.28;
+          squashY = 0.72;
+          hitWall = true;
+        } else if (y > maxY) {
+          y = maxY;
+          vy = -Math.abs(vy) * restitution;
+          squashX = 1.28;
+          squashY = 0.72;
+          hitWall = true;
+        }
+
+        const currentSpeed = Math.hypot(vx, vy);
+        if (hitWall && currentSpeed > 160 && ts - lastSoundAt > 90) {
+          playChimeRef.current?.('pop');
+          lastSoundAt = ts;
+        }
+
+        const recover = Math.min(1, dt * 15);
+        squashX += (1 - squashX) * recover;
+        squashY += (1 - squashY) * recover;
+        const tilt = Math.max(-18, Math.min(18, vx * 0.011));
+
+        latestPosRef.current = { x: Math.round(x), y: Math.round(y) };
+        if (rootRef.current) {
+          rootRef.current.style.left = `${x.toFixed(1)}px`;
+          rootRef.current.style.top = `${y.toFixed(1)}px`;
+        }
+        if (orbRef.current) {
+          orbRef.current.style.transform = `rotate(${tilt.toFixed(1)}deg) scale(${squashX.toFixed(3)}, ${squashY.toFixed(3)})`;
+        }
+
+        if (currentSpeed < 30 && Math.abs(squashX - 1) < 0.015 && Math.abs(squashY - 1) < 0.015) {
+          throwRafRef.current = null;
+          const settled = clampPos(x, y, window.innerWidth, window.innerHeight, orbFootprintRef.current);
+          latestPosRef.current = settled;
+          if (rootRef.current) {
+            rootRef.current.style.left = `${settled.x}px`;
+            rootRef.current.style.top = `${settled.y}px`;
+          }
+          if (orbRef.current) {
+            orbRef.current.style.transform = '';
+          }
+          try {
+            const key = getPosStorageKey(window.innerWidth);
+            localStorage.setItem(key, JSON.stringify(settled));
+          } catch {}
+          setPos(settled);
+          setIsThrowing(false);
+          return;
+        }
+
+        throwRafRef.current = requestAnimationFrame(stepPhysics);
+      };
+
+      throwRafRef.current = requestAnimationFrame(stepPhysics);
     }
 
     window.addEventListener('pointermove', onPointerMove, { passive: true });
@@ -1177,6 +1378,10 @@ export default function OdeeBuddy() {
     if (e.button !== undefined && e.button !== 0) return;
     // Do not hijack button clicks inside card controls
     if (e.target.closest('button[data-no-drag="true"]')) return;
+    if (throwRafRef.current) {
+      cancelThrowPhysics(true);
+    }
+    velocitySamplesRef.current = [{ x: e.clientX, y: e.clientY, t: performance.now() }];
     dragRef.current = {
       active: true,
       moved: false,
@@ -1186,7 +1391,7 @@ export default function OdeeBuddy() {
       originY: latestPosRef.current.y,
     };
     setIsDragging(true);
-  }, []);
+  }, [cancelThrowPhysics]);
 
   const isMobileScreen = viewport.w < 768;
   const isTabletLayout = viewport.w < 1024;
@@ -1472,12 +1677,14 @@ export default function OdeeBuddy() {
   const activeVisualStep = tutorialActive ? activeTourStep : currentStep;
 
   const effectiveGreetingBubble =
-    isAuthenticated && authUid && !open && !hasMovedDrag && greetingBubble?.uid === authUid
+    isAuthenticated && authUid && !open && !hasMovedDrag && !isThrowing && greetingBubble?.uid === authUid
       ? greetingBubble
       : null;
 
   const computedMood =
-    hasMovedDrag
+    isThrowing
+      ? 'excited'
+      : hasMovedDrag
       ? 'curious'
       : manualMood ||
         (effectiveGreetingBubble
@@ -1557,6 +1764,7 @@ export default function OdeeBuddy() {
   const showAskTag = Boolean(
     !open &&
       !hasMovedDrag &&
+      !isThrowing &&
       !effectiveGreetingBubble &&
       settings?.odeeShowLabel !== false &&
       !(isMobileScreen && mobileTagDismissed)
@@ -1901,6 +2109,7 @@ export default function OdeeBuddy() {
         onMobileDockChange={setMobileDock}
       />
       <div
+        ref={rootRef}
         data-odee-ui="true"
         className="fixed z-[1150] pointer-events-none select-none"
         style={{
@@ -2677,10 +2886,10 @@ export default function OdeeBuddy() {
         ref={orbRef}
         onPointerDown={startDrag}
         style={{ touchAction: 'none' }}
-        className={`relative z-10 inline-flex items-center transition-all duration-200 ${
+        className={`relative z-10 inline-flex items-center ${isThrowing ? '' : 'transition-all duration-200 '} ${
           useSmartMobileDock || (isMobileScreen && open && !isTutorialCloud)
             ? 'opacity-0 scale-75 pointer-events-none'
-            : `pointer-events-auto ${hasMovedDrag ? 'scale-110' : 'animate-odee-float'}`
+            : `pointer-events-auto ${hasMovedDrag ? 'scale-110' : isThrowing ? '' : 'animate-odee-float'}`
         }`}
       >
         <button
@@ -2689,12 +2898,12 @@ export default function OdeeBuddy() {
           onMouseEnter={() => setHovered(true)}
           onMouseLeave={() => setHovered(false)}
           aria-label={open ? `Close ${buddyName}` : `Open ${buddyName}`}
-          title="Tap to open · Drag to move anywhere"
+          title="Tap to open · Drag or fling to bounce!"
           className={`relative group flex items-center justify-center rounded-2xl p-1 ${
             hasMovedDrag ? 'cursor-grabbing' : 'cursor-grab active:cursor-grabbing'
           } transition-transform duration-200 active:scale-95 hover:scale-105`}
         >
-          <OdeeAvatar mood={computedMood} size="md" scale={odeeScale} active={open || hovered || hasMovedDrag} themeId={buddyThemeId} />
+          <OdeeAvatar mood={computedMood} size="md" scale={odeeScale} active={open || hovered || hasMovedDrag || isThrowing} themeId={buddyThemeId} />
           {showAskTag && (
             <span
               className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl border text-[11px] font-bold shadow-lg transition-all duration-300 opacity-95 group-hover:opacity-100 whitespace-nowrap pointer-events-none absolute top-1/2 -translate-y-1/2 animate-fade-in ${
