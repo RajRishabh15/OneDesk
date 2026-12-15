@@ -1,4 +1,5 @@
 import { useMemo, useState, useEffect, useRef, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
   Plus,
@@ -25,6 +26,8 @@ import {
   RotateCcw,
   ListChecks,
   Share2,
+  ArrowLeft,
+  MoreVertical,
 } from 'lucide-react';
 import Modal from '../components/Modal';
 import NoteCard from '../components/NoteCard';
@@ -122,12 +125,17 @@ export default function Notes() {
   const [selectedIds, setSelectedIds] = useState([]);
   const [moveFolderOpen, setMoveFolderOpen] = useState(false);
 
-  // Editor Modal State
+  // Editor Modal / Mobile Full-Page State
+  const [isMobileScreen, setIsMobileScreen] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth < 768 : false
+  );
   const [modalOpen, setModalOpen] = useState(false);
   const [modalTab, setModalTab] = useState('write'); // 'write' | 'preview'
   const [editing, setEditing] = useState(null);
   const [form, setForm] = useState(emptyForm);
   const [saveState, setSaveState] = useState('idle'); // 'idle' | 'saving' | 'saved'
+  const [mobileFolderMenuOpen, setMobileFolderMenuOpen] = useState(false);
+  const [mobileEditorMoreOpen, setMobileEditorMoreOpen] = useState(false);
   const lastSavedSnapshotRef = useRef('');
   const autoSaveTimerRef = useRef(null);
 
@@ -141,8 +149,17 @@ export default function Notes() {
   const modalTabRef = useRef(null);
   const folderMenuRef = useRef(null);
   const moveFolderRef = useRef(null);
+  const mobileFolderMenuRef = useRef(null);
+  const mobileEditorMoreRef = useRef(null);
   const modalTitleRef = useRef(null);
   const modalDescRef = useRef(null);
+  const closeNoteModalRef = useRef(() => {});
+
+  useEffect(() => {
+    const onResize = () => setIsMobileScreen(window.innerWidth < 768);
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
 
   useEffect(() => {
     return () => {
@@ -152,7 +169,7 @@ export default function Notes() {
   }, []);
 
   useEffect(() => {
-    if (!folderMenuOpen && !moveFolderOpen) return;
+    if (!folderMenuOpen && !moveFolderOpen && !mobileFolderMenuOpen && !mobileEditorMoreOpen) return;
     function onPointerDown(e) {
       if (folderMenuOpen && folderMenuRef.current && !folderMenuRef.current.contains(e.target)) {
         setFolderMenuOpen(false);
@@ -160,10 +177,16 @@ export default function Notes() {
       if (moveFolderOpen && moveFolderRef.current && !moveFolderRef.current.contains(e.target)) {
         setMoveFolderOpen(false);
       }
+      if (mobileFolderMenuOpen && mobileFolderMenuRef.current && !mobileFolderMenuRef.current.contains(e.target)) {
+        setMobileFolderMenuOpen(false);
+      }
+      if (mobileEditorMoreOpen && mobileEditorMoreRef.current && !mobileEditorMoreRef.current.contains(e.target)) {
+        setMobileEditorMoreOpen(false);
+      }
     }
     document.addEventListener('pointerdown', onPointerDown);
     return () => document.removeEventListener('pointerdown', onPointerDown);
-  }, [folderMenuOpen, moveFolderOpen]);
+  }, [folderMenuOpen, moveFolderOpen, mobileFolderMenuOpen, mobileEditorMoreOpen]);
 
   useEffect(() => {
     if (location.state?.createNote) {
@@ -466,6 +489,8 @@ export default function Notes() {
     setEditing(null);
     setModalTab('write');
     setSaveState('idle');
+    setMobileFolderMenuOpen(false);
+    setMobileEditorMoreOpen(false);
     lastSavedSnapshotRef.current = '';
     setForm(presetForm ? { ...emptyForm, category: nextCat, ...presetForm } : { ...emptyForm, category: nextCat });
     setModalOpen(true);
@@ -499,6 +524,8 @@ export default function Notes() {
     setEditing(note);
     setModalTab('write');
     setSaveState('saved');
+    setMobileFolderMenuOpen(false);
+    setMobileEditorMoreOpen(false);
     lastSavedSnapshotRef.current = JSON.stringify(buildNormalizedPayload(initialForm));
     setForm(initialForm);
     setModalOpen(true);
@@ -533,8 +560,38 @@ export default function Notes() {
         lastSavedSnapshotRef.current = serialized;
       }
     }
+    setMobileFolderMenuOpen(false);
+    setMobileEditorMoreOpen(false);
     setModalOpen(false);
   }
+
+  useEffect(() => {
+    closeNoteModalRef.current = closeNoteModal;
+  });
+
+  useEffect(() => {
+    if (!modalOpen || !isMobileScreen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    function onKey(e) {
+      if (e.key === 'Escape') {
+        if (mobileFolderMenuOpen) {
+          setMobileFolderMenuOpen(false);
+          return;
+        }
+        if (mobileEditorMoreOpen) {
+          setMobileEditorMoreOpen(false);
+          return;
+        }
+        closeNoteModalRef.current?.();
+      }
+    }
+    document.addEventListener('keydown', onKey, true);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      document.removeEventListener('keydown', onKey, true);
+    };
+  }, [modalOpen, isMobileScreen, mobileFolderMenuOpen, mobileEditorMoreOpen]);
 
   function handleSubmit(e) {
     e.preventDefault();
@@ -552,6 +609,8 @@ export default function Notes() {
       addNote(payload);
       if (playChime) playChime('success');
     }
+    setMobileFolderMenuOpen(false);
+    setMobileEditorMoreOpen(false);
     setModalOpen(false);
   }
 
@@ -559,6 +618,8 @@ export default function Notes() {
     if (!editing) return;
     clearTimeout(autoSaveTimerRef.current);
     const target = editing;
+    setMobileFolderMenuOpen(false);
+    setMobileEditorMoreOpen(false);
     setModalOpen(false);
     handleSoftDelete(target);
   }
@@ -655,9 +716,129 @@ export default function Notes() {
   const masonryClass =
     layout === 'list'
       ? 'space-y-2.5'
-      : 'columns-2 md:columns-3 xl:columns-4 gap-3 sm:gap-4 [&>*]:mb-3 sm:[&>*]:mb-4';
+      : 'columns-1 min-[360px]:columns-2 md:columns-3 xl:columns-4 gap-2.5 sm:gap-4 [&>*]:mb-2.5 sm:[&>*]:mb-4';
 
   const visibleFolderOptions = Array.from(new Set([...CATEGORY_SUGGESTIONS, ...categories.filter((c) => c !== 'All')]));
+  const activeColorMeta = NOTE_COLORS.find((c) => c.id === form.color) || NOTE_COLORS[0];
+
+  const renderMarkdownPreview = () => (
+    !form.description.trim() ? (
+      <p className="italic opacity-50">Nothing to preview yet…</p>
+    ) : (
+      form.description.split('\n').map((line, i) => {
+        const renderInline = (str) =>
+          str.split(/(\*\*[^*]+\*\*|\*[^*]+\*)/g).map((part, idx) => {
+            if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
+              return <strong key={idx} style={{ color: 'var(--text-primary)' }}>{part.slice(2, -2)}</strong>;
+            }
+            if (part.startsWith('*') && part.endsWith('*') && part.length > 2) {
+              return <em key={idx}>{part.slice(1, -1)}</em>;
+            }
+            return part;
+          });
+
+        const chk = line.match(/^\s*[-*]\s\[( |x|X)\]\s*(.*)$/);
+        if (chk) {
+          const done = chk[1].toLowerCase() === 'x';
+          return (
+            <div key={i} className="flex items-start gap-2">
+              <span className={done ? 'text-emerald-600 dark:text-emerald-400' : ''} style={!done ? { color: 'var(--accent-color)' } : undefined}>
+                {done ? '☑' : '☐'}
+              </span>
+              <span className={done ? 'line-through opacity-50' : ''}>{renderInline(chk[2])}</span>
+            </div>
+          );
+        }
+        if (line.startsWith('## ')) {
+          return (
+            <h4 key={i} className="font-display font-bold text-sm pt-1" style={{ color: 'var(--text-primary)' }}>
+              {renderInline(line.slice(3))}
+            </h4>
+          );
+        }
+        if (/^\s*[-*]\s+/.test(line)) {
+          return (
+            <div key={i} className="flex items-start gap-2 pl-1">
+              <span className="opacity-60">•</span>
+              <span>{renderInline(line.replace(/^\s*[-*]\s+/, ''))}</span>
+            </div>
+          );
+        }
+        return <p key={i}>{line ? renderInline(line) : '\u00A0'}</p>;
+      })
+    )
+  );
+
+  const renderFormatToolbar = (compact = false) => (
+    <div className={`flex items-center gap-1.5 ${compact ? 'overflow-x-auto no-scrollbar w-full' : 'flex-wrap'}`}>
+      <button
+        type="button"
+        onClick={() =>
+          insertCheckboxAtCursor(
+            modalDescRef.current,
+            form.description,
+            (val) => setForm((f) => ({ ...f, description: val }))
+          )
+        }
+        className={`inline-flex items-center gap-1 rounded-xl border text-[11px] font-bold transition-all hover:brightness-115 active:scale-95 cursor-pointer shrink-0 ${
+          compact ? 'px-3 py-2' : 'px-2.5 py-1.5'
+        }`}
+        style={{
+          background: 'color-mix(in srgb, var(--accent-color) 12%, var(--bg-surface))',
+          borderColor: 'color-mix(in srgb, var(--accent-color) 35%, var(--border-subtle))',
+          color: 'var(--accent-color)',
+        }}
+        title="Insert checkbox item"
+      >
+        <CheckSquare size={compact ? 14 : 12} />
+        <span>+ Checkbox</span>
+      </button>
+      <button
+        type="button"
+        onClick={() => insertFormatting('**', '**')}
+        className={`rounded-xl border text-xs font-bold transition-all hover:bg-[var(--bg-card)] hover:text-[var(--text-primary)] active:scale-95 cursor-pointer shrink-0 ${
+          compact ? 'p-2' : 'p-1.5'
+        }`}
+        style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-subtle)', color: 'var(--text-muted)' }}
+        title="Bold"
+      >
+        <Bold size={compact ? 14 : 12} />
+      </button>
+      <button
+        type="button"
+        onClick={() => insertFormatting('*', '*')}
+        className={`rounded-xl border text-xs transition-all hover:bg-[var(--bg-card)] hover:text-[var(--text-primary)] active:scale-95 cursor-pointer shrink-0 ${
+          compact ? 'p-2' : 'p-1.5'
+        }`}
+        style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-subtle)', color: 'var(--text-muted)' }}
+        title="Italic"
+      >
+        <Italic size={compact ? 14 : 12} />
+      </button>
+      <button
+        type="button"
+        onClick={() => insertFormatting('\n## ')}
+        className={`rounded-xl border text-xs transition-all hover:bg-[var(--bg-card)] hover:text-[var(--text-primary)] active:scale-95 cursor-pointer shrink-0 ${
+          compact ? 'p-2' : 'p-1.5'
+        }`}
+        style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-subtle)', color: 'var(--text-muted)' }}
+        title="Heading"
+      >
+        <Heading2 size={compact ? 14 : 12} />
+      </button>
+      <button
+        type="button"
+        onClick={() => insertFormatting('\n- ')}
+        className={`rounded-xl border text-xs transition-all hover:bg-[var(--bg-card)] hover:text-[var(--text-primary)] active:scale-95 cursor-pointer shrink-0 ${
+          compact ? 'p-2' : 'p-1.5'
+        }`}
+        style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-subtle)', color: 'var(--text-muted)' }}
+        title="Bullet list"
+      >
+        <List size={compact ? 14 : 12} />
+      </button>
+    </div>
+  );
 
   return (
     <div className="w-full min-w-0 space-y-3.5 sm:space-y-4 animate-fade-up max-w-7xl mx-auto pb-32 sm:pb-20">
@@ -692,29 +873,29 @@ export default function Notes() {
                   if (playChime) playChime('pop');
                   setFolderMenuOpen((v) => !v);
                 }}
-                className="inline-flex items-center gap-2 py-1 pr-2 rounded-2xl transition-all active:scale-95 cursor-pointer group min-w-0"
+                className="inline-flex items-center gap-1.5 sm:gap-2 py-1 pr-1.5 sm:pr-2 rounded-2xl transition-all active:scale-95 cursor-pointer group min-w-0 max-w-full"
               >
                 <span
-                  className="h-9 w-9 rounded-2xl border flex items-center justify-center shrink-0"
+                  className="h-8 w-8 sm:h-9 sm:w-9 rounded-2xl border flex items-center justify-center shrink-0"
                   style={{
                     background: 'var(--bg-surface)',
                     borderColor: 'var(--border-card)',
                     color: 'var(--accent-color)',
                   }}
                 >
-                  <StickyNote size={16} strokeWidth={2.2} />
+                  <StickyNote size={15} strokeWidth={2.2} />
                 </span>
-                <span className="flex items-center gap-1.5 min-w-0">
+                <span className="flex items-center gap-1 sm:gap-1.5 min-w-0">
                   <span
-                    className={`font-display text-xl sm:text-2xl font-extrabold tracking-tight truncate${
-                      isNotebook ? ' nb-hand text-2xl sm:text-3xl' : ''
+                    className={`font-display text-lg sm:text-2xl font-extrabold tracking-tight truncate${
+                      isNotebook ? ' nb-hand text-xl sm:text-3xl' : ''
                     }`}
                     style={{ color: 'var(--text-primary)' }}
                   >
                     {activeFolderLabel}
                   </span>
                   <span
-                    className="text-[11px] font-mono font-bold px-2 py-0.5 rounded-xl border shrink-0"
+                    className="text-[10.5px] sm:text-[11px] font-mono font-bold px-1.5 sm:px-2 py-0.5 rounded-xl border shrink-0"
                     style={{
                       background: 'var(--bg-surface)',
                       borderColor: 'var(--border-subtle)',
@@ -724,7 +905,7 @@ export default function Notes() {
                     {filtered.length}
                   </span>
                   <ChevronDown
-                    size={16}
+                    size={15}
                     className={`shrink-0 transition-transform duration-200 ${folderMenuOpen ? 'rotate-180' : ''}`}
                     style={{ color: 'var(--text-muted)' }}
                   />
@@ -733,7 +914,7 @@ export default function Notes() {
 
               {folderMenuOpen && (
                 <div
-                  className="absolute left-0 top-full mt-2 w-60 rounded-3xl border p-2 shadow-2xl space-y-1 z-40 animate-menu-pop"
+                  className="absolute left-0 top-full mt-2 w-60 max-w-[calc(100vw-2rem)] rounded-3xl border p-2 shadow-2xl space-y-1 z-40 animate-menu-pop"
                   style={{
                     background: 'var(--bg-card-solid)',
                     borderColor: 'var(--border-card)',
@@ -817,12 +998,12 @@ export default function Notes() {
           )}
 
           {/* Top-Right Compact Controls */}
-          <div className="flex items-center gap-1.5 shrink-0">
+          <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
             {selectMode ? (
               <button
                 type="button"
                 onClick={handleSelectAllToggle}
-                className="inline-flex items-center gap-1.5 h-9 px-3 rounded-2xl border text-xs font-bold cursor-pointer active:scale-95 transition-all"
+                className="inline-flex items-center gap-1.5 h-8 sm:h-9 px-2.5 sm:px-3 rounded-2xl border text-xs font-bold cursor-pointer active:scale-95 transition-all"
                 style={{
                   background: 'var(--bg-surface)',
                   borderColor: 'var(--border-card)',
@@ -837,7 +1018,7 @@ export default function Notes() {
                 <button
                   type="button"
                   onClick={cycleSort}
-                  className="inline-flex items-center gap-1.5 h-9 px-2.5 sm:px-3 rounded-2xl border text-xs font-bold transition-all hover:brightness-110 active:scale-95 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 h-8 sm:h-9 px-2 sm:px-3 rounded-2xl border text-xs font-bold transition-all hover:brightness-110 active:scale-95 cursor-pointer"
                   style={{
                     background: 'var(--bg-surface)',
                     borderColor: 'var(--border-card)',
@@ -852,7 +1033,7 @@ export default function Notes() {
                 {/* Grid vs List Layout Switcher */}
                 <div
                   ref={layoutToggleRef}
-                  className="relative inline-flex items-center p-1 gap-0.5 h-9 rounded-2xl border shrink-0"
+                  className="relative inline-flex items-center p-0.5 sm:p-1 gap-0.5 h-8 sm:h-9 rounded-2xl border shrink-0"
                   style={{
                     background: 'var(--bg-surface)',
                     borderColor: 'var(--border-card)',
@@ -903,7 +1084,7 @@ export default function Notes() {
                   <button
                     type="button"
                     onClick={() => enterSelectModeWith(null)}
-                    className="inline-flex items-center gap-1 h-9 px-2.5 sm:px-3 rounded-2xl border text-xs font-bold transition-all hover:brightness-110 active:scale-95 cursor-pointer"
+                    className="inline-flex items-center gap-1 h-8 sm:h-9 px-2 sm:px-3 rounded-2xl border text-xs font-bold transition-all hover:brightness-110 active:scale-95 cursor-pointer"
                     style={{
                       background: 'var(--bg-surface)',
                       borderColor: 'var(--border-card)',
@@ -1107,9 +1288,9 @@ export default function Notes() {
 
       {/* ── HyperOS Multi-Select Bottom Action Bar ── */}
       {selectMode && (
-        <div className="fixed bottom-[90px] md:bottom-7 inset-x-0 mx-auto w-fit max-w-[calc(100vw-24px)] z-40 animate-fade-in">
+        <div className="fixed bottom-[90px] md:bottom-7 inset-x-0 mx-auto w-fit max-w-[calc(100vw-20px)] z-[1160] animate-fade-in">
           <div
-            className="flex items-center gap-1.5 sm:gap-2 px-3 py-2 rounded-3xl border shadow-2xl"
+            className="flex items-center gap-1 sm:gap-2 px-2 sm:px-3 py-1.5 sm:py-2 rounded-3xl border shadow-2xl"
             style={{
               background: 'var(--bg-card-solid)',
               borderColor: 'var(--border-card)',
@@ -1121,7 +1302,7 @@ export default function Notes() {
               type="button"
               disabled={selectedIds.length === 0}
               onClick={handleBulkPin}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-2xl text-xs font-bold transition-all hover:bg-[var(--bg-surface)] disabled:opacity-40 cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-2xl text-xs font-bold transition-all hover:bg-[var(--bg-surface)] disabled:opacity-40 cursor-pointer"
               style={{ color: 'var(--text-primary)' }}
             >
               <Pin size={13} style={{ color: 'var(--accent-color)' }} />
@@ -1133,7 +1314,7 @@ export default function Notes() {
                 type="button"
                 disabled={selectedIds.length === 0}
                 onClick={() => setMoveFolderOpen((v) => !v)}
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-2xl text-xs font-bold transition-all hover:bg-[var(--bg-surface)] disabled:opacity-40 cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-2xl text-xs font-bold transition-all hover:bg-[var(--bg-surface)] disabled:opacity-40 cursor-pointer"
                 style={{ color: 'var(--text-primary)' }}
               >
                 <FolderOpen size={13} style={{ color: 'var(--accent-color)' }} />
@@ -1167,7 +1348,7 @@ export default function Notes() {
               type="button"
               disabled={selectedIds.length === 0}
               onClick={handleBulkDelete}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-2xl text-xs font-bold transition-all hover:bg-rose-500/10 disabled:opacity-40 cursor-pointer text-rose-600 dark:text-rose-400"
+              className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-2xl text-xs font-bold transition-all hover:bg-rose-500/10 disabled:opacity-40 cursor-pointer text-rose-600 dark:text-rose-400"
             >
               <Trash2 size={13} />
               <span>Delete</span>
@@ -1181,7 +1362,7 @@ export default function Notes() {
         <div
           data-odee-target="notes-quick-capture"
           className={`fixed bottom-[90px] md:bottom-8 z-30 flex items-center gap-2 ${
-            odeeVisible ? 'right-[86px] md:right-8' : 'right-4 md:right-8'
+            odeeVisible ? 'right-[84px] md:right-8' : 'right-4 md:right-8'
           }`}
         >
           <button
@@ -1190,7 +1371,7 @@ export default function Notes() {
             onClick={openNewChecklist}
             aria-label="New checklist note"
             title="Quick checklist"
-            className="h-11 px-3 rounded-2xl border flex items-center gap-1.5 text-xs font-bold shadow-lg transition-all hover:scale-105 active:scale-95 cursor-pointer"
+            className="h-10 sm:h-11 px-2.5 sm:px-3 rounded-2xl border flex items-center gap-1.5 text-xs font-bold shadow-lg transition-all hover:scale-105 active:scale-95 cursor-pointer"
             style={{
               background: 'var(--bg-card-solid)',
               borderColor: 'var(--border-card)',
@@ -1206,21 +1387,392 @@ export default function Notes() {
             onClick={() => openNew()}
             aria-label="Create new note"
             title="New note"
-            className="h-13 w-13 rounded-2xl flex items-center justify-center shadow-2xl transition-all hover:scale-105 active:scale-92 cursor-pointer"
+            className="h-12 w-12 sm:h-13 sm:w-13 rounded-2xl flex items-center justify-center shadow-2xl transition-all hover:scale-105 active:scale-92 cursor-pointer"
             style={{
               background: 'var(--accent-gradient)',
               color: 'var(--accent-on-primary, #ffffff)',
               boxShadow: '0 10px 28px var(--accent-glow)',
             }}
           >
-            <Plus size={24} strokeWidth={2.6} />
+            <Plus size={22} strokeWidth={2.6} />
           </button>
         </div>
       )}
 
-      {/* ── HyperOS Distraction-Free Canvas Note Editor Modal ── */}
+      {/* ── Mobile HyperOS Full-Screen Note Writing Page (< 768px only) ── */}
+      {modalOpen && isMobileScreen &&
+        createPortal(
+          <form
+            onSubmit={handleSubmit}
+            className="fixed inset-0 z-[1250] flex flex-col animate-fade-in"
+            style={{
+              background: isNotebook
+                ? 'var(--bg-card-solid)'
+                : `color-mix(in srgb, ${activeColorMeta.hex} 5%, var(--bg-card-solid))`,
+              color: 'var(--text-primary)',
+            }}
+          >
+            {/* HyperOS Top Navigation Bar */}
+            <header
+              className="shrink-0 flex items-center justify-between gap-2 px-3 pb-2.5 border-b"
+              style={{
+                paddingTop: 'max(0.625rem, env(safe-area-inset-top))',
+                borderColor: 'var(--border-subtle)',
+                background: 'var(--bg-card-solid)',
+              }}
+            >
+              <div className="flex items-center gap-1.5 min-w-0">
+                <button
+                  type="button"
+                  onClick={closeNoteModal}
+                  aria-label="Back to notes"
+                  className="h-9 w-9 rounded-2xl flex items-center justify-center hover:bg-[var(--bg-surface)] active:scale-95 transition-all cursor-pointer shrink-0"
+                  style={{ color: 'var(--text-primary)' }}
+                >
+                  <ArrowLeft size={20} strokeWidth={2.2} />
+                </button>
+
+                {/* Folder Dropdown Chip */}
+                <div className="relative min-w-0" ref={mobileFolderMenuRef}>
+                  <button
+                    type="button"
+                    onClick={() => setMobileFolderMenuOpen((v) => !v)}
+                    className="inline-flex items-center gap-1 h-8 px-2.5 rounded-xl border text-xs font-bold transition-all active:scale-95 cursor-pointer max-w-[130px]"
+                    style={{
+                      background: 'var(--bg-surface)',
+                      borderColor: 'var(--border-subtle)',
+                      color: 'var(--text-primary)',
+                    }}
+                  >
+                    <FolderOpen size={12} style={{ color: 'var(--accent-color)' }} className="shrink-0" />
+                    <span className="truncate">{form.category || 'Personal'}</span>
+                    <ChevronDown
+                      size={12}
+                      className={`shrink-0 transition-transform ${mobileFolderMenuOpen ? 'rotate-180' : ''}`}
+                      style={{ color: 'var(--text-muted)' }}
+                    />
+                  </button>
+
+                  {mobileFolderMenuOpen && (
+                    <div
+                      className="absolute left-0 top-full mt-1.5 w-44 rounded-2xl border p-1.5 shadow-2xl space-y-0.5 z-30 animate-menu-pop"
+                      style={{
+                        background: 'var(--bg-card-solid)',
+                        borderColor: 'var(--border-card)',
+                      }}
+                    >
+                      {visibleFolderOptions.map((cat) => {
+                        const active = form.category === cat;
+                        return (
+                          <button
+                            key={cat}
+                            type="button"
+                            onClick={() => {
+                              setForm((f) => ({ ...f, category: cat }));
+                              setMobileFolderMenuOpen(false);
+                            }}
+                            className="w-full flex items-center justify-between px-2.5 py-2 rounded-xl text-xs font-semibold hover:bg-[var(--bg-surface)] transition-colors cursor-pointer"
+                            style={{ color: active ? 'var(--accent-color)' : 'var(--text-primary)' }}
+                          >
+                            <span className="truncate">{cat}</span>
+                            {active && <Check size={12} />}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+
+                {editing && (
+                  <span
+                    className="inline-flex items-center gap-1 text-[10.5px] font-mono px-1.5 py-0.5 rounded-lg shrink-0"
+                    style={{ color: saveState === 'saved' ? 'var(--accent-color)' : 'var(--text-muted)' }}
+                  >
+                    {saveState === 'saving' ? (
+                      'Saving…'
+                    ) : (
+                      <>
+                        <Check size={10} /> Saved
+                      </>
+                    )}
+                  </span>
+                )}
+              </div>
+
+              <div className="flex items-center gap-1 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setForm((f) => ({ ...f, pinned: !f.pinned }))}
+                  aria-label={form.pinned ? 'Unpin note' : 'Pin note'}
+                  title={form.pinned ? 'Unpin note' : 'Pin note'}
+                  className={`h-9 w-9 rounded-2xl flex items-center justify-center transition-all active:scale-95 cursor-pointer ${
+                    form.pinned ? 'text-amber-600 dark:text-amber-400' : ''
+                  }`}
+                  style={
+                    form.pinned
+                      ? { background: 'rgba(245,158,11,0.16)' }
+                      : { color: 'var(--text-muted)' }
+                  }
+                >
+                  <Pin size={17} fill={form.pinned ? 'currentColor' : 'none'} />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => handleShareNote(form)}
+                  aria-label="Share note"
+                  title="Share note"
+                  className="h-9 w-9 rounded-2xl flex items-center justify-center hover:bg-[var(--bg-surface)] active:scale-95 transition-all cursor-pointer"
+                  style={{ color: 'var(--text-muted)' }}
+                >
+                  <Share2 size={17} />
+                </button>
+
+                {editing && (
+                  <div className="relative" ref={mobileEditorMoreRef}>
+                    <button
+                      type="button"
+                      onClick={() => setMobileEditorMoreOpen((v) => !v)}
+                      aria-label="More note actions"
+                      title="More actions"
+                      className="h-9 w-9 rounded-2xl flex items-center justify-center hover:bg-[var(--bg-surface)] active:scale-95 transition-all cursor-pointer"
+                      style={{ color: 'var(--text-muted)' }}
+                    >
+                      <MoreVertical size={17} />
+                    </button>
+
+                    {mobileEditorMoreOpen && (
+                      <div
+                        className="absolute right-0 top-full mt-1.5 w-44 rounded-2xl border p-1.5 shadow-2xl space-y-0.5 z-30 animate-menu-pop"
+                        style={{
+                          background: 'var(--bg-card-solid)',
+                          borderColor: 'var(--border-card)',
+                        }}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setMobileEditorMoreOpen(false);
+                            handleSendToTasks(form);
+                          }}
+                          className="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold hover:bg-[var(--bg-surface)] transition-colors cursor-pointer"
+                          style={{ color: 'var(--text-primary)' }}
+                        >
+                          <Send size={13} style={{ color: 'var(--accent-color)' }} />
+                          <span>Send to Tasks</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setMobileEditorMoreOpen(false);
+                            handleDeleteFromModal();
+                          }}
+                          className="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold hover:bg-rose-500/10 transition-colors cursor-pointer text-rose-600 dark:text-rose-400"
+                        >
+                          <Trash2 size={13} />
+                          <span>Delete note</span>
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {editing ? (
+                  <button
+                    type="button"
+                    onClick={closeNoteModal}
+                    aria-label="Done editing"
+                    className="h-9 px-3 rounded-2xl flex items-center gap-1 text-xs font-bold shadow-md active:scale-95 transition-all cursor-pointer btn-glass-primary"
+                  >
+                    <Check size={15} strokeWidth={2.6} />
+                    <span>Done</span>
+                  </button>
+                ) : (
+                  <button
+                    type="submit"
+                    aria-label="Save note"
+                    className="h-9 px-3 rounded-2xl flex items-center gap-1 text-xs font-bold shadow-md active:scale-95 transition-all cursor-pointer btn-glass-primary"
+                  >
+                    <Check size={15} strokeWidth={2.6} />
+                    <span>Save</span>
+                  </button>
+                )}
+              </div>
+            </header>
+
+            {/* Full-Page Scrollable HyperOS Canvas */}
+            <div className="flex-1 min-h-0 flex flex-col overflow-y-auto px-4 pt-3 pb-4 space-y-2.5 custom-scrollbar">
+              {/* 1-Tap Templates Strip (New Note) */}
+              {!editing && (
+                <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1 shrink-0">
+                  <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider shrink-0" style={{ color: 'var(--text-muted)' }}>
+                    <Sparkles size={10} style={{ color: 'var(--accent-color)' }} /> Templates:
+                  </span>
+                  {QUICK_TEMPLATES.map((tpl) => (
+                    <button
+                      key={tpl.id}
+                      type="button"
+                      onClick={() => applyTemplateInModal(tpl)}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl border text-[11px] font-semibold transition-all active:scale-95 cursor-pointer shrink-0 whitespace-nowrap"
+                      style={{
+                        background: 'var(--bg-surface)',
+                        borderColor: 'var(--border-subtle)',
+                        color: 'var(--text-secondary)',
+                      }}
+                    >
+                      <Plus size={10} style={{ color: 'var(--accent-color)' }} />
+                      <span>{tpl.label}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              {/* Color Swatches + Tags Row */}
+              <div className="flex items-center justify-between gap-2 pb-2 border-b shrink-0" style={{ borderColor: 'var(--border-subtle)' }}>
+                <div className="flex items-center gap-1.5 px-2 py-1 rounded-xl border shrink-0" style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}>
+                  {NOTE_COLORS.map((c) => {
+                    const active = form.color === c.id;
+                    return (
+                      <button
+                        key={c.id}
+                        type="button"
+                        onClick={() => setForm((f) => ({ ...f, color: c.id }))}
+                        className="w-4 h-4 rounded-md transition-transform flex items-center justify-center cursor-pointer"
+                        style={{
+                          backgroundColor: c.hex,
+                          transform: active ? 'scale(1.22)' : 'scale(1)',
+                          boxShadow: active ? `0 0 8px ${c.hex}` : 'none',
+                        }}
+                        title={c.label}
+                      >
+                        {active && <Check size={9} className="text-white drop-shadow" strokeWidth={3} />}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <input
+                  value={form.tags}
+                  onChange={(e) => setForm((f) => ({ ...f, tags: e.target.value }))}
+                  placeholder="# tags…"
+                  className="flex-1 min-w-0 rounded-xl px-2.5 py-1 text-base sm:text-xs outline-none border transition-all font-mono"
+                  style={{
+                    background: 'var(--bg-surface)',
+                    borderColor: 'var(--border-subtle)',
+                    color: 'var(--text-primary)',
+                  }}
+                />
+              </div>
+
+              {/* Borderless Large HyperOS Title + Word Count + Write/Preview Switch */}
+              <div className="shrink-0">
+                <input
+                  ref={modalTitleRef}
+                  value={form.title}
+                  onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))}
+                  placeholder="Title"
+                  className={`w-full bg-transparent text-xl font-extrabold font-display tracking-tight outline-none py-1${
+                    isNotebook ? ' nb-hand text-2xl' : ''
+                  }`}
+                  style={{ color: 'var(--text-primary)' }}
+                />
+                <div className="flex items-center justify-between gap-2 text-[11px] font-mono mt-0.5" style={{ color: 'var(--text-muted)' }}>
+                  <span>
+                    {wordCount} {wordCount === 1 ? 'word' : 'words'} · {form.description.length} chars
+                  </span>
+
+                  <div
+                    ref={modalTabRef}
+                    className="relative inline-flex items-center p-0.5 gap-0.5 rounded-xl border"
+                    style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
+                  >
+                    <SlidingIndicator
+                      containerRef={modalTabRef}
+                      activeKey={modalTab}
+                      observeKey={modalOpen}
+                      className="rounded-lg"
+                      style={{
+                        background: 'var(--bg-card-solid)',
+                        boxShadow: '0 2px 6px rgba(0,0,0,0.16)',
+                      }}
+                    />
+                    <button
+                      type="button"
+                      data-slide-key="write"
+                      onClick={() => setModalTab('write')}
+                      className="relative z-10 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg text-[11px] font-bold transition-colors duration-200 cursor-pointer"
+                      style={{
+                        color: modalTab === 'write' ? 'var(--text-primary)' : 'var(--text-muted)',
+                      }}
+                    >
+                      <PenLine size={10} /> Write
+                    </button>
+                    <button
+                      type="button"
+                      data-slide-key="preview"
+                      onClick={() => setModalTab('preview')}
+                      className="relative z-10 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg text-[11px] font-bold transition-colors duration-200 cursor-pointer"
+                      style={{
+                        color: modalTab === 'preview' ? 'var(--accent-color)' : 'var(--text-muted)',
+                      }}
+                    >
+                      <Eye size={10} /> Preview
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              {/* Distraction-Free Full-Height Body */}
+              {modalTab === 'write' ? (
+                <textarea
+                  ref={modalDescRef}
+                  value={form.description}
+                  onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
+                  onKeyDown={(e) =>
+                    handleChecklistEnter(e, form.description, (val) =>
+                      setForm((f) => ({ ...f, description: val }))
+                    )
+                  }
+                  placeholder="Start typing…"
+                  className={`flex-1 w-full min-h-[260px] bg-transparent text-base outline-none resize-none leading-relaxed pt-1${
+                    isNotebook ? ' nb-ruled nb-hand px-2 rounded-2xl' : ''
+                  }`}
+                  style={{ color: 'var(--text-primary)' }}
+                />
+              ) : (
+                <div
+                  className="flex-1 w-full rounded-2xl p-3.5 text-sm border min-h-[260px] overflow-y-auto custom-scrollbar space-y-2 leading-relaxed break-words [overflow-wrap:anywhere]"
+                  style={{
+                    background: 'var(--bg-surface)',
+                    borderColor: 'var(--border-subtle)',
+                    color: 'var(--text-secondary)',
+                  }}
+                >
+                  {renderMarkdownPreview()}
+                </div>
+              )}
+            </div>
+
+            {/* Pinned Bottom HyperOS Formatting Toolbar */}
+            {modalTab === 'write' && (
+              <div
+                className="shrink-0 border-t px-3 pt-2"
+                style={{
+                  borderColor: 'var(--border-subtle)',
+                  background: 'var(--bg-card-solid)',
+                  paddingBottom: 'max(0.55rem, env(safe-area-inset-bottom))',
+                }}
+              >
+                {renderFormatToolbar(true)}
+              </div>
+            )}
+          </form>,
+          document.body
+        )}
+
+      {/* ── HyperOS Distraction-Free Canvas Note Editor Modal (Desktop & Tablet >= 768px) ── */}
       <Modal
-        open={modalOpen}
+        open={modalOpen && !isMobileScreen}
         onClose={closeNoteModal}
         title={editing ? 'Edit note' : 'New note'}
         wide
@@ -1408,122 +1960,21 @@ export default function Notes() {
             />
           ) : (
             <div
-              className="w-full rounded-2xl p-3.5 text-xs sm:text-sm border min-h-[155px] max-h-[300px] overflow-y-auto custom-scrollbar space-y-1.5 leading-relaxed break-words"
+              className="w-full rounded-2xl p-3.5 text-xs sm:text-sm border min-h-[155px] max-h-[300px] overflow-y-auto custom-scrollbar space-y-1.5 leading-relaxed break-words [overflow-wrap:anywhere]"
               style={{
                 background: 'var(--bg-surface)',
                 borderColor: 'var(--border-subtle)',
                 color: 'var(--text-secondary)',
               }}
             >
-              {!form.description.trim() ? (
-                <p className="italic opacity-50">Nothing to preview yet…</p>
-              ) : (
-                form.description.split('\n').map((line, i) => {
-                  const renderInline = (str) =>
-                    str.split(/(\*\*[^*]+\*\*|\*[^*]+\*)/g).map((part, idx) => {
-                      if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
-                        return <strong key={idx} style={{ color: 'var(--text-primary)' }}>{part.slice(2, -2)}</strong>;
-                      }
-                      if (part.startsWith('*') && part.endsWith('*') && part.length > 2) {
-                        return <em key={idx}>{part.slice(1, -1)}</em>;
-                      }
-                      return part;
-                    });
-
-                  const chk = line.match(/^\s*[-*]\s\[( |x|X)\]\s*(.*)$/);
-                  if (chk) {
-                    const done = chk[1].toLowerCase() === 'x';
-                    return (
-                      <div key={i} className="flex items-start gap-2">
-                        <span className={done ? 'text-emerald-600 dark:text-emerald-400' : ''} style={!done ? { color: 'var(--accent-color)' } : undefined}>
-                          {done ? '☑' : '☐'}
-                        </span>
-                        <span className={done ? 'line-through opacity-50' : ''}>{renderInline(chk[2])}</span>
-                      </div>
-                    );
-                  }
-                  if (line.startsWith('## ')) {
-                    return (
-                      <h4 key={i} className="font-display font-bold text-sm pt-1" style={{ color: 'var(--text-primary)' }}>
-                        {renderInline(line.slice(3))}
-                      </h4>
-                    );
-                  }
-                  if (/^\s*[-*]\s+/.test(line)) {
-                    return (
-                      <div key={i} className="flex items-start gap-2 pl-1">
-                        <span className="opacity-60">•</span>
-                        <span>{renderInline(line.replace(/^\s*[-*]\s+/, ''))}</span>
-                      </div>
-                    );
-                  }
-                  return <p key={i}>{line ? renderInline(line) : '\u00A0'}</p>;
-                })
-              )}
+              {renderMarkdownPreview()}
             </div>
           )}
 
           {/* Bottom Formatting Toolbar + Tags Input */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             {modalTab === 'write' ? (
-              <div className="flex flex-wrap items-center gap-1">
-                <button
-                  type="button"
-                  onClick={() =>
-                    insertCheckboxAtCursor(
-                      modalDescRef.current,
-                      form.description,
-                      (val) => setForm((f) => ({ ...f, description: val }))
-                    )
-                  }
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border text-[11px] font-bold transition-all hover:brightness-115 active:scale-95 cursor-pointer"
-                  style={{
-                    background: 'color-mix(in srgb, var(--accent-color) 12%, var(--bg-surface))',
-                    borderColor: 'color-mix(in srgb, var(--accent-color) 35%, var(--border-subtle))',
-                    color: 'var(--accent-color)',
-                  }}
-                  title="Insert checkbox item"
-                >
-                  <CheckSquare size={12} />
-                  <span>+ Checkbox</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => insertFormatting('**', '**')}
-                  className="p-1.5 rounded-xl border text-xs font-bold transition-all hover:bg-[var(--bg-card)] hover:text-[var(--text-primary)] cursor-pointer"
-                  style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-subtle)', color: 'var(--text-muted)' }}
-                  title="Bold"
-                >
-                  <Bold size={12} />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => insertFormatting('*', '*')}
-                  className="p-1.5 rounded-xl border text-xs transition-all hover:bg-[var(--bg-card)] hover:text-[var(--text-primary)] cursor-pointer"
-                  style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-subtle)', color: 'var(--text-muted)' }}
-                  title="Italic"
-                >
-                  <Italic size={12} />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => insertFormatting('\n## ')}
-                  className="p-1.5 rounded-xl border text-xs transition-all hover:bg-[var(--bg-card)] hover:text-[var(--text-primary)] cursor-pointer"
-                  style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-subtle)', color: 'var(--text-muted)' }}
-                  title="Heading"
-                >
-                  <Heading2 size={12} />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => insertFormatting('\n- ')}
-                  className="p-1.5 rounded-xl border text-xs transition-all hover:bg-[var(--bg-card)] hover:text-[var(--text-primary)] cursor-pointer"
-                  style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-subtle)', color: 'var(--text-muted)' }}
-                  title="Bullet list"
-                >
-                  <List size={12} />
-                </button>
-              </div>
+              renderFormatToolbar(false)
             ) : (
               <div />
             )}
@@ -1629,7 +2080,7 @@ export default function Notes() {
       {toast && (
         <div
           key={toast.id}
-          className="fixed bottom-20 md:bottom-24 inset-x-0 mx-auto w-fit max-w-[calc(100vw-24px)] z-[1100] animate-fade-in"
+          className="fixed bottom-20 md:bottom-24 inset-x-0 mx-auto w-fit max-w-[calc(100vw-24px)] z-[1300] animate-fade-in"
         >
           <div
             className="flex items-center gap-3 px-4 py-2.5 rounded-2xl border shadow-2xl text-xs font-semibold"

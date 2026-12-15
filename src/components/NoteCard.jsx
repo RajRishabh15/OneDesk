@@ -313,8 +313,8 @@ export default function NoteCard({
       onTouchEnd={handleTouchEnd}
       onTouchCancel={handleTouchEnd}
       className={`relative flex ${
-        isList ? 'flex-row items-center justify-between gap-3.5' : 'flex-col justify-between break-inside-avoid overflow-hidden'
-      } rounded-2xl sm:rounded-3xl p-3.5 sm:p-4 transition-all duration-200 group cursor-pointer hover:brightness-[1.03] active:scale-[0.99] min-w-0${
+        isList ? 'flex-row items-center justify-between gap-3' : 'flex-col justify-between break-inside-avoid overflow-hidden'
+      } rounded-2xl sm:rounded-3xl p-3 sm:p-4 transition-all duration-200 group cursor-pointer hover:brightness-[1.03] active:scale-[0.99] min-w-0${
         isNotebook ? ` nb-dog-ear${note.pinned ? ` ${nbWashiClass} mt-3` : ''}` : ''
       }`}
       style={{
@@ -343,7 +343,7 @@ export default function NoteCard({
         <div className="flex items-start justify-between gap-2 min-w-0">
           <div className="min-w-0 flex-1">
             <h3
-              className={`font-display text-[13.5px] sm:text-[15px] font-extrabold tracking-tight leading-snug break-words${
+              className={`font-display text-[13.5px] sm:text-[15px] font-extrabold tracking-tight leading-snug break-words [overflow-wrap:anywhere]${
                 isNotebook ? ' nb-hand' : ''
               }`}
               style={{ color: 'var(--text-primary)' }}
@@ -422,7 +422,7 @@ export default function NoteCard({
                       {line.isDone ? <CheckSquare size={12} /> : <Square size={12} />}
                     </span>
                     <span
-                      className={`text-xs leading-snug break-words flex-1 min-w-0 ${
+                      className={`text-xs leading-snug break-words [overflow-wrap:anywhere] flex-1 min-w-0 ${
                         line.isDone ? 'line-through opacity-45' : ''
                       }`}
                       style={{ color: 'var(--text-secondary)' }}
@@ -433,7 +433,7 @@ export default function NoteCard({
                 ) : (
                   <p
                     key={line.index}
-                    className="text-[11.5px] leading-relaxed break-words"
+                    className="text-[11.5px] leading-relaxed break-words [overflow-wrap:anywhere]"
                     style={{ color: 'var(--text-muted)' }}
                   >
                     {renderCleanInline(line.text.replace(/^##\s+/, '').replace(/^[-*]\s+/, '• '))}
@@ -505,20 +505,20 @@ export default function NoteCard({
               previewProseLines.map((line, i) => {
                 if (line.startsWith('## ')) {
                   return (
-                    <p key={i} className="font-bold break-words" style={{ color: 'var(--text-primary)' }}>
+                    <p key={i} className="font-bold break-words [overflow-wrap:anywhere]" style={{ color: 'var(--text-primary)' }}>
                       {renderCleanInline(line.slice(3))}
                     </p>
                   );
                 }
                 if (/^\s*[-*]\s+/.test(line)) {
                   return (
-                    <p key={i} className="break-words">
+                    <p key={i} className="break-words [overflow-wrap:anywhere]">
                       • {renderCleanInline(line.replace(/^\s*[-*]\s+/, ''))}
                     </p>
                   );
                 }
                 return (
-                  <p key={i} className="break-words">
+                  <p key={i} className="break-words [overflow-wrap:anywhere]">
                     {renderCleanInline(line)}
                   </p>
                 );
