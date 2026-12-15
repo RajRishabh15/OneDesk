@@ -616,7 +616,7 @@ export function AuthShell({ children, activeTab = 'login' }) {
                     border: '1px solid color-mix(in srgb, var(--accent-color) 30%, transparent)',
                   }}
                 >
-                  Build #OD-4.12-3
+                  Build #OD-4.12-4
                 </span>
                 <span className="font-medium text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
                   <span className="inline-block w-1.5 h-1.5 rounded-full bg-emerald-500" />

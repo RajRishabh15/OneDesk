@@ -832,11 +832,11 @@ export default function Settings() {
                   v4.12
                 </span>
                 <span className="text-[11px] font-mono" style={{ color: 'var(--text-muted)' }}>
-                  Build #OD-4.12-3
+                  Build #OD-4.12-4
                 </span>
               </div>
               <p className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>
-                Last updated: <span className="font-medium" style={{ color: 'var(--text-primary)' }}>December 12, 2026</span>
+                Last updated: <span className="font-medium" style={{ color: 'var(--text-primary)' }}>December 15, 2026</span>
               </p>
             </div>
           </div>
@@ -1434,7 +1434,7 @@ export default function Settings() {
                 </span>
               </div>
               <p className="text-[11px] mt-0.5 break-words" style={{ color: 'var(--text-muted)' }}>
-                Released on December 12, 2026 • Build #OD-4.12-3
+                Released on December 15, 2026 • Build #OD-4.12-4
               </p>
             </div>
             <div
@@ -1453,32 +1453,32 @@ export default function Settings() {
           <div className="space-y-2 sm:space-y-2.5 min-w-0">
             {[
               {
+                title: '📝 Full-Screen Mobile Notes & Instant Sharing',
+                desc: 'Notes now feature a clean card waterfall, quick folder switcher, inline checklists, multi-select tools, native Share support, and a full-screen HyperOS-style writing page on phones with auto-save.',
+              },
+              {
+                title: '🗂️ Compact Filter Menus & Consistent Rounded Design',
+                desc: 'Notes, Tasks, and Calendar now share compact zero-scroll filter and sort dropdowns, cleaner Kanban task cards, an Undo Delete toast for tasks and notes, and matching rounded corners across the entire app.',
+              },
+              {
+                title: '👤 Quick Profile Edit Menu & Safety Prompts',
+                desc: 'Edit your display name and profile photo directly from the top avatar menu (with a swipe-down mobile sheet and segmented avatar presets), alongside a sign-out confirmation dialog and password-verified Clear Workspace protection.',
+              },
+              {
+                title: '📲 Install OneDesk as a Mobile Chrome App',
+                desc: 'Download OneDesk straight onto your Android Chrome home screen right from Settings or the mobile profile menu for fast, full-screen standalone access.',
+              },
+              {
                 title: '🤖 Meet Odee, Your Workspace Buddy',
-                desc: 'A friendly floating helper that welcomes you back (or greets you by name on day one), changes faces with soft sound chimes, tracks your cursor, and can be resized, renamed, or moved anywhere on screen. Just ask Odee to switch themes, add tasks, schedule events, or walk you through the whole app step by step.',
+                desc: 'A playful floating helper (now throwable and bouncy!) that welcomes you, tracks your cursor, gives interactive tours, and handles requests in natural language like switching themes, adding tasks, scheduling events, or summarizing your day.',
               },
               {
-                title: '👆 Swipe to Move Around & Springy Tab Animations',
-                desc: 'Switching tabs now glides with a smooth, bouncy pill animation. On phones, you can drag your finger straight across the bottom bar or swipe left and right on pages to move between Home, Tasks, Planner, and Notes—and swipe down to tuck Odee away.',
+                title: '🎮 Fun Zone, Themes & Smooth Swipes',
+                desc: 'Enjoy Reaction Speed, Zen Bubble Pop, One-Stroke Path, and Echo Grid in Fun Zone, switch between bright pastel themes with instant Dark Mode, and swipe across tabs on phones.',
               },
               {
-                title: '🎨 Bright Pastel Themes + Instant Dark Mode',
-                desc: 'Seven bright color themes—Sky Mint, Peach Bloom, Cotton Candy, Sunny Citrus, Matcha Frost, Pearl Rose, and Aurora Ice—with a single Dark Mode toggle that transforms your active theme into its matching dark palette, alongside Midnight, Daylight, and Notebook Light.',
-              },
-              {
-                title: '🎮 Fun Zone: Bubble Pop, One-Stroke & Echo Grid',
-                desc: 'Three quick break-time games on their own clean pages: Zen Bubble Pop with a live stopwatch, One-Stroke Path single-line puzzles, and Echo Grid memory rounds—all saving your personal bests.',
-              },
-              {
-                title: '🔍 Smarter Search, Split Top Bar & Cleaner Overlays',
-                desc: 'Hit Ctrl+K (or tap Search) to jump straight to any task, note, theme, game, or setting. Turning off top-bar quotes in Settings splits the bar smoothly into two floating pills, and background blur behind pop-ups is now lighter and consistent everywhere.',
-              },
-              {
-                title: '📅 Handy Planner & Refreshed Notes Page',
-                desc: 'A cleaner Calendar built for both laptops and phones (keeping the calendar right at the top on mobile), rounded squircle buttons throughout, and a tidier Notes layout with quick starters and clickable checklist boxes.',
-              },
-              {
-                title: '🛡️ Password Security & Full Data Control',
-                desc: 'Sign in with email or Google, update or reset your password safely, back up and restore your workspace as a JSON file anytime, or permanently delete your account from Settings whenever you choose.',
+                title: '🔍 Smarter Search & Full Data Control',
+                desc: 'Use Search to jump straight to any task, note, theme, game, or setting, back up and restore your workspace anytime, or manage password and account security safely from Settings.',
               },
             ].map((item) => (
               <div
