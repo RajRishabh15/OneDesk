@@ -69,7 +69,7 @@ export default function TaskCard({
 
   return (
     <Card
-      className={`p-3 sm:p-3.5 rounded-2xl group transition-all duration-200 border relative ${
+      className={`p-3.5 sm:p-4 rounded-3xl group transition-all duration-200 border relative ${
         isCompleted ? 'opacity-65' : 'hover:scale-[1.008]'
       }${isNotebook ? ` nb-dog-ear mt-5 ${washiClass}` : ''}`}
       style={{
@@ -113,7 +113,7 @@ export default function TaskCard({
         >
           <div className="flex items-center justify-between gap-2">
             <p
-              className={`text-xs sm:text-sm font-semibold tracking-tight leading-snug break-words transition-all ${
+              className={`text-[13px] sm:text-sm font-semibold tracking-tight leading-snug break-words [overflow-wrap:anywhere] transition-all ${
                 isCompleted && !isNotebook ? 'line-through opacity-50' : ''
               }`}
               style={{ color: 'var(--text-primary)' }}
@@ -128,7 +128,7 @@ export default function TaskCard({
 
           {task.description && (
             <p
-              className="mt-0.5 text-[11px] line-clamp-2 leading-relaxed break-words opacity-75"
+              className="mt-0.5 text-[11.5px] line-clamp-2 leading-relaxed break-words [overflow-wrap:anywhere] opacity-75"
               style={{ color: 'var(--text-muted)' }}
             >
               {task.description}
