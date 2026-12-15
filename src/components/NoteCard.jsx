@@ -461,7 +461,7 @@ export default function NoteCard({
                       }
                     }}
                     placeholder="Add item…"
-                    className="flex-1 min-w-0 rounded-lg px-2 py-1 text-base sm:text-xs outline-none border"
+                    className="flex-1 min-w-0 rounded-lg px-2 py-1 text-xs outline-none border"
                     style={{
                       background: 'var(--bg-surface)',
                       borderColor: 'var(--border-card)',

@@ -866,7 +866,7 @@ export default function Notes() {
             </div>
           ) : (
             /* Folder Dropdown Selector (HyperOS Style) */
-            <div className="relative min-w-0" ref={folderMenuRef}>
+            <div className="relative min-w-0 flex-1" ref={folderMenuRef}>
               <button
                 type="button"
                 onClick={() => {
@@ -1112,7 +1112,7 @@ export default function Notes() {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search notes…"
-            className="w-full rounded-full py-2.5 pl-10 pr-9 text-base sm:text-sm outline-none border transition-all"
+            className="w-full rounded-full py-2.5 pl-10 pr-9 text-sm outline-none border transition-all"
             style={{
               background: 'var(--bg-card-solid)',
               color: 'var(--text-primary)',
@@ -1414,30 +1414,30 @@ export default function Notes() {
           >
             {/* HyperOS Top Navigation Bar */}
             <header
-              className="shrink-0 flex items-center justify-between gap-2 px-3 pb-2.5 border-b"
+              className="shrink-0 flex items-center justify-between gap-1.5 px-2.5 pb-2.5 border-b"
               style={{
                 paddingTop: 'max(0.625rem, env(safe-area-inset-top))',
                 borderColor: 'var(--border-subtle)',
                 background: 'var(--bg-card-solid)',
               }}
             >
-              <div className="flex items-center gap-1.5 min-w-0">
+              <div className="flex items-center gap-1 min-w-0 flex-1">
                 <button
                   type="button"
                   onClick={closeNoteModal}
                   aria-label="Back to notes"
-                  className="h-9 w-9 rounded-2xl flex items-center justify-center hover:bg-[var(--bg-surface)] active:scale-95 transition-all cursor-pointer shrink-0"
+                  className="h-8 w-8 rounded-xl flex items-center justify-center hover:bg-[var(--bg-surface)] active:scale-95 transition-all cursor-pointer shrink-0"
                   style={{ color: 'var(--text-primary)' }}
                 >
-                  <ArrowLeft size={20} strokeWidth={2.2} />
+                  <ArrowLeft size={19} strokeWidth={2.2} />
                 </button>
 
                 {/* Folder Dropdown Chip */}
-                <div className="relative min-w-0" ref={mobileFolderMenuRef}>
+                <div className="relative min-w-0 max-w-full" ref={mobileFolderMenuRef}>
                   <button
                     type="button"
                     onClick={() => setMobileFolderMenuOpen((v) => !v)}
-                    className="inline-flex items-center gap-1 h-8 px-2.5 rounded-xl border text-xs font-bold transition-all active:scale-95 cursor-pointer max-w-[130px]"
+                    className="inline-flex items-center gap-1 h-8 px-2.5 rounded-xl border text-xs font-bold transition-all active:scale-95 cursor-pointer max-w-full overflow-hidden"
                     style={{
                       background: 'var(--bg-surface)',
                       borderColor: 'var(--border-subtle)',
@@ -1445,7 +1445,7 @@ export default function Notes() {
                     }}
                   >
                     <FolderOpen size={12} style={{ color: 'var(--accent-color)' }} className="shrink-0" />
-                    <span className="truncate">{form.category || 'Personal'}</span>
+                    <span className="truncate min-w-0">{form.category || 'Personal'}</span>
                     <ChevronDown
                       size={12}
                       className={`shrink-0 transition-transform ${mobileFolderMenuOpen ? 'rotate-180' : ''}`}
@@ -1455,7 +1455,7 @@ export default function Notes() {
 
                   {mobileFolderMenuOpen && (
                     <div
-                      className="absolute left-0 top-full mt-1.5 w-44 rounded-2xl border p-1.5 shadow-2xl space-y-0.5 z-30 animate-menu-pop"
+                      className="absolute left-0 top-full mt-1.5 w-44 max-w-[calc(100vw-2rem)] rounded-2xl border p-1.5 shadow-2xl space-y-0.5 z-30 animate-menu-pop"
                       style={{
                         background: 'var(--bg-card-solid)',
                         borderColor: 'var(--border-card)',
@@ -1482,30 +1482,15 @@ export default function Notes() {
                     </div>
                   )}
                 </div>
-
-                {editing && (
-                  <span
-                    className="inline-flex items-center gap-1 text-[10.5px] font-mono px-1.5 py-0.5 rounded-lg shrink-0"
-                    style={{ color: saveState === 'saved' ? 'var(--accent-color)' : 'var(--text-muted)' }}
-                  >
-                    {saveState === 'saving' ? (
-                      'Saving…'
-                    ) : (
-                      <>
-                        <Check size={10} /> Saved
-                      </>
-                    )}
-                  </span>
-                )}
               </div>
 
-              <div className="flex items-center gap-1 shrink-0">
+              <div className="flex items-center gap-0.5 shrink-0">
                 <button
                   type="button"
                   onClick={() => setForm((f) => ({ ...f, pinned: !f.pinned }))}
                   aria-label={form.pinned ? 'Unpin note' : 'Pin note'}
                   title={form.pinned ? 'Unpin note' : 'Pin note'}
-                  className={`h-9 w-9 rounded-2xl flex items-center justify-center transition-all active:scale-95 cursor-pointer ${
+                  className={`h-8 w-8 rounded-xl flex items-center justify-center transition-all active:scale-95 cursor-pointer ${
                     form.pinned ? 'text-amber-600 dark:text-amber-400' : ''
                   }`}
                   style={
@@ -1514,7 +1499,7 @@ export default function Notes() {
                       : { color: 'var(--text-muted)' }
                   }
                 >
-                  <Pin size={17} fill={form.pinned ? 'currentColor' : 'none'} />
+                  <Pin size={16} fill={form.pinned ? 'currentColor' : 'none'} />
                 </button>
 
                 <button
@@ -1522,10 +1507,10 @@ export default function Notes() {
                   onClick={() => handleShareNote(form)}
                   aria-label="Share note"
                   title="Share note"
-                  className="h-9 w-9 rounded-2xl flex items-center justify-center hover:bg-[var(--bg-surface)] active:scale-95 transition-all cursor-pointer"
+                  className="h-8 w-8 rounded-xl flex items-center justify-center hover:bg-[var(--bg-surface)] active:scale-95 transition-all cursor-pointer"
                   style={{ color: 'var(--text-muted)' }}
                 >
-                  <Share2 size={17} />
+                  <Share2 size={16} />
                 </button>
 
                 {editing && (
@@ -1535,10 +1520,10 @@ export default function Notes() {
                       onClick={() => setMobileEditorMoreOpen((v) => !v)}
                       aria-label="More note actions"
                       title="More actions"
-                      className="h-9 w-9 rounded-2xl flex items-center justify-center hover:bg-[var(--bg-surface)] active:scale-95 transition-all cursor-pointer"
+                      className="h-8 w-8 rounded-xl flex items-center justify-center hover:bg-[var(--bg-surface)] active:scale-95 transition-all cursor-pointer"
                       style={{ color: 'var(--text-muted)' }}
                     >
-                      <MoreVertical size={17} />
+                      <MoreVertical size={16} />
                     </button>
 
                     {mobileEditorMoreOpen && (
@@ -1582,18 +1567,18 @@ export default function Notes() {
                     type="button"
                     onClick={closeNoteModal}
                     aria-label="Done editing"
-                    className="h-9 px-3 rounded-2xl flex items-center gap-1 text-xs font-bold shadow-md active:scale-95 transition-all cursor-pointer btn-glass-primary"
+                    className="h-8 px-2.5 ml-0.5 rounded-xl flex items-center gap-1 text-xs font-bold shadow-md active:scale-95 transition-all cursor-pointer btn-glass-primary shrink-0 whitespace-nowrap"
                   >
-                    <Check size={15} strokeWidth={2.6} />
+                    <Check size={14} strokeWidth={2.6} />
                     <span>Done</span>
                   </button>
                 ) : (
                   <button
                     type="submit"
                     aria-label="Save note"
-                    className="h-9 px-3 rounded-2xl flex items-center gap-1 text-xs font-bold shadow-md active:scale-95 transition-all cursor-pointer btn-glass-primary"
+                    className="h-8 px-2.5 ml-0.5 rounded-xl flex items-center gap-1 text-xs font-bold shadow-md active:scale-95 transition-all cursor-pointer btn-glass-primary shrink-0 whitespace-nowrap"
                   >
-                    <Check size={15} strokeWidth={2.6} />
+                    <Check size={14} strokeWidth={2.6} />
                     <span>Save</span>
                   </button>
                 )}
@@ -1655,7 +1640,7 @@ export default function Notes() {
                   value={form.tags}
                   onChange={(e) => setForm((f) => ({ ...f, tags: e.target.value }))}
                   placeholder="# tags…"
-                  className="flex-1 min-w-0 rounded-xl px-2.5 py-1 text-base sm:text-xs outline-none border transition-all font-mono"
+                  className="flex-1 min-w-0 rounded-xl px-3 py-1.5 text-[13px] sm:text-xs font-sans outline-none border transition-all"
                   style={{
                     background: 'var(--bg-surface)',
                     borderColor: 'var(--border-subtle)',
@@ -1664,7 +1649,7 @@ export default function Notes() {
                 />
               </div>
 
-              {/* Borderless Large HyperOS Title + Word Count + Write/Preview Switch */}
+              {/* Borderless Large HyperOS Title + Word Count + Save Status + Write/Preview Switch */}
               <div className="shrink-0">
                 <input
                   ref={modalTitleRef}
@@ -1676,10 +1661,28 @@ export default function Notes() {
                   }`}
                   style={{ color: 'var(--text-primary)' }}
                 />
-                <div className="flex items-center justify-between gap-2 text-[11px] font-mono mt-0.5" style={{ color: 'var(--text-muted)' }}>
-                  <span>
-                    {wordCount} {wordCount === 1 ? 'word' : 'words'} · {form.description.length} chars
-                  </span>
+                <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5 text-[11px] font-sans mt-0.5 min-w-0" style={{ color: 'var(--text-muted)' }}>
+                  <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
+                    <span>
+                      {wordCount} {wordCount === 1 ? 'word' : 'words'} · {form.description.length} chars
+                    </span>
+                    {editing && (
+                      <span
+                        className="inline-flex items-center gap-0.5 font-semibold"
+                        style={{ color: saveState === 'saved' ? 'var(--accent-color)' : 'var(--text-muted)' }}
+                      >
+                        <span>·</span>
+                        {saveState === 'saving' ? (
+                          <span>Saving…</span>
+                        ) : (
+                          <>
+                            <Check size={10} />
+                            <span>Saved</span>
+                          </>
+                        )}
+                      </span>
+                    )}
+                  </div>
 
                   <div
                     ref={modalTabRef}
@@ -1734,7 +1737,7 @@ export default function Notes() {
                     )
                   }
                   placeholder="Start typing…"
-                  className={`flex-1 w-full min-h-[260px] bg-transparent text-base outline-none resize-none leading-relaxed pt-1${
+                  className={`flex-1 w-full min-h-[260px] bg-transparent text-[15px] outline-none resize-none leading-relaxed pt-1${
                     isNotebook ? ' nb-ruled nb-hand px-2 rounded-2xl' : ''
                   }`}
                   style={{ color: 'var(--text-primary)' }}
@@ -1890,7 +1893,7 @@ export default function Notes() {
               }`}
               style={{ color: 'var(--text-primary)' }}
             />
-            <div className="flex items-center justify-between gap-2 text-[11px] font-mono mt-0.5" style={{ color: 'var(--text-muted)' }}>
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-sans mt-0.5" style={{ color: 'var(--text-muted)' }}>
               <span>
                 {wordCount} {wordCount === 1 ? 'word' : 'words'} · {form.description.length} chars
               </span>
@@ -1983,7 +1986,7 @@ export default function Notes() {
               value={form.tags}
               onChange={(e) => setForm((f) => ({ ...f, tags: e.target.value }))}
               placeholder="# tags (comma-separated)…"
-              className="sm:w-52 rounded-xl px-3 py-1.5 text-base sm:text-xs outline-none border transition-all font-mono"
+              className="sm:w-52 rounded-xl px-3 py-1.5 text-xs font-sans outline-none border transition-all"
               style={{
                 background: 'var(--bg-surface)',
                 borderColor: 'var(--border-subtle)',
@@ -2083,7 +2086,7 @@ export default function Notes() {
           className="fixed bottom-20 md:bottom-24 inset-x-0 mx-auto w-fit max-w-[calc(100vw-24px)] z-[1300] animate-fade-in"
         >
           <div
-            className="flex items-center gap-3 px-4 py-2.5 rounded-2xl border shadow-2xl text-xs font-semibold"
+            className="flex items-center gap-2.5 sm:gap-3 px-3.5 sm:px-4 py-2.5 rounded-2xl border shadow-2xl text-xs font-semibold"
             style={{
               background: 'var(--bg-card-solid)',
               borderColor: 'var(--border-card)',
@@ -2092,12 +2095,12 @@ export default function Notes() {
               WebkitBackdropFilter: 'blur(16px)',
             }}
           >
-            <span>{toast.message}</span>
+            <span className="min-w-0 leading-snug">{toast.message}</span>
             {toast.kind === 'deleted' && toast.noteSnapshots?.length > 0 && (
               <button
                 type="button"
                 onClick={handleUndoDelete}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-[11px] font-bold cursor-pointer transition-transform active:scale-95"
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-[11px] font-bold cursor-pointer transition-transform active:scale-95 shrink-0 whitespace-nowrap"
                 style={{
                   background: 'var(--accent-gradient)',
                   color: 'var(--accent-on-primary, #ffffff)',
@@ -2113,7 +2116,7 @@ export default function Notes() {
                   setToast(null);
                   navigate('/tasks');
                 }}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-[11px] font-bold cursor-pointer transition-transform active:scale-95"
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-[11px] font-bold cursor-pointer transition-transform active:scale-95 shrink-0 whitespace-nowrap"
                 style={{
                   background: 'var(--accent-gradient)',
                   color: 'var(--accent-on-primary, #ffffff)',
@@ -2126,7 +2129,7 @@ export default function Notes() {
               type="button"
               onClick={() => setToast(null)}
               aria-label="Dismiss notification"
-              className="p-1 rounded-lg opacity-65 hover:opacity-100 cursor-pointer"
+              className="p-1 rounded-lg opacity-65 hover:opacity-100 cursor-pointer shrink-0"
               style={{ color: 'var(--text-muted)' }}
             >
               <X size={12} />
