@@ -19,6 +19,7 @@ import {
   MessageSquare,
   MessageSquareHeart,
   ExternalLink,
+  X,
 } from 'lucide-react';
 import { useTheme, THEMES } from '../context/ThemeContext';
 import { useAuth } from '../context/AuthContext';
@@ -151,8 +152,8 @@ function SettingRow({ icon: Icon, label, description, children, onClick, danger 
 
 export default function Settings() {
   const { theme } = useTheme();
-  const { user, deleteAccount, changePassword } = useAuth();
-  const { clearAll } = useData();
+  const { user, verifyPassword, deleteAccount, changePassword } = useAuth();
+  const { tasks, notes, events, clearAll } = useData();
   const {
     settings,
     updateSetting,
@@ -164,10 +165,19 @@ export default function Settings() {
   const modalTimerRef = useRef(null);
   const pwTimerRef = useRef(null);
   const testTimerRef = useRef(null);
+  const clearToastTimerRef = useRef(null);
 
   // Edit Profile & Logout Confirm States
   const [editProfileOpen, setEditProfileOpen] = useState(false);
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
+
+  // Clear Workspace Modal & Toast States
+  const [clearModalOpen, setClearModalOpen] = useState(false);
+  const [clearPassword, setClearPassword] = useState('');
+  const [showClearPassword, setShowClearPassword] = useState(false);
+  const [clearError, setClearError] = useState('');
+  const [clearing, setClearing] = useState(false);
+  const [workspaceToast, setWorkspaceToast] = useState(null);
 
   // Test Alert state
   const [testSent, setTestSent] = useState(false);
@@ -205,6 +215,7 @@ export default function Settings() {
       clearTimeout(modalTimerRef.current);
       clearTimeout(pwTimerRef.current);
       clearTimeout(testTimerRef.current);
+      clearTimeout(clearToastTimerRef.current);
     };
   }, []);
 
@@ -227,6 +238,11 @@ export default function Settings() {
         setPasswordModalOpen(true);
       } else if (modal === 'changelog') {
         setChangelogModalOpen(true);
+      } else if (modal === 'clearWorkspace') {
+        setClearError('');
+        setClearPassword('');
+        setShowClearPassword(false);
+        setClearModalOpen(true);
       } else if (modal === 'deleteAccount') {
         setDeleteError('');
         setDeletePassword('');
@@ -239,6 +255,40 @@ export default function Settings() {
 
   function handleOpenEditProfile() {
     setEditProfileOpen(true);
+  }
+
+  async function handleClearWorkspace(e) {
+    if (e) e.preventDefault();
+    setClearing(true);
+    setClearError('');
+
+    try {
+      const authRes = await verifyPassword(clearPassword);
+      if (!authRes.success) {
+        setClearError(authRes.error || 'Password verification failed. Please try again.');
+        setClearing(false);
+        return;
+      }
+
+      await clearAll();
+      if (playChime) playChime('pop');
+      setClearModalOpen(false);
+      setClearPassword('');
+      setShowClearPassword(false);
+      setClearing(false);
+
+      clearTimeout(clearToastTimerRef.current);
+      setWorkspaceToast({
+        id: Date.now(),
+        message: 'Workspace cleared — all tasks, notes, and events were removed.',
+      });
+      clearToastTimerRef.current = setTimeout(() => {
+        setWorkspaceToast(null);
+      }, 4500);
+    } catch (err) {
+      setClearError(err.message || 'Could not clear workspace. Please try again.');
+      setClearing(false);
+    }
   }
 
   async function handleDeleteAccount(e) {
@@ -764,10 +814,11 @@ export default function Settings() {
             <button
               type="button"
               onClick={() => {
-                if (confirm('Clear all workspace items (tasks, notes, events)? This action cannot be undone.')) {
-                  clearAll();
-                  if (playChime) playChime('pop');
-                }
+                if (playChime) playChime('pop');
+                setClearError('');
+                setClearPassword('');
+                setShowClearPassword(false);
+                setClearModalOpen(true);
               }}
               className="w-full sm:w-auto px-3.5 py-2 min-h-[38px] rounded-xl border text-xs font-semibold text-rose-600 dark:text-rose-400 hover:text-white hover:bg-rose-600 transition-all active:scale-95 cursor-pointer shrink-0 text-center"
               style={{
@@ -855,6 +906,108 @@ export default function Settings() {
         open={logoutConfirmOpen}
         onClose={() => setLogoutConfirmOpen(false)}
       />
+
+      {/* ── Clear Workspace Confirmation Modal (Password Verified) ─ */}
+      <Modal
+        open={clearModalOpen}
+        onClose={() => !clearing && setClearModalOpen(false)}
+        title="Clear Workspace Data"
+      >
+        <div className="space-y-4 sm:space-y-5">
+          <div className="flex items-start gap-3 p-3.5 rounded-2xl border bg-rose-500/10 border-rose-500/25 text-rose-800 dark:text-rose-300">
+            <AlertTriangle size={20} className="shrink-0 text-rose-600 dark:text-rose-400 mt-0.5" />
+            <div className="text-xs space-y-1.5 min-w-0">
+              <p className="font-bold text-rose-900 dark:text-rose-200">
+                This will permanently clear your workspace
+              </p>
+              <p className="opacity-90 leading-relaxed">
+                Removing {tasks.length} {tasks.length === 1 ? 'task' : 'tasks'}, {notes.length} {notes.length === 1 ? 'note' : 'notes'}, and {events.length} {events.length === 1 ? 'event' : 'events'}. Your account, theme, and preferences will remain intact.
+              </p>
+            </div>
+          </div>
+
+          <form onSubmit={handleClearWorkspace} className="space-y-4">
+            <div>
+              <label
+                className="block text-[11px] font-bold uppercase tracking-wider mb-1.5"
+                style={{ color: 'var(--text-muted)' }}
+              >
+                Confirm with your password <span className="text-rose-600 dark:text-rose-400 font-bold">*</span>
+              </label>
+              <div className="relative">
+                <input
+                  type={showClearPassword ? 'text' : 'password'}
+                  value={clearPassword}
+                  onChange={(e) => {
+                    setClearPassword(e.target.value);
+                    setClearError('');
+                  }}
+                  placeholder="Enter your account password"
+                  required
+                  className="w-full rounded-xl px-3.5 py-2.5 pr-10 text-sm outline-none border transition-all"
+                  style={{
+                    background: 'var(--bg-surface)',
+                    borderColor: clearError ? '#f43f5e' : 'var(--border-card)',
+                    color: 'var(--text-primary)',
+                  }}
+                  autoFocus={typeof window !== 'undefined' && window.innerWidth >= 640}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowClearPassword((v) => !v)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--text-primary)] p-1 cursor-pointer"
+                  tabIndex={-1}
+                  aria-label="Toggle password visibility"
+                >
+                  {showClearPassword ? <EyeOff size={15} /> : <Eye size={15} />}
+                </button>
+              </div>
+              <p className="text-[11px] mt-1.5" style={{ color: 'var(--text-muted)' }}>
+                Verifying account <strong className="break-all" style={{ color: 'var(--text-primary)' }}>{user?.email}</strong>
+              </p>
+            </div>
+
+            {clearError && (
+              <div className="p-3 rounded-xl border bg-rose-500/10 border-rose-500/25 text-xs text-rose-700 dark:text-rose-400 font-medium">
+                {clearError}
+              </div>
+            )}
+
+            <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-2 sm:gap-2.5 pt-1">
+              <button
+                type="button"
+                disabled={clearing}
+                onClick={() => setClearModalOpen(false)}
+                className="w-full sm:w-auto px-4 py-2.5 min-h-[42px] rounded-xl border text-xs font-semibold transition-all hover:brightness-110 active:scale-95 disabled:opacity-50 cursor-pointer"
+                style={{
+                  background: 'var(--bg-surface)',
+                  borderColor: 'var(--border-subtle)',
+                  color: 'var(--text-primary)',
+                }}
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={clearing}
+                className="w-full sm:w-auto flex items-center justify-center gap-2 px-5 py-2.5 min-h-[42px] rounded-xl text-xs font-bold text-white bg-rose-600 hover:bg-rose-500 transition-all shadow-md active:scale-95 disabled:opacity-50 cursor-pointer"
+              >
+                {clearing ? (
+                  <>
+                    <Loader2 size={14} className="animate-spin" />
+                    <span>Clearing…</span>
+                  </>
+                ) : (
+                  <>
+                    <Trash2 size={14} />
+                    <span>Clear Workspace</span>
+                  </>
+                )}
+              </button>
+            </div>
+          </form>
+        </div>
+      </Modal>
 
       {/* ── Delete Account Confirmation Modal ─────────────────── */}
       <Modal
@@ -1238,6 +1391,45 @@ export default function Settings() {
           </div>
         </div>
       </Modal>
+
+      {/* ── In-App Notification Toast after Workspace Clear ────── */}
+      {workspaceToast && (
+        <div
+          key={workspaceToast.id}
+          className="fixed bottom-24 md:bottom-8 inset-x-0 mx-auto w-fit max-w-[calc(100vw-24px)] z-[1300] animate-fade-in"
+        >
+          <div
+            className="flex items-center gap-2.5 px-4 py-2.5 rounded-2xl border shadow-2xl text-xs font-semibold"
+            style={{
+              background: 'var(--bg-card-solid)',
+              borderColor: 'var(--border-card)',
+              color: 'var(--text-primary)',
+              backdropFilter: 'blur(16px)',
+              WebkitBackdropFilter: 'blur(16px)',
+            }}
+          >
+            <span
+              className="h-5 w-5 rounded-lg flex items-center justify-center shrink-0"
+              style={{
+                background: 'color-mix(in srgb, var(--accent-color) 16%, var(--bg-surface))',
+                color: 'var(--accent-color)',
+              }}
+            >
+              <Check size={12} strokeWidth={2.8} />
+            </span>
+            <span className="min-w-0 leading-snug">{workspaceToast.message}</span>
+            <button
+              type="button"
+              onClick={() => setWorkspaceToast(null)}
+              aria-label="Dismiss notification"
+              className="p-1 rounded-lg opacity-65 hover:opacity-100 cursor-pointer shrink-0"
+              style={{ color: 'var(--text-muted)' }}
+            >
+              <X size={12} />
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

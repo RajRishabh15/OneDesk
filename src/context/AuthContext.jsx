@@ -7,6 +7,7 @@ import {
   updateProfile as fbUpdateProfile,
   deleteUser,
   reauthenticateWithCredential,
+  reauthenticateWithPopup,
   EmailAuthProvider,
   updatePassword as fbUpdatePassword,
   sendPasswordResetEmail,
@@ -310,6 +311,52 @@ export function AuthProvider({ children }) {
     }
   }
 
+  async function verifyPassword(password) {
+    setAuthError('');
+    const currentUser = auth.currentUser;
+    if (!currentUser) return { success: false, error: 'No user signed in.' };
+
+    const usesPasswordProvider = Boolean(
+      currentUser.providerData?.some((p) => p.providerId === 'password')
+    );
+
+    if (!usesPasswordProvider) {
+      try {
+        const provider = new GoogleAuthProvider();
+        await reauthenticateWithPopup(currentUser, provider);
+        return { success: true };
+      } catch (err) {
+        if (err.code === 'auth/popup-closed-by-user' || err.code === 'auth/cancelled-popup-request') {
+          return { success: false, error: 'Verification popup was closed before completing.' };
+        }
+        return { success: false, error: friendlyError(err.code) };
+      }
+    }
+
+    if (!password) {
+      return {
+        success: false,
+        requiresPassword: true,
+        error: 'Please enter your account password to confirm clearing your workspace.',
+      };
+    }
+
+    try {
+      const credential = EmailAuthProvider.credential(currentUser.email, password);
+      await reauthenticateWithCredential(currentUser, credential);
+      return { success: true };
+    } catch (err) {
+      return {
+        success: false,
+        requiresPassword: true,
+        error:
+          err.code === 'auth/wrong-password' || err.code === 'auth/invalid-credential'
+            ? 'Incorrect password. Please try again.'
+            : friendlyError(err.code),
+      };
+    }
+  }
+
   async function deleteAccount(password = '', onBeforeDelete = null) {
     setAuthError('');
     if (!auth.currentUser) return { success: false, error: 'No user signed in' };
@@ -457,7 +504,7 @@ export function AuthProvider({ children }) {
   }
 
   return (
-    <AuthContext.Provider value={{ user, loading, authError, clearAuthError, login, signup, logout, updateProfile, deleteAccount, changePassword, resetPassword, signInWithGoogle }}>
+    <AuthContext.Provider value={{ user, loading, authError, clearAuthError, login, signup, logout, updateProfile, verifyPassword, deleteAccount, changePassword, resetPassword, signInWithGoogle }}>
       {children}
     </AuthContext.Provider>
   );
