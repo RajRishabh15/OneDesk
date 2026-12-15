@@ -10,6 +10,9 @@ import {
   ArrowUpDown,
   RotateCcw,
   Trash2,
+  ChevronDown,
+  FolderOpen,
+  SlidersHorizontal,
 } from 'lucide-react';
 import Modal from '../components/Modal';
 import TaskCard from '../components/TaskCard';
@@ -46,7 +49,10 @@ export default function Tasks() {
 
   const [view, setView] = useState('list');
   const [statusFilter, setStatusFilter] = useState('All');
+  const [priorityFilter, setPriorityFilter] = useState('All');
+  const [categoryFilter, setCategoryFilter] = useState('All');
   const [sortBy, setSortBy] = useState('default'); // 'default' | 'priority' | 'dueDate'
+  const [filterMenuOpen, setFilterMenuOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState(null);
@@ -58,10 +64,31 @@ export default function Tasks() {
   const toastTimerRef = useRef(null);
   const statusTabsRef = useRef(null);
   const viewToggleRef = useRef(null);
+  const filterMenuRef = useRef(null);
 
   useEffect(() => {
     return () => clearTimeout(toastTimerRef.current);
   }, []);
+
+  useEffect(() => {
+    if (!filterMenuOpen) return;
+    function onPointerDown(e) {
+      if (filterMenuRef.current && !filterMenuRef.current.contains(e.target)) {
+        setFilterMenuOpen(false);
+      }
+    }
+    function onKeyDown(e) {
+      if (e.key === 'Escape') {
+        setFilterMenuOpen(false);
+      }
+    }
+    document.addEventListener('pointerdown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [filterMenuOpen]);
 
   useEffect(() => {
     if (location.state?.createTask) {
@@ -96,16 +123,14 @@ export default function Tasks() {
     });
   }
 
-  function cycleSort() {
-    if (playChime) playChime('pop');
-    setSortBy((prev) => (prev === 'default' ? 'priority' : prev === 'priority' ? 'dueDate' : 'default'));
-  }
-
   function resetAllFilters() {
     if (playChime) playChime('pop');
     setStatusFilter('All');
+    setPriorityFilter('All');
+    setCategoryFilter('All');
     setSortBy('default');
     setQuery('');
+    setFilterMenuOpen(false);
   }
 
   function handleSoftDeleteTask(taskId) {
@@ -135,11 +160,30 @@ export default function Tasks() {
   }
 
   const sortLabel = sortBy === 'priority' ? 'Priority' : sortBy === 'dueDate' ? 'Due date' : 'Order';
+  const taskCategories = useMemo(() => {
+    const set = new Set(tasks.map((t) => (t.category || '').trim()).filter(Boolean));
+    return ['All', ...Array.from(set)];
+  }, [tasks]);
+  const hasActiveMenuFilter = priorityFilter !== 'All' || categoryFilter !== 'All' || sortBy !== 'default';
+  const activeFilterButtonLabel =
+    priorityFilter !== 'All'
+      ? priorityFilter
+      : categoryFilter !== 'All'
+      ? categoryFilter
+      : sortBy !== 'default'
+      ? sortLabel
+      : 'Filter';
 
   const filtered = useMemo(() => {
     let list = tasks;
     if (statusFilter !== 'All') {
       list = list.filter((t) => t.status === statusFilter);
+    }
+    if (priorityFilter !== 'All') {
+      list = list.filter((t) => (t.priority || 'Medium') === priorityFilter);
+    }
+    if (categoryFilter !== 'All') {
+      list = list.filter((t) => (t.category || 'General') === categoryFilter);
     }
     if (query.trim()) {
       const q = query.toLowerCase();
@@ -162,7 +206,7 @@ export default function Tasks() {
       });
     }
     return list;
-  }, [tasks, statusFilter, query, sortBy]);
+  }, [tasks, statusFilter, priorityFilter, categoryFilter, query, sortBy]);
 
   const completedCount = tasks.filter((t) => t.status === 'Completed').length;
   const pct = tasks.length ? Math.round((completedCount / tasks.length) * 100) : 0;
@@ -391,21 +435,201 @@ export default function Tasks() {
           })}
         </div>
 
-        {/* Sort Control (Mobile & Desktop) */}
-        <button
-          type="button"
-          onClick={cycleSort}
-          title={`Sort: ${sortLabel}`}
-          className="inline-flex items-center gap-1.5 h-10 px-2.5 sm:px-3 rounded-2xl border text-xs font-bold transition-all hover:brightness-110 active:scale-95 cursor-pointer shrink-0"
-          style={{
-            background: 'var(--bg-surface)',
-            borderColor: sortBy !== 'default' ? 'var(--accent-color)' : 'var(--border-card)',
-            color: sortBy !== 'default' ? 'var(--accent-color)' : 'var(--text-primary)',
-          }}
-        >
-          <ArrowUpDown size={13} style={{ color: 'var(--accent-color)' }} />
-          <span className="hidden sm:inline">{sortLabel}</span>
-        </button>
+        {/* Notes-Style Filter & Sort Dropdown Menu (Mobile & Desktop) */}
+        <div className="relative shrink-0" ref={filterMenuRef}>
+          <button
+            type="button"
+            onClick={() => {
+              if (playChime) playChime('pop');
+              setFilterMenuOpen((v) => !v);
+            }}
+            title="Filter & sort tasks"
+            className="inline-flex items-center gap-1.5 h-10 px-3 rounded-2xl border text-xs font-bold transition-all hover:brightness-110 active:scale-95 cursor-pointer"
+            style={{
+              background: hasActiveMenuFilter
+                ? 'color-mix(in srgb, var(--accent-color) 12%, var(--bg-surface))'
+                : 'var(--bg-surface)',
+              borderColor: hasActiveMenuFilter || filterMenuOpen ? 'var(--accent-color)' : 'var(--border-card)',
+              color: hasActiveMenuFilter ? 'var(--accent-color)' : 'var(--text-primary)',
+            }}
+          >
+            <SlidersHorizontal size={13} style={{ color: 'var(--accent-color)' }} />
+            <span className="hidden sm:inline max-w-[96px] truncate">{activeFilterButtonLabel}</span>
+            <ChevronDown
+              size={13}
+              className={`shrink-0 transition-transform duration-200 ${filterMenuOpen ? 'rotate-180' : ''}`}
+              style={{ color: hasActiveMenuFilter ? 'var(--accent-color)' : 'var(--text-muted)' }}
+            />
+          </button>
+
+          {filterMenuOpen && (
+            <div
+              className="absolute right-0 top-full mt-2 w-64 max-w-[calc(100vw-2rem)] rounded-3xl border p-2 shadow-2xl space-y-1 z-40 animate-menu-pop max-h-[70dvh] overflow-y-auto custom-scrollbar"
+              style={{
+                background: 'var(--bg-card-solid)',
+                borderColor: 'var(--border-card)',
+                backdropFilter: 'blur(16px)',
+                WebkitBackdropFilter: 'blur(16px)',
+              }}
+            >
+              {/* Header + Quick Reset */}
+              <div className="flex items-center justify-between px-2.5 py-1">
+                <span className="text-[10px] font-bold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
+                  Priority
+                </span>
+                {hasActiveMenuFilter && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (playChime) playChime('pop');
+                      setPriorityFilter('All');
+                      setCategoryFilter('All');
+                      setSortBy('default');
+                      setFilterMenuOpen(false);
+                    }}
+                    className="text-[10.5px] font-bold hover:underline cursor-pointer"
+                    style={{ color: 'var(--accent-color)' }}
+                  >
+                    Reset
+                  </button>
+                )}
+              </div>
+
+              {[
+                { id: 'All', label: 'All priorities', dot: null },
+                { id: 'High', label: 'High priority', dot: '#f43f5e' },
+                { id: 'Medium', label: 'Medium priority', dot: '#f59e0b' },
+                { id: 'Low', label: 'Low priority', dot: '#10b981' },
+              ].map((p) => {
+                const count =
+                  p.id === 'All'
+                    ? tasks.length
+                    : tasks.filter((t) => (t.priority || 'Medium') === p.id).length;
+                const active = priorityFilter === p.id;
+                return (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() => {
+                      if (playChime) playChime('pop');
+                      setPriorityFilter(p.id);
+                      setFilterMenuOpen(false);
+                    }}
+                    className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-2xl text-xs font-semibold transition-all cursor-pointer"
+                    style={
+                      active
+                        ? {
+                            background: 'color-mix(in srgb, var(--accent-color) 14%, var(--bg-surface))',
+                            color: 'var(--accent-color)',
+                          }
+                        : {
+                            background: 'transparent',
+                            color: 'var(--text-primary)',
+                          }
+                    }
+                  >
+                    <span className="flex items-center gap-2 truncate">
+                      {p.dot ? (
+                        <span className="w-2 h-2 rounded-full shrink-0" style={{ background: p.dot }} />
+                      ) : (
+                        <SlidersHorizontal size={12} className="shrink-0 opacity-75" />
+                      )}
+                      <span className="truncate">{p.label}</span>
+                    </span>
+                    <span className="text-[11px] font-mono opacity-75 shrink-0">{count}</span>
+                  </button>
+                );
+              })}
+
+              {/* Categories Section */}
+              {taskCategories.length > 1 && (
+                <>
+                  <div className="my-1 border-t" style={{ borderColor: 'var(--border-subtle)' }} />
+                  <div className="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
+                    Category
+                  </div>
+                  {taskCategories.map((cat) => {
+                    const count =
+                      cat === 'All'
+                        ? tasks.length
+                        : tasks.filter((t) => (t.category || 'General') === cat).length;
+                    const active = categoryFilter === cat;
+                    return (
+                      <button
+                        key={cat}
+                        type="button"
+                        onClick={() => {
+                          if (playChime) playChime('pop');
+                          setCategoryFilter(cat);
+                          setFilterMenuOpen(false);
+                        }}
+                        className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-2xl text-xs font-semibold transition-all cursor-pointer"
+                        style={
+                          active
+                            ? {
+                                background: 'color-mix(in srgb, var(--accent-color) 14%, var(--bg-surface))',
+                                color: 'var(--accent-color)',
+                              }
+                            : {
+                                background: 'transparent',
+                                color: 'var(--text-primary)',
+                              }
+                        }
+                      >
+                        <span className="flex items-center gap-2 truncate">
+                          <FolderOpen size={13} className="shrink-0 opacity-75" />
+                          <span className="truncate">{cat === 'All' ? 'All categories' : cat}</span>
+                        </span>
+                        <span className="text-[11px] font-mono opacity-75 shrink-0">{count}</span>
+                      </button>
+                    );
+                  })}
+                </>
+              )}
+
+              {/* Sort By Section */}
+              <div className="my-1 border-t" style={{ borderColor: 'var(--border-subtle)' }} />
+              <div className="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
+                Sort by
+              </div>
+              {[
+                { id: 'default', label: 'Default order' },
+                { id: 'priority', label: 'Priority (High → Low)' },
+                { id: 'dueDate', label: 'Due date (Soonest)' },
+              ].map((opt) => {
+                const active = sortBy === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => {
+                      if (playChime) playChime('pop');
+                      setSortBy(opt.id);
+                      setFilterMenuOpen(false);
+                    }}
+                    className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-2xl text-xs font-semibold transition-all cursor-pointer"
+                    style={
+                      active
+                        ? {
+                            background: 'color-mix(in srgb, var(--accent-color) 14%, var(--bg-surface))',
+                            color: 'var(--accent-color)',
+                          }
+                        : {
+                            background: 'transparent',
+                            color: 'var(--text-primary)',
+                          }
+                    }
+                  >
+                    <span className="flex items-center gap-2 truncate">
+                      <ArrowUpDown size={12} className="shrink-0 opacity-75" />
+                      <span className="truncate">{opt.label}</span>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
 
         {/* View Switcher Toggle (List / Kanban) */}
         <div
@@ -489,6 +713,58 @@ export default function Tasks() {
         )}
       </div>
 
+      {/* Active Filter Pill Banner (matches Notes UI) */}
+      {hasActiveMenuFilter && (
+        <div className="flex flex-wrap items-center gap-2">
+          {priorityFilter !== 'All' && (
+            <button
+              type="button"
+              onClick={() => setPriorityFilter('All')}
+              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border text-[11px] font-bold cursor-pointer active:scale-95"
+              style={{
+                background: 'color-mix(in srgb, var(--accent-color) 14%, var(--bg-surface))',
+                borderColor: 'var(--accent-color)',
+                color: 'var(--accent-color)',
+              }}
+            >
+              <span>{priorityFilter} priority</span>
+              <X size={11} />
+            </button>
+          )}
+          {categoryFilter !== 'All' && (
+            <button
+              type="button"
+              onClick={() => setCategoryFilter('All')}
+              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border text-[11px] font-bold cursor-pointer active:scale-95"
+              style={{
+                background: 'color-mix(in srgb, var(--accent-color) 14%, var(--bg-surface))',
+                borderColor: 'var(--accent-color)',
+                color: 'var(--accent-color)',
+              }}
+            >
+              <span>{categoryFilter}</span>
+              <X size={11} />
+            </button>
+          )}
+          {sortBy !== 'default' && (
+            <button
+              type="button"
+              onClick={() => setSortBy('default')}
+              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border text-[11px] font-bold cursor-pointer active:scale-95"
+              style={{
+                background: 'var(--bg-surface)',
+                borderColor: 'var(--border-card)',
+                color: 'var(--text-primary)',
+              }}
+            >
+              <ArrowUpDown size={10} style={{ color: 'var(--accent-color)' }} />
+              <span>Sort: {sortLabel}</span>
+              <X size={11} />
+            </button>
+          )}
+        </div>
+      )}
+
       {/* ── Task Content (List for Mobile, List/Kanban for Big Screens) ── */}
       {tasks.length === 0 ? (
         <Card className="p-8 sm:p-12 text-center rounded-3xl" hover={false}>
@@ -531,7 +807,7 @@ export default function Tasks() {
           </div>
 
           {/* Big Screen Devices Only: Interactive 3-Column Kanban Board */}
-          <div data-odee-target="tasks-list" className="hidden md:grid gap-4 md:grid-cols-3">
+          <div data-odee-target="tasks-list" className="hidden md:grid gap-4 md:grid-cols-3 items-start">
             {columns.map((col) => {
               const colTasks = filtered.filter((t) => t.status === col);
               return (
@@ -570,7 +846,7 @@ export default function Tasks() {
                     </span>
                   </div>
 
-                  <div className="flex-1 space-y-2 overflow-y-auto">
+                  <div className="flex-1 space-y-2.5">
                     {colTasks.length === 0 ? (
                       <div
                         className="h-24 rounded-2xl border border-dashed flex items-center justify-center text-[11px]"
@@ -583,6 +859,7 @@ export default function Tasks() {
                         <TaskCard
                           key={task.id}
                           task={task}
+                          compact
                           draggable
                           onDragStart={() => setDragId(task.id)}
                           onToggleComplete={toggleComplete}
