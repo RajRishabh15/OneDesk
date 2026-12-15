@@ -22,7 +22,6 @@ import {
   X,
   Download,
   Smartphone,
-  MoreVertical,
 } from 'lucide-react';
 import { useTheme, THEMES } from '../context/ThemeContext';
 import { useAuth } from '../context/AuthContext';
@@ -213,8 +212,8 @@ export default function Settings() {
   // Latest Updates & App Install States
   const [changelogModalOpen, setChangelogModalOpen] = useState(false);
   const [installState, setInstallState] = useState(() => getInstallSnapshot());
-  const [installGuideOpen, setInstallGuideOpen] = useState(false);
   const [installingApp, setInstallingApp] = useState(false);
+  const [installHint, setInstallHint] = useState('');
 
   const currentBuddyName = (settings?.odeeName || '').trim() || 'Odee';
   const currentBuddyTheme = getOdeeTheme(settings?.odeeTheme || 'sky-mint');
@@ -268,29 +267,29 @@ export default function Settings() {
 
   async function handleInstallApp() {
     if (playChime) playChime('pop');
-    if (installState.canPrompt) {
-      setInstallingApp(true);
-      try {
-        const outcome = await triggerAppInstall();
-        if (outcome === 'accepted') {
-          if (playChime) playChime('success');
-          setInstallGuideOpen(false);
-          clearTimeout(clearToastTimerRef.current);
-          setWorkspaceToast({
-            id: Date.now(),
-            message: 'OneDesk app installed! Launch it anytime from your home screen.',
-          });
-          clearToastTimerRef.current = setTimeout(() => setWorkspaceToast(null), 4500);
-          return;
-        }
-        if (outcome === 'unavailable') {
-          setInstallGuideOpen(true);
-        }
-      } finally {
-        setInstallingApp(false);
+    setInstallHint('');
+    setInstallingApp(true);
+    try {
+      const outcome = await triggerAppInstall();
+      if (outcome === 'accepted') {
+        if (playChime) playChime('success');
+        clearTimeout(clearToastTimerRef.current);
+        setWorkspaceToast({
+          id: Date.now(),
+          message: 'OneDesk app installed! Launch it anytime from your home screen.',
+        });
+        clearToastTimerRef.current = setTimeout(() => setWorkspaceToast(null), 4500);
+        return;
       }
-    } else {
-      setInstallGuideOpen(true);
+      if (outcome === 'unavailable') {
+        setInstallHint(
+          installState.isIos
+            ? 'Safari requires Share → Add to Home Screen to install web apps on iPhone/iPad.'
+            : 'Chrome has not unlocked the instant prompt for this tab yet — tap Chrome’s ⋮ menu → Install app.'
+        );
+      }
+    } finally {
+      setInstallingApp(false);
     }
   }
 
@@ -775,12 +774,25 @@ export default function Settings() {
               ) : (
                 <>
                   <Download size={14} />
-                  <span>{installState.canPrompt ? 'Install App' : 'Get Mobile App'}</span>
+                  <span>Install App</span>
                 </>
               )}
             </button>
           )}
         </div>
+
+        {installHint && !installState.isInstalled && (
+          <div
+            className="mt-3 px-3.5 py-2.5 rounded-2xl border text-[11.5px] leading-relaxed"
+            style={{
+              background: 'var(--bg-surface)',
+              borderColor: 'var(--border-subtle)',
+              color: 'var(--text-muted)',
+            }}
+          >
+            {installHint}
+          </div>
+        )}
       </SettingCard>
 
       {/* ── 5. App Info ────────────────────────────────────── */}
@@ -1496,137 +1508,6 @@ export default function Settings() {
             >
               Close
             </button>
-          </div>
-        </div>
-      </Modal>
-
-      {/* ── Mobile Chrome App Install Guide Modal ─────────────── */}
-      <Modal
-        open={installGuideOpen}
-        onClose={() => setInstallGuideOpen(false)}
-        title="Download OneDesk App"
-      >
-        <div className="space-y-4">
-          <div
-            className="flex items-start gap-3 p-3.5 rounded-2xl border"
-            style={{
-              background: 'color-mix(in srgb, var(--accent-color) 8%, var(--bg-surface))',
-              borderColor: 'var(--border-subtle)',
-            }}
-          >
-            <div
-              className="w-9 h-9 rounded-xl border flex items-center justify-center shrink-0"
-              style={{
-                background: 'var(--bg-card-solid)',
-                borderColor: 'var(--border-card)',
-                color: 'var(--accent-color)',
-              }}
-            >
-              <Smartphone size={17} />
-            </div>
-            <div className="text-xs space-y-1 min-w-0">
-              <p className="font-bold" style={{ color: 'var(--text-primary)' }}>
-                Install on Android Chrome in 3 quick taps
-              </p>
-              <p className="leading-relaxed" style={{ color: 'var(--text-muted)' }}>
-                OneDesk installs directly as a fast, full-screen web app — no app store download required.
-              </p>
-            </div>
-          </div>
-
-          <div className="space-y-2">
-            {[
-              {
-                step: '1',
-                title: 'Open the Chrome menu',
-                desc: 'Tap the three-dot button (⋮) in the top-right corner of Mobile Chrome.',
-                icon: MoreVertical,
-              },
-              {
-                step: '2',
-                title: 'Tap “Add to Home screen” or “Install app”',
-                desc: 'Choose “Install app” (or “Add to Home screen” → “Install”) from the Chrome menu.',
-                icon: Download,
-              },
-              {
-                step: '3',
-                title: 'Launch from your home screen',
-                desc: 'OneDesk will appear alongside your apps and open in full screen without browser bars.',
-                icon: Check,
-              },
-            ].map((item) => {
-              const StepIcon = item.icon;
-              return (
-                <div
-                  key={item.step}
-                  className="flex items-start gap-3 p-3 rounded-2xl border"
-                  style={{
-                    background: 'var(--bg-surface)',
-                    borderColor: 'var(--border-subtle)',
-                  }}
-                >
-                  <span
-                    className="h-6 w-6 rounded-full flex items-center justify-center text-[11px] font-bold shrink-0 mt-0.5"
-                    style={{
-                      background: 'var(--accent-gradient)',
-                      color: 'var(--accent-on-primary, #ffffff)',
-                    }}
-                  >
-                    {item.step}
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <p className="text-xs font-bold flex items-center gap-1.5" style={{ color: 'var(--text-primary)' }}>
-                      <span>{item.title}</span>
-                      <StepIcon size={12} className="shrink-0 opacity-70" style={{ color: 'var(--accent-color)' }} />
-                    </p>
-                    <p className="text-[11px] mt-0.5 leading-relaxed" style={{ color: 'var(--text-muted)' }}>
-                      {item.desc}
-                    </p>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-
-          {installState.isIos && (
-            <div
-              className="p-3 rounded-2xl border text-[11px] leading-relaxed"
-              style={{
-                background: 'var(--bg-surface)',
-                borderColor: 'var(--border-subtle)',
-                color: 'var(--text-muted)',
-              }}
-            >
-              <strong style={{ color: 'var(--text-primary)' }}>On iPhone / iPad Safari:</strong> Tap the{' '}
-              <strong style={{ color: 'var(--text-primary)' }}>Share</strong> button at the bottom and choose{' '}
-              <strong style={{ color: 'var(--text-primary)' }}>Add to Home Screen</strong>.
-            </div>
-          )}
-
-          <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-2 pt-1">
-            <button
-              type="button"
-              onClick={() => setInstallGuideOpen(false)}
-              className="w-full sm:w-auto px-4 py-2.5 min-h-[40px] rounded-2xl border text-xs font-semibold transition-all hover:brightness-110 active:scale-95 cursor-pointer"
-              style={{
-                background: 'var(--bg-surface)',
-                borderColor: 'var(--border-subtle)',
-                color: 'var(--text-primary)',
-              }}
-            >
-              Got it
-            </button>
-            {installState.canPrompt && (
-              <button
-                type="button"
-                disabled={installingApp}
-                onClick={handleInstallApp}
-                className="btn-glass-primary w-full sm:w-auto px-5 py-2.5 min-h-[40px] rounded-2xl text-xs font-bold shadow-md cursor-pointer"
-              >
-                <Download size={14} />
-                <span>Install Now</span>
-              </button>
-            )}
           </div>
         </div>
       </Modal>

@@ -1,4 +1,5 @@
 {
+  "id": "/",
   "name": "OneDesk",
   "short_name": "OneDesk",
   "description": "Personal workspace for tasks, notes, calendar events, focus breaks, and Odee Buddy.",
@@ -19,7 +20,13 @@
       "src": "/icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }

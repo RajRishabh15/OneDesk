@@ -1,4 +1,5 @@
-let deferredInstallPrompt = null;
+let deferredInstallPrompt =
+  typeof window !== 'undefined' ? window.__onedeskInstallPrompt || null : null;
 let initialized = false;
 let isInstalledState = checkIsStandalone();
 const listeners = new Set();
@@ -6,6 +7,7 @@ const listeners = new Set();
 function checkIsStandalone() {
   if (typeof window === 'undefined') return false;
   return (
+    window.__onedeskAppInstalled === true ||
     window.matchMedia?.('(display-mode: standalone)').matches === true ||
     window.navigator?.standalone === true
   );
@@ -25,7 +27,19 @@ function getPlatformFlags() {
   return { isIos, isAndroid, isChrome, isMobile };
 }
 
+function syncFromGlobal() {
+  if (typeof window === 'undefined') return;
+  if (window.__onedeskInstallPrompt && !deferredInstallPrompt) {
+    deferredInstallPrompt = window.__onedeskInstallPrompt;
+  }
+  if (window.__onedeskAppInstalled) {
+    isInstalledState = true;
+    deferredInstallPrompt = null;
+  }
+}
+
 function notifyListeners() {
+  syncFromGlobal();
   const snapshot = getInstallSnapshot();
   listeners.forEach((cb) => {
     try {
@@ -37,6 +51,7 @@ function notifyListeners() {
 }
 
 export function getInstallSnapshot() {
+  syncFromGlobal();
   const flags = getPlatformFlags();
   return {
     canPrompt: Boolean(deferredInstallPrompt),
@@ -50,17 +65,54 @@ export function subscribeInstallState(listener) {
   return () => listeners.delete(listener);
 }
 
+async function waitForInstallPrompt(timeoutMs = 1200) {
+  syncFromGlobal();
+  if (deferredInstallPrompt) return deferredInstallPrompt;
+  if (typeof window === 'undefined') return null;
+
+  return new Promise((resolve) => {
+    let settled = false;
+    const finish = (promptObj) => {
+      if (settled) return;
+      settled = true;
+      window.removeEventListener('beforeinstallprompt', onPrompt);
+      window.removeEventListener('onedesk:install-ready', onReady);
+      clearTimeout(timer);
+      resolve(promptObj);
+    };
+    const onPrompt = (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      window.__onedeskInstallPrompt = e;
+      finish(e);
+    };
+    const onReady = () => {
+      syncFromGlobal();
+      if (deferredInstallPrompt) finish(deferredInstallPrompt);
+    };
+    window.addEventListener('beforeinstallprompt', onPrompt);
+    window.addEventListener('onedesk:install-ready', onReady);
+    const timer = setTimeout(() => finish(null), timeoutMs);
+  });
+}
+
 export async function triggerAppInstall() {
-  if (!deferredInstallPrompt) {
+  const promptEvent = await waitForInstallPrompt(1200);
+  if (!promptEvent) {
     return 'unavailable';
   }
-  const promptEvent = deferredInstallPrompt;
   try {
     await promptEvent.prompt();
     const result = await promptEvent.userChoice;
     deferredInstallPrompt = null;
+    if (typeof window !== 'undefined') {
+      window.__onedeskInstallPrompt = null;
+    }
     if (result?.outcome === 'accepted') {
       isInstalledState = true;
+      if (typeof window !== 'undefined') {
+        window.__onedeskAppInstalled = true;
+      }
     }
     notifyListeners();
     return result?.outcome || 'dismissed';
@@ -73,15 +125,22 @@ export async function triggerAppInstall() {
 export function initPwaInstallListener() {
   if (initialized || typeof window === 'undefined') return;
   initialized = true;
+  syncFromGlobal();
 
   window.addEventListener('beforeinstallprompt', (e) => {
     e.preventDefault();
     deferredInstallPrompt = e;
+    window.__onedeskInstallPrompt = e;
     notifyListeners();
   });
 
+  window.addEventListener('onedesk:install-ready', notifyListeners);
+  window.addEventListener('onedesk:app-installed', notifyListeners);
+
   window.addEventListener('appinstalled', () => {
     deferredInstallPrompt = null;
+    window.__onedeskInstallPrompt = null;
+    window.__onedeskAppInstalled = true;
     isInstalledState = true;
     notifyListeners();
   });
@@ -95,8 +154,6 @@ export function initPwaInstallListener() {
   }
 
   if ('serviceWorker' in navigator) {
-    window.addEventListener('load', () => {
-      navigator.serviceWorker.register('/sw.js').catch(() => undefined);
-    });
+    navigator.serviceWorker.register('/sw.js').catch(() => undefined);
   }
 }
