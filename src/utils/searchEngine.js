@@ -187,7 +187,7 @@ export const ACTION_ITEMS = [
     id: 'action-toggle-quotes',
     label: 'Toggle Top Bar Hourly Quotes',
     description: 'Switch between unified quote bar and divided corner bubble bars',
-    keywords: ['quote', 'quotes', 'hourly quote', 'typewriter', 'top bar', 'split nav', 'divide', 'join', 'bubble bar', 'thought of the hour'],
+    keywords: ['quote', 'quotes', 'hourly quote', 'typewriter', 'top bar', 'split', 'split nav', 'split bar', 'navbar', 'divide', 'join', 'bubble bar', 'thought of the hour'],
     icon: Quote,
     action: 'toggleTopBarQuotes',
     color: '#818cf8',

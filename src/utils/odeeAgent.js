@@ -616,7 +616,7 @@ async function executeOdeeLocalRule(rawInput, ctx) {
   }
 
   // 9. Settings & UI Toggles
-  if (/\b(quote|quotes|split\s*nav|top\s*bar)\b/.test(q)) {
+  if (/\b(quote|quotes|split\s*nav|split\s*bar|top\s*bar|top\s*navbar|split\s+(the\s+)?(top\s+)?(bar|nav|navbar))\b/.test(q)) {
     if (ctx?.isMobile) {
       if (playChime) playChime('curious');
       return {
