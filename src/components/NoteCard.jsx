@@ -1,4 +1,5 @@
 import { useState, useMemo, useRef, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Pin,
   Pencil,
@@ -12,6 +13,7 @@ import {
   MoreHorizontal,
   Plus,
   Send,
+  Share2,
 } from 'lucide-react';
 import Card from './Card';
 
@@ -102,6 +104,7 @@ export default function NoteCard({
   onAddChecklistItem,
   onDuplicate,
   onSendToTasks,
+  onShare,
   onTagClick,
   layout = 'grid',
   isNotebook,
@@ -112,9 +115,11 @@ export default function NoteCard({
 }) {
   const [copied, setCopied] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [menuPos, setMenuPos] = useState(null);
   const [addingItem, setAddingItem] = useState(false);
   const [newItemText, setNewItemText] = useState('');
-  const menuRef = useRef(null);
+  const menuBtnRef = useRef(null);
+  const menuPanelRef = useRef(null);
   const longPressTimerRef = useRef(null);
   const longPressTriggeredRef = useRef(false);
   const touchStartPosRef = useRef({ x: 0, y: 0 });
@@ -123,13 +128,51 @@ export default function NoteCard({
   useEffect(() => {
     if (!menuOpen) return;
     function onPointerDown(e) {
-      if (menuRef.current && !menuRef.current.contains(e.target)) {
-        setMenuOpen(false);
+      if (
+        menuBtnRef.current?.contains(e.target) ||
+        menuPanelRef.current?.contains(e.target)
+      ) {
+        return;
       }
+      setMenuOpen(false);
+    }
+    function onKeyDown(e) {
+      if (e.key === 'Escape') setMenuOpen(false);
+    }
+    function onScrollOrResize() {
+      setMenuOpen(false);
     }
     document.addEventListener('pointerdown', onPointerDown);
-    return () => document.removeEventListener('pointerdown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    window.addEventListener('scroll', onScrollOrResize, true);
+    window.addEventListener('resize', onScrollOrResize);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('scroll', onScrollOrResize, true);
+      window.removeEventListener('resize', onScrollOrResize);
+    };
   }, [menuOpen]);
+
+  function handleToggleMenu(e) {
+    e.stopPropagation();
+    if (menuOpen) {
+      setMenuOpen(false);
+      return;
+    }
+    const rect = menuBtnRef.current?.getBoundingClientRect();
+    if (rect) {
+      const menuW = 176;
+      const estH = 276;
+      const openUp = rect.top > estH + 16 && rect.bottom + estH + 16 > window.innerHeight;
+      const left = Math.max(12, Math.min(rect.right - menuW, window.innerWidth - menuW - 12));
+      const top = openUp
+        ? Math.max(12, rect.top - estH - 6)
+        : Math.min(window.innerHeight - estH - 12, rect.bottom + 6);
+      setMenuPos({ left, top });
+    }
+    setMenuOpen(true);
+  }
 
   useEffect(() => {
     return () => clearTimeout(longPressTimerRef.current);
@@ -270,10 +313,10 @@ export default function NoteCard({
       onTouchEnd={handleTouchEnd}
       onTouchCancel={handleTouchEnd}
       className={`relative flex ${
-        isList ? 'flex-row items-center justify-between gap-3.5' : 'flex-col justify-between break-inside-avoid'
-      } rounded-2xl sm:rounded-3xl p-3.5 sm:p-4 transition-all duration-200 group cursor-pointer hover:brightness-[1.03] active:scale-[0.99] min-w-0 ${
-        menuOpen ? 'z-30' : ''
-      }${isNotebook ? ` nb-dog-ear${note.pinned ? ` ${nbWashiClass} mt-3` : ''}` : ''}`}
+        isList ? 'flex-row items-center justify-between gap-3.5' : 'flex-col justify-between break-inside-avoid overflow-hidden'
+      } rounded-2xl sm:rounded-3xl p-3.5 sm:p-4 transition-all duration-200 group cursor-pointer hover:brightness-[1.03] active:scale-[0.99] min-w-0${
+        isNotebook ? ` nb-dog-ear${note.pinned ? ` ${nbWashiClass} mt-3` : ''}` : ''
+      }`}
       style={{
         background: isNotebook
           ? undefined
@@ -537,13 +580,11 @@ export default function NoteCard({
           </div>
 
           {!selectMode && (
-            <div className="relative shrink-0" ref={menuRef}>
+            <div className="relative shrink-0">
               <button
+                ref={menuBtnRef}
                 type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setMenuOpen((v) => !v);
-                }}
+                onClick={handleToggleMenu}
                 aria-label="Note actions"
                 className="h-6 w-6 flex items-center justify-center rounded-lg opacity-65 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 transition-opacity hover:bg-[var(--bg-surface)] cursor-pointer"
                 style={{
@@ -554,95 +595,116 @@ export default function NoteCard({
                 <MoreHorizontal size={13} />
               </button>
 
-              {menuOpen && (
-                <div
-                  onClick={(e) => e.stopPropagation()}
-                  className="absolute bottom-full right-0 mb-1.5 w-44 rounded-2xl border p-1.5 shadow-2xl space-y-0.5 animate-menu-pop z-40"
-                  style={{
-                    background: 'var(--bg-card-solid)',
-                    borderColor: 'var(--border-card)',
-                    backdropFilter: 'blur(16px)',
-                    WebkitBackdropFilter: 'blur(16px)',
-                  }}
-                >
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setMenuOpen(false);
-                      onEdit(note);
+              {menuOpen &&
+                menuPos &&
+                typeof document !== 'undefined' &&
+                createPortal(
+                  <div
+                    ref={menuPanelRef}
+                    onClick={(e) => e.stopPropagation()}
+                    className="fixed w-44 rounded-2xl border p-1.5 shadow-2xl space-y-0.5 animate-menu-pop z-[1200]"
+                    style={{
+                      left: `${menuPos.left}px`,
+                      top: `${menuPos.top}px`,
+                      background: 'var(--bg-card-solid)',
+                      borderColor: 'var(--border-card)',
+                      backdropFilter: 'blur(16px)',
+                      WebkitBackdropFilter: 'blur(16px)',
                     }}
-                    className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-xs font-semibold hover:bg-[var(--bg-surface)] transition-colors cursor-pointer text-left"
-                    style={{ color: 'var(--text-primary)' }}
                   >
-                    <Pencil size={12} style={{ color: 'var(--accent-color)' }} />
-                    <span>Edit note</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      setMenuOpen(false);
-                      handleCopy(e);
-                    }}
-                    className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-xs font-semibold hover:bg-[var(--bg-surface)] transition-colors cursor-pointer text-left"
-                    style={{ color: 'var(--text-primary)' }}
-                  >
-                    {copied ? <Check size={12} className="text-emerald-500" /> : <Copy size={12} style={{ color: 'var(--accent-color)' }} />}
-                    <span>{copied ? 'Copied!' : 'Copy text'}</span>
-                  </button>
-                  {onSendToTasks && (
                     <button
                       type="button"
                       onClick={() => {
                         setMenuOpen(false);
-                        onSendToTasks(note);
+                        onEdit(note);
                       }}
                       className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-xs font-semibold hover:bg-[var(--bg-surface)] transition-colors cursor-pointer text-left"
                       style={{ color: 'var(--text-primary)' }}
                     >
-                      <Send size={12} style={{ color: 'var(--accent-color)' }} />
-                      <span>Send to Tasks</span>
+                      <Pencil size={12} style={{ color: 'var(--accent-color)' }} />
+                      <span>Edit note</span>
                     </button>
-                  )}
-                  {onDuplicate && (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        setMenuOpen(false);
+                        handleCopy(e);
+                      }}
+                      className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-xs font-semibold hover:bg-[var(--bg-surface)] transition-colors cursor-pointer text-left"
+                      style={{ color: 'var(--text-primary)' }}
+                    >
+                      {copied ? <Check size={12} className="text-emerald-500" /> : <Copy size={12} style={{ color: 'var(--accent-color)' }} />}
+                      <span>{copied ? 'Copied!' : 'Copy text'}</span>
+                    </button>
+                    {onShare && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setMenuOpen(false);
+                          onShare(note);
+                        }}
+                        className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-xs font-semibold hover:bg-[var(--bg-surface)] transition-colors cursor-pointer text-left"
+                        style={{ color: 'var(--text-primary)' }}
+                      >
+                        <Share2 size={12} style={{ color: 'var(--accent-color)' }} />
+                        <span>Share note</span>
+                      </button>
+                    )}
+                    {onSendToTasks && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setMenuOpen(false);
+                          onSendToTasks(note);
+                        }}
+                        className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-xs font-semibold hover:bg-[var(--bg-surface)] transition-colors cursor-pointer text-left"
+                        style={{ color: 'var(--text-primary)' }}
+                      >
+                        <Send size={12} style={{ color: 'var(--accent-color)' }} />
+                        <span>Send to Tasks</span>
+                      </button>
+                    )}
+                    {onDuplicate && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setMenuOpen(false);
+                          onDuplicate(note);
+                        }}
+                        className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-xs font-semibold hover:bg-[var(--bg-surface)] transition-colors cursor-pointer text-left"
+                        style={{ color: 'var(--text-primary)' }}
+                      >
+                        <Files size={12} style={{ color: 'var(--accent-color)' }} />
+                        <span>Duplicate</span>
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        setMenuOpen(false);
+                        handleExport(e);
+                      }}
+                      className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-xs font-semibold hover:bg-[var(--bg-surface)] transition-colors cursor-pointer text-left"
+                      style={{ color: 'var(--text-primary)' }}
+                    >
+                      <Download size={12} style={{ color: 'var(--accent-color)' }} />
+                      <span>Download .txt</span>
+                    </button>
+                    <div className="my-1 border-t" style={{ borderColor: 'var(--border-subtle)' }} />
                     <button
                       type="button"
                       onClick={() => {
                         setMenuOpen(false);
-                        onDuplicate(note);
+                        onDelete(note);
                       }}
-                      className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-xs font-semibold hover:bg-[var(--bg-surface)] transition-colors cursor-pointer text-left"
-                      style={{ color: 'var(--text-primary)' }}
+                      className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-xs font-semibold hover:bg-rose-500/10 transition-colors cursor-pointer text-left text-rose-600 dark:text-rose-400"
                     >
-                      <Files size={12} style={{ color: 'var(--accent-color)' }} />
-                      <span>Duplicate</span>
+                      <Trash2 size={12} />
+                      <span>Delete note</span>
                     </button>
-                  )}
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      setMenuOpen(false);
-                      handleExport(e);
-                    }}
-                    className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-xs font-semibold hover:bg-[var(--bg-surface)] transition-colors cursor-pointer text-left"
-                    style={{ color: 'var(--text-primary)' }}
-                  >
-                    <Download size={12} style={{ color: 'var(--accent-color)' }} />
-                    <span>Download .txt</span>
-                  </button>
-                  <div className="my-1 border-t" style={{ borderColor: 'var(--border-subtle)' }} />
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setMenuOpen(false);
-                      onDelete(note);
-                    }}
-                    className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-xs font-semibold hover:bg-rose-500/10 transition-colors cursor-pointer text-left text-rose-600 dark:text-rose-400"
-                  >
-                    <Trash2 size={12} />
-                    <span>Delete note</span>
-                  </button>
-                </div>
-              )}
+                  </div>,
+                  document.body
+                )}
             </div>
           )}
         </div>

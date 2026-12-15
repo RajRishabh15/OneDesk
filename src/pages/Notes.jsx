@@ -24,6 +24,7 @@ import {
   Send,
   RotateCcw,
   ListChecks,
+  Share2,
 } from 'lucide-react';
 import Modal from '../components/Modal';
 import NoteCard from '../components/NoteCard';
@@ -272,6 +273,62 @@ export default function Notes() {
     });
     if (playChime) playChime('success');
     showToast({ kind: 'task', message: `Sent "${title}" to Tasks` }, 4200);
+  }
+
+  function formatNoteShareText(noteLike) {
+    const title = (noteLike?.title || '').trim() || 'Shared Note';
+    const rawBody = (noteLike?.description || '').trim();
+    if (!rawBody) return { title, text: title };
+    const cleanBody = rawBody
+      .split('\n')
+      .map((line) => {
+        const chk = line.match(/^\s*[-*]\s\[( |x|X)\]\s*(.*)$/);
+        if (chk) {
+          const mark = chk[1].toLowerCase() === 'x' ? '☑' : '☐';
+          return `${mark} ${chk[2]}`;
+        }
+        return line.replace(/^##\s+/, '').replace(/\*\*([^*]+)\*\*/g, '$1');
+      })
+      .join('\n');
+    return { title, text: `${title}\n\n${cleanBody}` };
+  }
+
+  async function handleShareNote(noteLike) {
+    if (playChime) playChime('pop');
+    const { title, text } = formatNoteShareText(noteLike);
+
+    if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+      try {
+        await navigator.share({ title, text });
+        return;
+      } catch (err) {
+        if (err?.name === 'AbortError') return;
+      }
+    }
+
+    // Fallback when native Web Share API is unavailable (e.g. desktop browsers)
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(text);
+      } else {
+        throw new Error('Clipboard unavailable');
+      }
+      if (playChime) playChime('success');
+      showToast({ kind: 'share', message: 'Copied note text to share!' }, 3000);
+    } catch {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        if (playChime) playChime('success');
+        showToast({ kind: 'share', message: 'Copied note text to share!' }, 3000);
+      } catch {}
+    }
   }
 
   function insertCheckboxAtCursor(textarea, text, updateText) {
@@ -979,6 +1036,7 @@ export default function Notes() {
                   onAddChecklistItem={handleAddChecklistItemOnCard}
                   onDuplicate={handleDuplicateNote}
                   onSendToTasks={handleSendToTasks}
+                  onShare={handleShareNote}
                   onTagClick={(t) => setActiveTag((cur) => (cur === t ? '' : t))}
                   isNotebook={isNotebook}
                   selectMode={selectMode}
@@ -1010,6 +1068,7 @@ export default function Notes() {
                   onAddChecklistItem={handleAddChecklistItemOnCard}
                   onDuplicate={handleDuplicateNote}
                   onSendToTasks={handleSendToTasks}
+                  onShare={handleShareNote}
                   onTagClick={(t) => setActiveTag((cur) => (cur === t ? '' : t))}
                   isNotebook={isNotebook}
                   selectMode={selectMode}
@@ -1507,6 +1566,14 @@ export default function Notes() {
                   style={{ color: 'var(--accent-color)' }}
                 >
                   <Send size={12} /> Send to Tasks
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleShareNote(form)}
+                  className="btn-glass flex items-center gap-1.5 rounded-xl px-3 py-2 min-h-[36px] text-xs font-semibold transition-all hover:brightness-110 cursor-pointer shrink-0 whitespace-nowrap"
+                  style={{ color: 'var(--accent-color)' }}
+                >
+                  <Share2 size={12} /> Share
                 </button>
               </div>
             ) : (
