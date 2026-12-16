@@ -85,7 +85,7 @@ export function DataProvider({ children }) {
   // ---- Notes ----
   async function addNote(note) {
     const { id: _id, ...rest } = note;
-    await addDoc(col('notes'), { ...rest, pinned: false, createdAt: serverTimestamp() });
+    await addDoc(col('notes'), { pinned: false, ...rest, createdAt: rest.createdAt || serverTimestamp() });
   }
   async function updateNote(id, patch) {
     await updateDoc(docRef('notes', id), patch);

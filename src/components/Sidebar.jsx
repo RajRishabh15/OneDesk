@@ -1,6 +1,8 @@
-import { NavLink, useNavigate } from 'react-router-dom';
+import { useState } from 'react';
+import { NavLink } from 'react-router-dom';
 import { LayoutGrid, StickyNote, CheckSquare, Calendar, Sliders, X, LogOut, User as UserIcon, Gamepad2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import LogoutConfirmModal from './LogoutConfirmModal';
 
 const links = [
   { to: '/', label: 'Overview', icon: LayoutGrid, end: true },
@@ -12,13 +14,12 @@ const links = [
 ];
 
 export default function Sidebar({ mobileOpen, onClose }) {
-  const { user, logout } = useAuth();
-  const navigate = useNavigate();
+  const { user } = useAuth();
+  const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
 
   function handleLogout() {
     onClose?.();
-    logout();
-    navigate('/', { replace: true });
+    setLogoutConfirmOpen(true);
   }
 
   const initials = (user?.name || user?.email || 'U').trim()[0]?.toUpperCase() || 'U';
@@ -112,6 +113,11 @@ export default function Sidebar({ mobileOpen, onClose }) {
           </kbd>
         </div>
       </aside>
+
+      <LogoutConfirmModal
+        open={logoutConfirmOpen}
+        onClose={() => setLogoutConfirmOpen(false)}
+      />
     </>
   );
 }

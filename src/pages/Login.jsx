@@ -19,14 +19,22 @@ import {
   CheckCircle2,
   KeyRound,
   Send,
+  Moon,
+  Sun,
+  Download,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import { useTheme, THEMES, isLightThemeMode } from '../context/ThemeContext';
+import { useTheme, THEMES, isLightThemeMode, getDisplayThemes, toDarkModeVariant } from '../context/ThemeContext';
 import { useSettings } from '../context/SettingsContext';
 import GhostFibers from '../components/GhostFibers';
 import OneDeskLogo from '../components/OneDeskLogo';
 import OdeeBuddy from '../components/OdeeBuddy';
 import SlidingIndicator from '../components/SlidingHighlight';
+import {
+  getInstallSnapshot,
+  subscribeInstallState,
+  triggerAppInstall,
+} from '../utils/pwaInstall';
 
 export const THEME_FIBER_COLORS = {
   dark: { glowLine: '#140E35', glowColor: '#3437A0' },
@@ -178,14 +186,19 @@ export default function Login() {
 }
 
 export function AuthShell({ children, activeTab = 'login' }) {
-  const { theme, setTheme } = useTheme();
+  const { theme, setTheme, isDark, toggleDarkMode } = useTheme();
   const { settings, toggleSetting, playChime } = useSettings();
   const [toast, setToast] = useState(null);
   const toastTimeoutRef = useRef(null);
   const isLight = isLightThemeMode(theme);
+  const galleryThemes = getDisplayThemes(isDark);
   const [infoOpen, setInfoOpen] = useState(false);
+  const [installState, setInstallState] = useState(() => getInstallSnapshot());
+  const [installingApp, setInstallingApp] = useState(false);
   const infoContainerRef = useRef(null);
   const authTabsRef = useRef(null);
+
+  useEffect(() => subscribeInstallState(setInstallState), []);
 
   useEffect(() => {
     function handleKeyDown(e) {
@@ -207,6 +220,46 @@ export function AuthShell({ children, activeTab = 'login' }) {
     });
   }
 
+  async function handleInstallFromAuth() {
+    if (playChime) playChime('pop');
+    setInfoOpen(false);
+    setInstallingApp(true);
+    try {
+      const outcome = await triggerAppInstall();
+      if (outcome === 'accepted') {
+        if (playChime) playChime('success');
+        setToast({
+          id: Date.now(),
+          type: 'app',
+          text: 'OneDesk app installed! Launch it from your home screen.',
+          enabled: true,
+        });
+      } else if (outcome === 'unavailable') {
+        const isInsecureLan =
+          typeof window !== 'undefined' &&
+          window.location.protocol !== 'https:' &&
+          window.location.hostname !== 'localhost' &&
+          window.location.hostname !== '127.0.0.1';
+        setToast({
+          id: Date.now(),
+          type: 'app',
+          text: isInsecureLan
+            ? 'Open over HTTPS to install directly on Mobile Chrome.'
+            : installState.isIos
+            ? 'In Safari, tap Share → Add to Home Screen.'
+            : 'In Chrome menu (⋮), tap Install app to add OneDesk.',
+          enabled: false,
+        });
+      } else {
+        return;
+      }
+      if (toastTimeoutRef.current) clearTimeout(toastTimeoutRef.current);
+      toastTimeoutRef.current = setTimeout(() => setToast(null), 3200);
+    } finally {
+      setInstallingApp(false);
+    }
+  }
+
   useEffect(() => {
     return () => {
       if (toastTimeoutRef.current) clearTimeout(toastTimeoutRef.current);
@@ -215,7 +268,7 @@ export function AuthShell({ children, activeTab = 'login' }) {
 
   const themeColors = THEME_FIBER_COLORS[theme] || THEME_FIBER_COLORS.dark;
 
-  function handleThemeChange(newThemeId) {
+  function handleThemeChange(newThemeId, originEvent) {
     const selectedTheme = THEMES.find((t) => t.id === newThemeId);
     if (selectedTheme?.comingSoon) {
       if (playChime) playChime('warning');
@@ -233,7 +286,7 @@ export function AuthShell({ children, activeTab = 'login' }) {
       return;
     }
 
-    setTheme(newThemeId);
+    setTheme(newThemeId, originEvent);
     if (playChime) playChime('pop');
 
     // Pop up notification strictly on mobile devices (<640px)
@@ -254,6 +307,28 @@ export function AuthShell({ children, activeTab = 'login' }) {
         isWhite,
       });
 
+      if (toastTimeoutRef.current) clearTimeout(toastTimeoutRef.current);
+      toastTimeoutRef.current = setTimeout(() => {
+        setToast(null);
+      }, 2200);
+    }
+  }
+
+  function handleToggleDarkMode(originEvent) {
+    const nextId = toDarkModeVariant(theme, !isDark);
+    const nextTheme = THEMES.find((t) => t.id === nextId);
+    toggleDarkMode(originEvent);
+    if (playChime) playChime('pop');
+
+    if (typeof window !== 'undefined' && window.innerWidth < 640) {
+      const isWhite = isLightThemeMode(nextId);
+      setToast({
+        id: Date.now(),
+        type: 'theme',
+        text: `${nextTheme?.name || nextId} (${!isDark ? 'Dark' : 'Light'} mode)`,
+        color: nextTheme?.color || nextTheme?.preview?.[2] || '#818cf8',
+        isWhite,
+      });
       if (toastTimeoutRef.current) clearTimeout(toastTimeoutRef.current);
       toastTimeoutRef.current = setTimeout(() => {
         setToast(null);
@@ -570,7 +645,7 @@ export function AuthShell({ children, activeTab = 'login' }) {
                     <span className="text-[11px] font-medium">Last Updated</span>
                   </div>
                   <span className="text-[11px] font-semibold" style={{ color: 'var(--text-primary)' }}>
-                    12 Dec 2026
+                    15 Dec 2026
                   </span>
                 </div>
               </div>
@@ -591,7 +666,7 @@ export function AuthShell({ children, activeTab = 'login' }) {
                     border: '1px solid color-mix(in srgb, var(--accent-color) 30%, transparent)',
                   }}
                 >
-                  Build #OD-4.12-3
+                  Build #OD-4.12-4
                 </span>
                 <span className="font-medium text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
                   <span className="inline-block w-1.5 h-1.5 rounded-full bg-emerald-500" />
@@ -601,6 +676,34 @@ export function AuthShell({ children, activeTab = 'login' }) {
             </div>
           )}
         </div>
+
+        {/* Direct Download / Install App Button (Beside Info Button on Login & Signup) */}
+        {!installState.isInstalled && (
+          <button
+            type="button"
+            disabled={installingApp}
+            onClick={handleInstallFromAuth}
+            title="Install OneDesk App"
+            aria-label="Download OneDesk App"
+            className="flex items-center justify-center gap-1.5 h-8 w-8 sm:w-auto sm:h-9 sm:px-3 rounded-full border shadow-md backdrop-blur-xl transition-all duration-200 cursor-pointer active:scale-95 hover:scale-105 disabled:opacity-60"
+            style={{
+              background: installState.canPrompt
+                ? 'color-mix(in srgb, var(--accent-color) 14%, var(--bg-card-solid))'
+                : 'var(--bg-card-solid)',
+              borderColor: installState.canPrompt ? 'var(--accent-color)' : 'var(--border-card)',
+              color: installState.canPrompt ? 'var(--accent-color)' : 'var(--text-primary)',
+            }}
+          >
+            {installingApp ? (
+              <Loader2 size={14} className="animate-spin shrink-0" />
+            ) : (
+              <Download size={14} strokeWidth={2.2} className="shrink-0" />
+            )}
+            <span className="hidden sm:inline text-[11px] font-bold whitespace-nowrap">
+              Install App
+            </span>
+          </button>
+        )}
       </div>
 
 
@@ -640,7 +743,7 @@ export function AuthShell({ children, activeTab = 'login' }) {
 
           {/* Quick theme bubbles with responsive horizontal scrolling on small screens */}
           <div className="flex items-center gap-1 overflow-x-auto no-scrollbar py-1.5 px-1 max-w-full touch-pan-x">
-            {THEMES.map((t) => {
+            {galleryThemes.map((t) => {
               const active = theme === t.id;
               const isWhite = isLightThemeMode(t.id);
               const isDarkPage = !isLightThemeMode(theme);
@@ -663,9 +766,9 @@ export function AuthShell({ children, activeTab = 'login' }) {
 
               return (
                 <button
-                  key={t.id}
+                  key={t.familyId || t.id}
                   type="button"
-                  onClick={() => handleThemeChange(t.id)}
+                  onClick={(e) => handleThemeChange(t.id, e)}
                   title={isLocked ? `${t.name} (Coming Soon)` : `${t.name}: ${t.description}`}
                   className={`shrink-0 group relative flex items-center justify-center p-1 min-w-[28px] min-h-[28px] rounded-full transition-all duration-200 ${isLocked ? 'cursor-not-allowed opacity-80' : 'cursor-pointer hover:scale-115 active:scale-95'
                     }`}
@@ -700,6 +803,22 @@ export function AuthShell({ children, activeTab = 'login' }) {
             })}
           </div>
 
+          {/* Dark Mode toggle for current theme */}
+          <button
+            type="button"
+            onClick={(e) => handleToggleDarkMode(e)}
+            title={isDark ? 'Switch to light mode for this theme' : 'Turn on dark mode for this theme'}
+            aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+            className="shrink-0 w-8 h-8 flex items-center justify-center rounded-full border transition-all ml-0.5 cursor-pointer hover:scale-105 active:scale-95"
+            style={{
+              background: isDark ? 'var(--bg-surface)' : 'transparent',
+              borderColor: isDark ? 'var(--accent-color)' : 'var(--border-subtle)',
+              color: isDark ? 'var(--accent-color)' : 'var(--text-muted)',
+            }}
+          >
+            {isDark ? <Moon size={13} /> : <Sun size={13} />}
+          </button>
+
           {/* Toggle fibers */}
           <button
             type="button"
@@ -718,14 +837,14 @@ export function AuthShell({ children, activeTab = 'login' }) {
         </div>
       </div>
 
-      {/* Mobile Pop-up Notification for Theme & Animated BG (Only for Mobile) */}
+      {/* Pop-up Notification for Theme, Animated BG, and App Install */}
       {toast && (
         <div
           key={toast.id}
-          className="sm:hidden fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom))] inset-x-0 mx-auto w-fit max-w-[calc(100vw-24px)] z-40 pointer-events-none animate-fade-in"
+          className={`${toast.type === 'app' ? '' : 'sm:hidden '}fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom))] sm:bottom-6 inset-x-0 mx-auto w-fit max-w-[calc(100vw-24px)] z-40 pointer-events-none animate-fade-in`}
         >
           <div
-            className="flex items-center gap-2 px-3.5 py-1.5 rounded-full border shadow-2xl backdrop-blur-xl text-xs font-semibold max-w-full"
+            className="flex items-center gap-2 px-3.5 py-2 rounded-full border shadow-2xl backdrop-blur-xl text-xs font-semibold max-w-full"
             style={{
               background: 'var(--bg-card-solid)',
               borderColor:
@@ -750,6 +869,12 @@ export function AuthShell({ children, activeTab = 'login' }) {
                 size={13}
                 className="shrink-0"
                 style={{ color: toast.isWhite ? 'var(--accent-color)' : toast.color }}
+              />
+            ) : toast.type === 'app' ? (
+              <Download
+                size={13}
+                className="shrink-0"
+                style={{ color: toast.enabled ? 'var(--accent-color)' : 'var(--text-muted)' }}
               />
             ) : (
               <Sparkles

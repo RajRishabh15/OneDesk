@@ -124,6 +124,8 @@ export default function CalendarPage() {
   const [view, setView] = useState('planner'); // 'planner' | 'agenda' | 'week' | 'month'
   const [cursor, setCursor] = useState(new Date());
   const [filterType, setFilterType] = useState('all'); // 'all' | 'events' | 'tasks'
+  const [categoryFilter, setCategoryFilter] = useState('all');
+  const [calFilterOpen, setCalFilterOpen] = useState(false);
   const [mobileCalCompact, setMobileCalCompact] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState(null);
@@ -132,6 +134,25 @@ export default function CalendarPage() {
   const routeTimerRef = useRef(null);
   const viewSwitchRef = useRef(null);
   const filterSwitchRef = useRef(null);
+  const calFilterRef = useRef(null);
+
+  useEffect(() => {
+    if (!calFilterOpen) return;
+    function onPointerDown(e) {
+      if (calFilterRef.current && !calFilterRef.current.contains(e.target)) {
+        setCalFilterOpen(false);
+      }
+    }
+    function onKeyDown(e) {
+      if (e.key === 'Escape') setCalFilterOpen(false);
+    }
+    document.addEventListener('pointerdown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [calFilterOpen]);
 
   useEffect(() => {
     if (location.state?.createEvent) {
@@ -179,10 +200,14 @@ export default function CalendarPage() {
   );
 
   const filteredItems = useMemo(() => {
-    if (filterType === 'events') return allItems.filter((i) => !i.isTask);
-    if (filterType === 'tasks') return allItems.filter((i) => i.isTask);
-    return allItems;
-  }, [allItems, filterType]);
+    let list = allItems;
+    if (filterType === 'events') list = list.filter((i) => !i.isTask);
+    else if (filterType === 'tasks') list = list.filter((i) => i.isTask);
+    if (categoryFilter !== 'all') {
+      list = list.filter((i) => (i.category || 'work') === categoryFilter);
+    }
+    return list;
+  }, [allItems, filterType, categoryFilter]);
 
   function itemsOn(dateStr) {
     return filteredItems
@@ -510,47 +535,142 @@ export default function CalendarPage() {
               )}
             </div>
 
-            {/* Filter Chips: All / Events / Tasks */}
-            <div
-              ref={filterSwitchRef}
-              className="relative grid grid-cols-3 sm:inline-flex items-center gap-1 p-1 rounded-xl border w-full sm:w-auto shrink-0 min-w-0"
-              style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
-            >
-              <SlidingIndicator
-                containerRef={filterSwitchRef}
-                activeKey={filterType}
-                observeKey={`${events.length}-${taskEvents.length}`}
-                className="rounded-lg"
-                style={{
-                  background: 'var(--bg-card-solid)',
-                  boxShadow: '0 2px 6px rgba(0,0,0,0.2)',
-                }}
-              />
-              {[
-                { id: 'all', label: 'All', count: allItems.length },
-                { id: 'events', label: 'Events', count: events.length },
-                { id: 'tasks', label: 'Tasks', count: taskEvents.length },
-              ].map((tab) => {
-                const active = filterType === tab.id;
-                return (
-                  <button
-                    key={tab.id}
-                    data-slide-key={tab.id}
-                    type="button"
-                    onClick={() => {
-                      if (playChime) playChime('pop');
-                      setFilterType(tab.id);
-                    }}
-                    className="relative z-10 flex items-center justify-center gap-1 px-2 sm:px-2.5 py-1 rounded-lg text-[11px] font-bold transition-colors duration-200 cursor-pointer min-w-0 whitespace-nowrap"
+            {/* Filter Chips + Notes-Style Category Dropdown */}
+            <div className="flex items-center gap-1.5 w-full sm:w-auto shrink-0 min-w-0">
+              <div
+                ref={filterSwitchRef}
+                className="relative grid grid-cols-3 sm:inline-flex items-center gap-1 p-1 rounded-2xl border flex-1 sm:flex-initial min-w-0"
+                style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
+              >
+                <SlidingIndicator
+                  containerRef={filterSwitchRef}
+                  activeKey={filterType}
+                  observeKey={`${events.length}-${taskEvents.length}`}
+                  className="rounded-xl"
+                  style={{
+                    background: 'var(--bg-card-solid)',
+                    boxShadow: '0 2px 6px rgba(0,0,0,0.2)',
+                  }}
+                />
+                {[
+                  { id: 'all', label: 'All', count: allItems.length },
+                  { id: 'events', label: 'Events', count: events.length },
+                  { id: 'tasks', label: 'Tasks', count: taskEvents.length },
+                ].map((tab) => {
+                  const active = filterType === tab.id;
+                  return (
+                    <button
+                      key={tab.id}
+                      data-slide-key={tab.id}
+                      type="button"
+                      onClick={() => {
+                        if (playChime) playChime('pop');
+                        setFilterType(tab.id);
+                      }}
+                      className="relative z-10 flex items-center justify-center gap-1 px-2 sm:px-2.5 py-1 rounded-xl text-[11px] font-bold transition-colors duration-200 cursor-pointer min-w-0 whitespace-nowrap"
+                      style={{
+                        color: active ? 'var(--text-primary)' : 'var(--text-muted)',
+                      }}
+                    >
+                      <span className="truncate">{tab.label}</span>
+                      <span className="opacity-65 font-mono text-[10px] shrink-0">({tab.count})</span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Compact Notes-Style Category Filter Dropdown */}
+              <div className="relative shrink-0" ref={calFilterRef}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (playChime) playChime('pop');
+                    setCalFilterOpen((v) => !v);
+                  }}
+                  title="Filter by category"
+                  className="inline-flex items-center gap-1.5 h-8 sm:h-9 px-2.5 sm:px-3 rounded-2xl border text-[11px] font-bold transition-all hover:brightness-110 active:scale-95 cursor-pointer"
+                  style={{
+                    background:
+                      categoryFilter !== 'all'
+                        ? 'color-mix(in srgb, var(--accent-color) 12%, var(--bg-surface))'
+                        : 'var(--bg-surface)',
+                    borderColor:
+                      categoryFilter !== 'all' || calFilterOpen ? 'var(--accent-color)' : 'var(--border-card)',
+                    color: categoryFilter !== 'all' ? 'var(--accent-color)' : 'var(--text-primary)',
+                  }}
+                >
+                  <Tag size={12} style={{ color: 'var(--accent-color)' }} />
+                  <span className="hidden sm:inline">
+                    {categoryFilter === 'all'
+                      ? 'Category'
+                      : CATEGORIES.find((c) => c.id === categoryFilter)?.label || categoryFilter}
+                  </span>
+                  <ChevronDown
+                    size={12}
+                    className={`transition-transform duration-200 ${calFilterOpen ? 'rotate-180' : ''}`}
+                    style={{ color: categoryFilter !== 'all' ? 'var(--accent-color)' : 'var(--text-muted)' }}
+                  />
+                </button>
+
+                {calFilterOpen && (
+                  <div
+                    className="absolute right-0 top-full mt-2 w-56 max-w-[calc(100vw-24px)] rounded-3xl border p-2 shadow-2xl space-y-0.5 z-40 animate-menu-pop"
                     style={{
-                      color: active ? 'var(--text-primary)' : 'var(--text-muted)',
+                      background: 'var(--bg-card-solid)',
+                      borderColor: 'var(--border-card)',
+                      backdropFilter: 'blur(16px)',
+                      WebkitBackdropFilter: 'blur(16px)',
                     }}
                   >
-                    <span className="truncate">{tab.label}</span>
-                    <span className="opacity-65 font-mono text-[10px] shrink-0">({tab.count})</span>
-                  </button>
-                );
-              })}
+                    <div className="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
+                      Categories
+                    </div>
+                    {[
+                      { id: 'all', label: 'All categories', color: null },
+                      ...CATEGORIES,
+                    ].map((cat) => {
+                      const count =
+                        cat.id === 'all'
+                          ? allItems.length
+                          : allItems.filter((i) => (i.category || 'work') === cat.id).length;
+                      const active = categoryFilter === cat.id;
+                      return (
+                        <button
+                          key={cat.id}
+                          type="button"
+                          onClick={() => {
+                            if (playChime) playChime('pop');
+                            setCategoryFilter(cat.id);
+                            setCalFilterOpen(false);
+                          }}
+                          className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-2xl text-xs font-semibold transition-all cursor-pointer"
+                          style={
+                            active
+                              ? {
+                                  background: 'color-mix(in srgb, var(--accent-color) 14%, var(--bg-surface))',
+                                  color: 'var(--accent-color)',
+                                }
+                              : {
+                                  background: 'transparent',
+                                  color: 'var(--text-primary)',
+                                }
+                          }
+                        >
+                          <span className="flex items-center gap-2 truncate">
+                            {cat.color ? (
+                              <span className="w-2 h-2 rounded-full shrink-0" style={{ background: cat.color }} />
+                            ) : (
+                              <Tag size={12} className="shrink-0 opacity-75" />
+                            )}
+                            <span className="truncate">{cat.label}</span>
+                          </span>
+                          <span className="text-[11px] font-mono opacity-75 shrink-0">{count}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
             </div>
           </div>
 

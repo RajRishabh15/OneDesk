@@ -1,4 +1,4 @@
-import { THEMES } from '../context/ThemeContext';
+import { THEMES, isLightThemeMode, toDarkModeVariant, getDisplayThemes } from '../context/ThemeContext';
 import { ODEE_THEMES } from './odeeThemes';
 
 function localISO(d = new Date()) {
@@ -127,6 +127,15 @@ async function applyOdeeActions(actions, ctx) {
           actionMeta = { actionLabel: 'Browse Themes', actionPath: '/settings/appearance' };
         }
       }
+    } else if (name === 'toggle_dark_mode' && setTheme) {
+      const currentDark = !isLightThemeMode(ctx.theme || 'dark');
+      const wantDark = typeof args.enabled === 'boolean' ? args.enabled : !currentDark;
+      const nextId = toDarkModeVariant(ctx.theme || 'dark', wantDark);
+      setTheme(nextId);
+      executedAny = true;
+      if (isAuthenticated && !actionMeta) {
+        actionMeta = { actionLabel: 'Browse Themes', actionPath: '/settings/appearance' };
+      }
     } else if (name === 'change_odee_look' && updateSetting) {
       if (args.odeeName && typeof args.odeeName === 'string') {
         const cleanName = args.odeeName.trim().slice(0, 18);
@@ -187,6 +196,9 @@ async function applyOdeeActions(actions, ctx) {
       executedAny = true;
       actionMeta = { actionLabel: 'Open Calendar', actionPath: '/calendar' };
     } else if (name === 'toggle_setting' && updateSetting && args.key) {
+      if (args.key === 'topBarQuotes' && ctx.isMobile) {
+        continue;
+      }
       updateSetting(args.key, Boolean(args.value));
       executedAny = true;
     } else if (name === 'navigate_page' && args.path && navigate) {
@@ -249,6 +261,7 @@ export async function executeOdeeCommand(rawInput, ctx) {
         context: {
           todayIso,
           isAuthenticated: Boolean(ctx.isAuthenticated),
+          isMobile: Boolean(ctx.isMobile),
           theme: ctx.theme || 'dark',
           odeeTheme: ctx.odeeTheme || 'sky-mint',
           pendingCount: (ctx.tasks || []).filter((t) => t.status !== 'Completed').length,
@@ -395,7 +408,31 @@ async function executeOdeeLocalRule(rawInput, ctx) {
     }
   }
 
-  // 4. Change Workspace Theme ("change theme to sky mint", "switch to notebook light", "dark mode")
+  // 4. Dark Mode / Light Mode toggle for active theme, or switching Workspace Theme
+  const currentThemeId = ctx?.theme || 'dark';
+  const currentlyDark = !isLightThemeMode(currentThemeId);
+  const mentionsSpecificPalette = /\b(midnight|daylight|sky\s*mint|skymint|peach|cotton\s*candy|candy|sunny\s*citrus|citrus|yellow|lemon|matcha|mint|pearl\s*rose|pearl|aurora|ice|notebook|paper|journal)\b/i.test(q);
+
+  if (
+    !mentionsSpecificPalette &&
+    (/\b(dark\s*mode|light\s*mode|night\s*mode|day\s*mode)\b/i.test(q) ||
+      /\b(turn|switch|toggle|enable|disable|set|make)\b.*\b(dark|light)\b/i.test(q) ||
+      /^(dark|light)$/i.test(q))
+  ) {
+    const isToggleVerb = /\btoggle\b/i.test(q) && !/\b(on|off|enable|disable|to\s+dark|to\s+light)\b/i.test(q);
+    const wantLight = /\b(light|day|off|disable)\b/i.test(q) && !/\b(turn\s+on\s+dark|enable\s+dark)\b/i.test(q);
+    const enableDark = isToggleVerb ? !currentlyDark : !wantLight;
+    const nextId = toDarkModeVariant(currentThemeId, enableDark);
+    const nextObj = THEMES.find((t) => t.id === nextId);
+    setTheme?.(nextId);
+    if (playChime) playChime('success');
+    return {
+      mood: 'excited',
+      reply: `Turned ${enableDark ? 'on' : 'off'} Dark Mode — switched to ${nextObj?.name || nextId}!`,
+      ...(isAuthenticated ? { actionLabel: 'Browse Themes', actionPath: '/settings/appearance' } : {}),
+    };
+  }
+
   if (
     /\b(theme|mode|appearance|palette|background)\b/.test(q) ||
     /^(switch|change|set|make|use|apply)\s+(it\s+)?(to\s+)?(dark|light|midnight|daylight|(sky\s*mint|peach\s*bloom|cotton\s*candy|sunny\s*citrus|matcha\s*frost|pearl\s*rose|aurora\s*ice)(\s+dark)?|notebook(\s+light)?)/i.test(q)
@@ -405,15 +442,26 @@ async function executeOdeeLocalRule(rawInput, ctx) {
       if (targetTheme.comingSoon) {
         return {
           mood: 'thinking',
-          reply: `${targetTheme.name} is still marked Coming Soon! Try Notebook Light, Sky Mint, Sky Mint Dark, or Midnight instead.`,
+          reply: `${targetTheme.name} is still marked Coming Soon! Try Notebook Light, Sky Mint, or Midnight instead.`,
           ...(isAuthenticated ? { actionLabel: 'Open Themes', actionPath: '/settings/appearance' } : {}),
         };
       }
-      setTheme?.(targetTheme.id);
+      const explicitlyLight = /\b(light|bright|day)\b/i.test(q);
+      const explicitlyDark = /\b(dark|night)\b/i.test(q);
+      const resolvedId =
+        targetTheme.id === 'light' || targetTheme.id === 'dark' || targetTheme.id === 'notebook-light'
+          ? targetTheme.id
+          : explicitlyDark
+          ? toDarkModeVariant(targetTheme.id, true)
+          : explicitlyLight
+          ? toDarkModeVariant(targetTheme.id, false)
+          : toDarkModeVariant(targetTheme.id, currentlyDark);
+      const resolvedObj = THEMES.find((t) => t.id === resolvedId) || targetTheme;
+      setTheme?.(resolvedObj.id);
       if (playChime) playChime('success');
       return {
         mood: 'excited',
-        reply: `Done! Switched your website theme to ${targetTheme.name}.`,
+        reply: `Done! Switched your website theme to ${resolvedObj.name}.`,
         ...(isAuthenticated ? { actionLabel: 'All Themes', actionPath: '/settings/appearance' } : {}),
       };
     }
@@ -429,7 +477,7 @@ async function executeOdeeLocalRule(rawInput, ctx) {
     }
     return {
       mood: 'curious',
-      reply: `Which theme should I apply? Available: ${THEMES.filter((t) => !t.comingSoon).map((t) => t.name).join(', ')}.`,
+      reply: `Which theme should I apply? Available: ${getDisplayThemes(currentlyDark).filter((t) => !t.comingSoon).map((t) => t.name).join(', ')} (plus Dark Mode!).`,
       ...(isAuthenticated ? { actionLabel: 'View Themes', actionPath: '/settings/appearance' } : {}),
     };
   }
@@ -568,7 +616,14 @@ async function executeOdeeLocalRule(rawInput, ctx) {
   }
 
   // 9. Settings & UI Toggles
-  if (/\b(quote|quotes|split\s*nav|top\s*bar)\b/.test(q)) {
+  if (/\b(quote|quotes|split\s*nav|split\s*bar|top\s*bar|top\s*navbar|split\s+(the\s+)?(top\s+)?(bar|nav|navbar))\b/.test(q)) {
+    if (ctx?.isMobile) {
+      if (playChime) playChime('curious');
+      return {
+        mood: 'curious',
+        reply: 'The split top bar and Top Bar Hourly Quotes toggle are only available on desktop and larger screens—phones use the compact bottom navigation dock instead!',
+      };
+    }
     const turnOff = /\b(off|disable|hide|split|divide|remove)\b/.test(q);
     const turnOn = /\b(on|enable|show|join|restore)\b/.test(q);
     if (turnOff || turnOn) {

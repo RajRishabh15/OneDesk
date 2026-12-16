@@ -153,9 +153,70 @@ export const THEMES = [
   },
 ];
 
+export const COLOR_THEME_BASES = [
+  'sky-mint',
+  'peach-bloom',
+  'cotton-candy',
+  'sunny-citrus',
+  'matcha-frost',
+  'pearl-rose',
+  'aurora-ice',
+];
+
 export function isLightThemeMode(themeId) {
   const found = THEMES.find((t) => t.id === themeId);
   return found ? found.mode === 'light' : themeId === 'light' || themeId === 'notebook-light';
+}
+
+export function getBaseThemeId(themeId) {
+  if (typeof themeId !== 'string') return 'dark';
+  if (themeId.endsWith('-dark')) {
+    const base = themeId.slice(0, -5);
+    if (COLOR_THEME_BASES.includes(base)) return base;
+  }
+  return themeId;
+}
+
+export function toDarkModeVariant(themeId, enableDark) {
+  const base = getBaseThemeId(themeId);
+  if (COLOR_THEME_BASES.includes(base)) {
+    return enableDark ? `${base}-dark` : base;
+  }
+  if (themeId === 'light' || themeId === 'dark') {
+    return enableDark ? 'dark' : 'light';
+  }
+  if (themeId === 'notebook-light') {
+    return enableDark ? 'dark' : 'notebook-light';
+  }
+  return enableDark ? 'dark' : 'light';
+}
+
+export function getDisplayThemes(isDark) {
+  const byId = Object.fromEntries(THEMES.map((t) => [t.id, t]));
+  const items = [byId.dark, byId.light];
+  for (const base of COLOR_THEME_BASES) {
+    const lightObj = byId[base];
+    const darkObj = byId[`${base}-dark`];
+    if (lightObj && darkObj) {
+      items.push(
+        isDark
+          ? {
+              ...darkObj,
+              name: lightObj.name,
+              familyId: base,
+              darkSupported: true,
+            }
+          : {
+              ...lightObj,
+              familyId: base,
+              darkSupported: true,
+            }
+      );
+    }
+  }
+  if (byId['notebook-light']) items.push(byId['notebook-light']);
+  if (byId['notebook-dark']) items.push(byId['notebook-dark']);
+  return items.filter(Boolean);
 }
 
 function applyTheme(themeId) {
@@ -343,13 +404,24 @@ export function ThemeProvider({ children }) {
     }, 260);
   }
 
+  const isDark = !isLightThemeMode(theme);
+
+  function setDarkMode(enableDark, originEvent) {
+    const nextId = toDarkModeVariant(theme, Boolean(enableDark));
+    setTheme(nextId, originEvent);
+  }
+
+  function toggleDarkMode(originEvent) {
+    setDarkMode(!isDark, originEvent);
+  }
+
   // Legacy toggle kept for any components still using it
-  function toggleTheme() {
-    setTheme(isLightThemeMode(theme) ? 'dark' : 'light');
+  function toggleTheme(originEvent) {
+    toggleDarkMode(originEvent);
   }
 
   return (
-    <ThemeContext.Provider value={{ theme, setTheme, toggleTheme }}>
+    <ThemeContext.Provider value={{ theme, setTheme, toggleTheme, isDark, setDarkMode, toggleDarkMode }}>
       {children}
     </ThemeContext.Provider>
   );

@@ -51,6 +51,7 @@ export default function TaskCard({
   draggable,
   onDragStart,
   isNotebook,
+  compact = false,
 }) {
   const priority = PRIORITY_THEMES[task.priority] || PRIORITY_THEMES.Medium;
   const dueInfo = formatDue(task.dueDate);
@@ -69,12 +70,14 @@ export default function TaskCard({
 
   return (
     <Card
-      className={`p-3 sm:p-3.5 rounded-2xl group transition-all duration-200 border relative ${
-        isCompleted ? 'opacity-65' : 'hover:scale-[1.008]'
+      className={`${compact ? 'p-3 rounded-2xl' : 'p-3.5 sm:p-4 rounded-3xl'} group transition-all duration-200 border relative ${
+        isCompleted
+          ? 'opacity-70 !shadow-none'
+          : '!shadow-[0_2px_10px_rgba(15,23,42,0.05)] hover:!shadow-[0_8px_20px_rgba(15,23,42,0.1)] hover:-translate-y-0.5'
       }${isNotebook ? ` nb-dog-ear mt-5 ${washiClass}` : ''}`}
       style={{
-        borderColor: 'var(--border-card)',
-        background: isCompleted ? 'var(--bg-surface)' : undefined,
+        borderColor: isCompleted ? 'var(--border-subtle)' : 'var(--border-card)',
+        background: isCompleted ? 'var(--bg-card-solid)' : undefined,
       }}
       draggable={draggable}
       onDragStart={onDragStart}
@@ -113,7 +116,7 @@ export default function TaskCard({
         >
           <div className="flex items-center justify-between gap-2">
             <p
-              className={`text-xs sm:text-sm font-semibold tracking-tight leading-snug break-words transition-all ${
+              className={`text-[13px] sm:text-sm font-semibold tracking-tight leading-snug break-words [overflow-wrap:anywhere] transition-all ${
                 isCompleted && !isNotebook ? 'line-through opacity-50' : ''
               }`}
               style={{ color: 'var(--text-primary)' }}
@@ -128,7 +131,7 @@ export default function TaskCard({
 
           {task.description && (
             <p
-              className="mt-0.5 text-[11px] line-clamp-2 leading-relaxed break-words opacity-75"
+              className="mt-0.5 text-[11.5px] line-clamp-2 leading-relaxed break-words [overflow-wrap:anywhere] opacity-75"
               style={{ color: 'var(--text-muted)' }}
             >
               {task.description}
@@ -200,8 +203,8 @@ export default function TaskCard({
           </div>
         </div>
 
-        {/* Quick Action Touch Buttons (Edit & Delete — Always visible on mobile/touch) */}
-        <div className="flex items-center gap-0.5 shrink-0 opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 touch-always-visible transition-opacity">
+        {/* Quick Action Touch Buttons (Inline on mobile, crisp floating pill on desktop hover) */}
+        <div className="flex items-center gap-0.5 shrink-0 opacity-100 md:opacity-0 md:pointer-events-none md:group-hover:opacity-100 md:group-hover:pointer-events-auto md:group-focus-within:opacity-100 md:group-focus-within:pointer-events-auto touch-always-visible transition-opacity md:absolute md:top-2 md:right-2 md:px-1 md:py-0.5 md:rounded-full md:border md:shadow-sm md:bg-[var(--bg-card-solid)] md:border-[var(--border-subtle)]">
           <button
             type="button"
             onClick={(e) => {
@@ -209,10 +212,10 @@ export default function TaskCard({
               onEdit(task);
             }}
             aria-label="Edit task"
-            className="w-8 h-8 rounded-full flex items-center justify-center transition-all hover:bg-[var(--bg-surface)] active:scale-90"
+            className="w-7 h-7 rounded-full flex items-center justify-center transition-all hover:bg-[var(--bg-surface)] active:scale-90 cursor-pointer"
             style={{ color: 'var(--text-muted)' }}
           >
-            <Pencil size={13} />
+            <Pencil size={12.5} />
           </button>
           <button
             type="button"
@@ -221,10 +224,10 @@ export default function TaskCard({
               onDelete(task.id);
             }}
             aria-label="Delete task"
-            className="w-8 h-8 rounded-full flex items-center justify-center transition-all hover:bg-rose-500/15 hover:text-rose-600 dark:hover:text-rose-400 active:scale-90"
+            className="w-7 h-7 rounded-full flex items-center justify-center transition-all hover:bg-rose-500/15 hover:text-rose-600 dark:hover:text-rose-400 active:scale-90 cursor-pointer"
             style={{ color: 'var(--text-muted)' }}
           >
-            <Trash2 size={13} />
+            <Trash2 size={12.5} />
           </button>
         </div>
       </div>

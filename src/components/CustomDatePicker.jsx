@@ -209,7 +209,7 @@ export default function CustomDatePicker({
       role="dialog"
       aria-label="Calendar picker"
       onClick={(e) => e.stopPropagation()}
-      className="rounded-2xl p-3.5 shadow-2xl border animate-fade-up w-[308px] max-w-[calc(100vw-24px)] max-h-[85dvh] overflow-y-auto custom-scrollbar"
+      className="rounded-3xl p-3.5 shadow-2xl border animate-fade-up w-[308px] max-w-[calc(100vw-24px)] max-h-[85dvh] overflow-y-auto custom-scrollbar"
       style={{
         background: 'var(--bg-card-solid)',
         borderColor: 'var(--border-card)',

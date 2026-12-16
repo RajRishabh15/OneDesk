@@ -6,16 +6,12 @@ import {
   Palette,
   Check,
   Sparkles,
-  Lock,
   AlertTriangle,
   Eye,
   EyeOff,
   Loader2,
   Key,
   Bell,
-  User,
-  Mail,
-  Camera,
   Info,
   ChevronRight,
   Pencil,
@@ -23,6 +19,9 @@ import {
   MessageSquare,
   MessageSquareHeart,
   ExternalLink,
+  X,
+  Download,
+  Smartphone,
 } from 'lucide-react';
 import { useTheme, THEMES } from '../context/ThemeContext';
 import { useAuth } from '../context/AuthContext';
@@ -32,27 +31,16 @@ import { OdeeAvatar } from '../components/OdeeBuddy';
 import { getOdeeTheme } from '../utils/odeeThemes';
 import Toggle from '../components/Toggle';
 import Modal from '../components/Modal';
+import ProfileEditModal from '../components/ProfileEditModal';
+import LogoutConfirmModal from '../components/LogoutConfirmModal';
+import {
+  getInstallSnapshot,
+  subscribeInstallState,
+  triggerAppInstall,
+} from '../utils/pwaInstall';
 
-/* ─── Preset Avatars: Nature & Automotive Photography ──────── */
 // User Feedback Google Form URL (Provide link to embed)
 const GOOGLE_FORM_URL = "https://forms.gle/SBwAELPdwsbXjFpk8";
-
-const PRESET_AVATARS = [
-  // Nature & Landscapes
-  { id: 'nat1', category: 'Nature', url: 'https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?w=200&auto=format&fit=crop&q=80', label: 'Mountain Peak' },
-  { id: 'nat2', category: 'Nature', url: 'https://images.unsplash.com/photo-1441974231531-c6227db76b6e?w=200&auto=format&fit=crop&q=80', label: 'Misty Pine Forest' },
-  { id: 'nat3', category: 'Nature', url: 'https://images.unsplash.com/photo-1505118380757-91f5f5632de0?w=200&auto=format&fit=crop&q=80', label: 'Ocean Waves' },
-  { id: 'nat4', category: 'Nature', url: 'https://images.unsplash.com/photo-1531366936337-7c912a4589a7?w=200&auto=format&fit=crop&q=80', label: 'Aurora Night Sky' },
-  { id: 'nat5', category: 'Nature', url: 'https://images.unsplash.com/photo-1506744038136-46273834b3fb?w=200&auto=format&fit=crop&q=80', label: 'Alpine Lake' },
-  { id: 'nat6', category: 'Nature', url: 'https://images.unsplash.com/photo-1509316975850-ff9c5deb0cd9?w=200&auto=format&fit=crop&q=80', label: 'Desert Dunes' },
-
-  // Cars & Automotive
-  { id: 'car1', category: 'Cars', url: 'https://images.unsplash.com/photo-1503376780353-7e6692767b70?w=200&auto=format&fit=crop&q=80', label: 'Dark Porsche 911' },
-  { id: 'car2', category: 'Cars', url: 'https://images.unsplash.com/photo-1617788138017-80ad40651399?w=200&auto=format&fit=crop&q=80', label: 'Matte Supercar' },
-  { id: 'car3', category: 'Cars', url: 'https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?w=200&auto=format&fit=crop&q=80', label: 'Exotic Sportscar' },
-  { id: 'car4', category: 'Cars', url: 'https://images.unsplash.com/photo-1552519507-da3b142c6e3d?w=200&auto=format&fit=crop&q=80', label: 'Classic Blue Coupe' },
-  { id: 'car5', category: 'Cars', url: 'https://images.unsplash.com/photo-1603584173870-7f23fdae1b7a?w=200&auto=format&fit=crop&q=80', label: 'Audi Performance' },
-];
 
 /* ─── Clean UI Card & Row Primitives ──────────────────────── */
 
@@ -171,8 +159,8 @@ function SettingRow({ icon: Icon, label, description, children, onClick, danger 
 
 export default function Settings() {
   const { theme } = useTheme();
-  const { user, updateProfile, logout, deleteAccount, changePassword } = useAuth();
-  const { clearAll } = useData();
+  const { user, verifyPassword, deleteAccount, changePassword } = useAuth();
+  const { tasks, notes, events, clearAll } = useData();
   const {
     settings,
     updateSetting,
@@ -181,17 +169,22 @@ export default function Settings() {
     requestNotificationPermission,
   } = useSettings();
   const navigate = useNavigate();
-  const photoFileRef = useRef(null);
   const modalTimerRef = useRef(null);
   const pwTimerRef = useRef(null);
   const testTimerRef = useRef(null);
+  const clearToastTimerRef = useRef(null);
 
-  // Edit Profile States
+  // Edit Profile & Logout Confirm States
   const [editProfileOpen, setEditProfileOpen] = useState(false);
-  const [editName, setEditName] = useState('');
-  const [editPhoto, setEditPhoto] = useState('');
-  const [editSaving, setEditSaving] = useState(false);
-  const [editError, setEditError] = useState('');
+  const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
+
+  // Clear Workspace Modal & Toast States
+  const [clearModalOpen, setClearModalOpen] = useState(false);
+  const [clearPassword, setClearPassword] = useState('');
+  const [showClearPassword, setShowClearPassword] = useState(false);
+  const [clearError, setClearError] = useState('');
+  const [clearing, setClearing] = useState(false);
+  const [workspaceToast, setWorkspaceToast] = useState(null);
 
   // Test Alert state
   const [testSent, setTestSent] = useState(false);
@@ -216,8 +209,11 @@ export default function Settings() {
   const [passwordSuccess, setPasswordSuccess] = useState(false);
   const [passwordLoading, setPasswordLoading] = useState(false);
 
-  // Latest Updates Modal State
+  // Latest Updates & App Install States
   const [changelogModalOpen, setChangelogModalOpen] = useState(false);
+  const [installState, setInstallState] = useState(() => getInstallSnapshot());
+  const [installingApp, setInstallingApp] = useState(false);
+  const [installHint, setInstallHint] = useState('');
 
   const currentBuddyName = (settings?.odeeName || '').trim() || 'Odee';
   const currentBuddyTheme = getOdeeTheme(settings?.odeeTheme || 'sky-mint');
@@ -225,10 +221,13 @@ export default function Settings() {
   const location = useLocation();
 
   useEffect(() => {
+    const unsubscribe = subscribeInstallState(setInstallState);
     return () => {
+      unsubscribe();
       clearTimeout(modalTimerRef.current);
       clearTimeout(pwTimerRef.current);
       clearTimeout(testTimerRef.current);
+      clearTimeout(clearToastTimerRef.current);
     };
   }, []);
 
@@ -251,6 +250,11 @@ export default function Settings() {
         setPasswordModalOpen(true);
       } else if (modal === 'changelog') {
         setChangelogModalOpen(true);
+      } else if (modal === 'clearWorkspace') {
+        setClearError('');
+        setClearPassword('');
+        setShowClearPassword(false);
+        setClearModalOpen(true);
       } else if (modal === 'deleteAccount') {
         setDeleteError('');
         setDeletePassword('');
@@ -261,83 +265,76 @@ export default function Settings() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [location.state]);
 
+  async function handleInstallApp() {
+    if (playChime) playChime('pop');
+    setInstallHint('');
+    setInstallingApp(true);
+    try {
+      const outcome = await triggerAppInstall();
+      if (outcome === 'accepted') {
+        if (playChime) playChime('success');
+        clearTimeout(clearToastTimerRef.current);
+        setWorkspaceToast({
+          id: Date.now(),
+          message: 'OneDesk app installed! Launch it anytime from your home screen.',
+        });
+        clearToastTimerRef.current = setTimeout(() => setWorkspaceToast(null), 4500);
+        return;
+      }
+      if (outcome === 'unavailable') {
+        const isInsecureLan =
+          typeof window !== 'undefined' &&
+          window.location.protocol !== 'https:' &&
+          window.location.hostname !== 'localhost' &&
+          window.location.hostname !== '127.0.0.1';
+        setInstallHint(
+          isInsecureLan
+            ? 'Mobile Chrome requires HTTPS to install web apps directly — open your deployed HTTPS site to install with one tap.'
+            : installState.isIos
+            ? 'Safari requires Share → Add to Home Screen to install web apps on iPhone/iPad.'
+            : 'If Chrome did not open the install prompt right away, open Chrome’s ⋮ menu → Install app (or Add to Home screen).'
+        );
+      }
+    } finally {
+      setInstallingApp(false);
+    }
+  }
+
   function handleOpenEditProfile() {
-    setEditName(user?.name || user?.displayName || '');
-    setEditPhoto(user?.photoURL || '');
-    setEditError('');
     setEditProfileOpen(true);
   }
 
-  function handlePhotoUpload(e) {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    if (!file.type.startsWith('image/')) {
-      setEditError('Please select a valid image file (PNG, JPG, WebP).');
-      return;
-    }
-    if (file.size > 8 * 1024 * 1024) {
-      setEditError('Image is too large. Please select a photo under 8MB.');
-      return;
-    }
-
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      const img = new Image();
-      img.onload = () => {
-        // Resize onto a crisp canvas (max 200x200) to keep profile photo lightweight & speedy
-        const canvas = document.createElement('canvas');
-        const maxDim = 200;
-        let w = img.width;
-        let h = img.height;
-        if (w > h) {
-          if (w > maxDim) {
-            h = Math.round((h * maxDim) / w);
-            w = maxDim;
-          }
-        } else {
-          if (h > maxDim) {
-            w = Math.round((w * maxDim) / h);
-            h = maxDim;
-          }
-        }
-        canvas.width = w;
-        canvas.height = h;
-        const ctx = canvas.getContext('2d');
-        ctx.drawImage(img, 0, 0, w, h);
-        const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
-        setEditPhoto(dataUrl);
-        setEditError('');
-      };
-      img.src = event.target.result;
-    };
-    reader.readAsDataURL(file);
-  }
-
-  async function handleSaveProfile(e) {
+  async function handleClearWorkspace(e) {
     if (e) e.preventDefault();
-    if (!editName.trim()) {
-      setEditError('Please enter a display name.');
-      return;
-    }
-    setEditSaving(true);
-    setEditError('');
+    setClearing(true);
+    setClearError('');
 
     try {
-      const success = await updateProfile({
-        name: editName.trim(),
-        photoURL: editPhoto,
-      });
-
-      if (success !== false) {
-        if (playChime) playChime('success');
-        setEditProfileOpen(false);
-      } else {
-        setEditError('Failed to save profile. Please try again.');
+      const authRes = await verifyPassword(clearPassword);
+      if (!authRes.success) {
+        setClearError(authRes.error || 'Password verification failed. Please try again.');
+        setClearing(false);
+        return;
       }
-    } catch {
-      setEditError('An unexpected error occurred while saving.');
-    } finally {
-      setEditSaving(false);
+
+      await clearAll();
+      if (playChime) playChime('pop');
+      setClearModalOpen(false);
+      setClearPassword('');
+      setShowClearPassword(false);
+      setClearing(false);
+
+      clearTimeout(clearToastTimerRef.current);
+      setWorkspaceToast({
+        id: Date.now(),
+        message: 'Workspace cleared — all tasks, notes, and events were removed.',
+      });
+      clearToastTimerRef.current = setTimeout(() => {
+        setWorkspaceToast(null);
+      }, 4500);
+    } catch (err) {
+      setClearError(err.message || 'Could not clear workspace. Please try again.');
+      setClearing(false);
     }
   }
 
@@ -414,9 +411,9 @@ export default function Settings() {
 
   const initials = (user?.name || user?.email || 'U').trim()[0]?.toUpperCase() || 'U';
 
-  async function handleLogout() {
-    await logout();
-    navigate('/', { replace: true });
+  function handleLogout() {
+    if (playChime) playChime('pop');
+    setLogoutConfirmOpen(true);
   }
 
   return (
@@ -725,6 +722,86 @@ export default function Settings() {
       </SettingCard>
 
 
+      {/* ── Install OneDesk App (Mobile Chrome PWA) ────────── */}
+      <SettingCard>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-center gap-3.5 min-w-0">
+            <div
+              className="w-10 h-10 rounded-2xl border flex items-center justify-center shrink-0 shadow-xs"
+              style={{
+                background: 'var(--bg-surface)',
+                borderColor: 'var(--border-subtle)',
+                color: 'var(--accent-color)',
+              }}
+            >
+              <Smartphone size={18} strokeWidth={2.2} />
+            </div>
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <h2 className="text-base font-bold font-display tracking-tight" style={{ color: 'var(--text-primary)' }}>
+                  Download OneDesk App
+                </h2>
+                {installState.isInstalled ? (
+                  <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30">
+                    <Check size={10} strokeWidth={3} /> Installed
+                  </span>
+                ) : (
+                  <span
+                    className="text-[10px] px-2 py-0.5 rounded-full font-bold border"
+                    style={{
+                      background: 'var(--bg-surface)',
+                      borderColor: 'var(--border-subtle)',
+                      color: 'var(--accent-color)',
+                    }}
+                  >
+                    Mobile Chrome
+                  </span>
+                )}
+              </div>
+              <p className="text-xs mt-0.5 leading-relaxed" style={{ color: 'var(--text-muted)' }}>
+                {installState.isInstalled
+                  ? 'Running in standalone app mode on your device.'
+                  : 'Install OneDesk onto your Android phone or Chrome home screen for full-screen app access.'}
+              </p>
+            </div>
+          </div>
+
+          {!installState.isInstalled && (
+            <button
+              type="button"
+              disabled={installingApp}
+              onClick={handleInstallApp}
+              className="btn-glass-primary rounded-2xl px-4 py-2.5 min-h-[40px] text-xs font-bold shadow-md active:scale-95 disabled:opacity-60 cursor-pointer shrink-0 whitespace-nowrap"
+            >
+              {installingApp ? (
+                <>
+                  <Loader2 size={14} className="animate-spin" />
+                  <span>Installing…</span>
+                </>
+              ) : (
+                <>
+                  <Download size={14} />
+                  <span>Install App</span>
+                </>
+              )}
+            </button>
+          )}
+        </div>
+
+        {installHint && !installState.isInstalled && (
+          <div
+            className="mt-3 px-3.5 py-2.5 rounded-2xl border text-[11.5px] leading-relaxed"
+            style={{
+              background: 'var(--bg-surface)',
+              borderColor: 'var(--border-subtle)',
+              color: 'var(--text-muted)',
+            }}
+          >
+            {installHint}
+          </div>
+        )}
+      </SettingCard>
+
       {/* ── 5. App Info ────────────────────────────────────── */}
       <SettingCard>
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -755,11 +832,11 @@ export default function Settings() {
                   v4.12
                 </span>
                 <span className="text-[11px] font-mono" style={{ color: 'var(--text-muted)' }}>
-                  Build #OD-4.12-3
+                  Build #OD-4.12-4
                 </span>
               </div>
               <p className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>
-                Last updated: <span className="font-medium" style={{ color: 'var(--text-primary)' }}>December 12, 2026</span>
+                Last updated: <span className="font-medium" style={{ color: 'var(--text-primary)' }}>December 15, 2026</span>
               </p>
             </div>
           </div>
@@ -864,10 +941,11 @@ export default function Settings() {
             <button
               type="button"
               onClick={() => {
-                if (confirm('Clear all workspace items (tasks, notes, events)? This action cannot be undone.')) {
-                  clearAll();
-                  if (playChime) playChime('pop');
-                }
+                if (playChime) playChime('pop');
+                setClearError('');
+                setClearPassword('');
+                setShowClearPassword(false);
+                setClearModalOpen(true);
               }}
               className="w-full sm:w-auto px-3.5 py-2 min-h-[38px] rounded-xl border text-xs font-semibold text-rose-600 dark:text-rose-400 hover:text-white hover:bg-rose-600 transition-all active:scale-95 cursor-pointer shrink-0 text-center"
               style={{
@@ -944,240 +1022,118 @@ export default function Settings() {
         </p>
       </div>
 
-      {/* ── Edit Profile Modal (Name + PFP) ───────────────────── */}
-      <Modal
+      {/* ── Edit Profile Menu (Name + PFP, Mobile Sheet & Desktop Modal) ── */}
+      <ProfileEditModal
         open={editProfileOpen}
-        onClose={() => !editSaving && setEditProfileOpen(false)}
-        title="Edit Profile"
+        onClose={() => setEditProfileOpen(false)}
+      />
+
+      {/* ── Logout Confirmation Dialog ─────────────────────────── */}
+      <LogoutConfirmModal
+        open={logoutConfirmOpen}
+        onClose={() => setLogoutConfirmOpen(false)}
+      />
+
+      {/* ── Clear Workspace Confirmation Modal (Password Verified) ─ */}
+      <Modal
+        open={clearModalOpen}
+        onClose={() => !clearing && setClearModalOpen(false)}
+        title="Clear Workspace Data"
       >
-        <form onSubmit={handleSaveProfile} className="space-y-4 sm:space-y-5">
-          {/* Profile Picture (PFP) Editor */}
-          <div>
-            <label className="block text-xs font-semibold mb-1.5" style={{ color: 'var(--text-primary)' }}>
-              Profile Picture
-            </label>
-            <div
-              className="flex flex-col sm:flex-row items-center gap-3.5 sm:gap-4 p-3.5 sm:p-4 rounded-2xl border"
-              style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
-            >
-              {/* Avatar Preview */}
-              <div
-                className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl flex items-center justify-center text-white text-xl sm:text-2xl font-bold shadow-md overflow-hidden border border-white/10 shrink-0"
-                style={{ background: 'var(--accent-gradient)' }}
+        <div className="space-y-4 sm:space-y-5">
+          <div className="flex items-start gap-3 p-3.5 rounded-2xl border bg-rose-500/10 border-rose-500/25 text-rose-800 dark:text-rose-300">
+            <AlertTriangle size={20} className="shrink-0 text-rose-600 dark:text-rose-400 mt-0.5" />
+            <div className="text-xs space-y-1.5 min-w-0">
+              <p className="font-bold text-rose-900 dark:text-rose-200">
+                This will permanently clear your workspace
+              </p>
+              <p className="opacity-90 leading-relaxed">
+                Removing {tasks.length} {tasks.length === 1 ? 'task' : 'tasks'}, {notes.length} {notes.length === 1 ? 'note' : 'notes'}, and {events.length} {events.length === 1 ? 'event' : 'events'}. Your account, theme, and preferences will remain intact.
+              </p>
+            </div>
+          </div>
+
+          <form onSubmit={handleClearWorkspace} className="space-y-4">
+            <div>
+              <label
+                className="block text-[11px] font-bold uppercase tracking-wider mb-1.5"
+                style={{ color: 'var(--text-muted)' }}
               >
-                {editPhoto ? (
-                  <img src={editPhoto} alt="Avatar preview" className="w-full h-full object-cover" />
-                ) : (
-                  (editName || user?.email || 'U').trim()[0]?.toUpperCase() || 'U'
-                )}
-              </div>
-
-              {/* Upload & Clear Controls */}
-              <div className="flex-1 space-y-2 text-center sm:text-left w-full sm:w-auto">
-                <div className="flex flex-row items-center justify-center sm:justify-start gap-2 w-full">
-                  <button
-                    type="button"
-                    onClick={() => photoFileRef.current?.click()}
-                    className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-semibold hover:border-[var(--accent-color)] transition-all cursor-pointer shadow-xs active:scale-95"
-                    style={{
-                      background: 'var(--bg-card-solid)',
-                      borderColor: 'var(--border-subtle)',
-                      color: 'var(--text-primary)',
-                    }}
-                  >
-                    <Camera size={13} />
-                    <span>Upload Photo</span>
-                  </button>
-                  <input
-                    ref={photoFileRef}
-                    type="file"
-                    accept="image/*"
-                    className="hidden"
-                    onChange={handlePhotoUpload}
-                  />
-
-                  {editPhoto && (
-                    <button
-                      type="button"
-                      onClick={() => setEditPhoto('')}
-                      className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-semibold text-rose-400 hover:text-rose-300 hover:bg-rose-500/10 transition-all cursor-pointer active:scale-95"
-                      style={{
-                        background: 'transparent',
-                        borderColor: 'rgba(244,63,94,0.2)',
-                      }}
-                    >
-                      <Trash2 size={13} />
-                      <span>Remove</span>
-                    </button>
-                  )}
-                </div>
-                <p className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
-                  PNG, JPG, or WebP. Auto-scaled for crisp performance.
-                </p>
-              </div>
-            </div>
-
-            {/* Curated Presets: Nature & Cars */}
-            <div className="mt-3.5 space-y-3">
-              {/* Nature & Landscapes */}
-              <div>
-                <div className="flex items-center justify-between mb-1.5">
-                  <span className="text-[11px] font-semibold tracking-wide" style={{ color: 'var(--text-muted)' }}>
-                    Nature &amp; Landscapes
-                  </span>
-                  <span className="text-[10px] opacity-60" style={{ color: 'var(--text-muted)' }}>
-                    6 presets
-                  </span>
-                </div>
-                <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
-                  {PRESET_AVATARS.filter((a) => a.category === 'Nature').map((av) => (
-                    <button
-                      key={av.id}
-                      type="button"
-                      onClick={() => setEditPhoto(av.url)}
-                      title={av.label}
-                      className={`aspect-square rounded-xl overflow-hidden border-2 transition-all cursor-pointer active:scale-90 touch-manipulation ${editPhoto === av.url
-                        ? 'ring-2 ring-[var(--accent-color)] border-[var(--accent-color)] scale-105 shadow-sm'
-                        : 'border-transparent opacity-75 hover:opacity-100 hover:scale-102'
-                        }`}
-                    >
-                      <img src={av.url} alt={av.label} className="w-full h-full object-cover" />
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Cars & Automotive */}
-              <div>
-                <div className="flex items-center justify-between mb-1.5">
-                  <span className="text-[11px] font-semibold tracking-wide" style={{ color: 'var(--text-muted)' }}>
-                    Cars &amp; Automotive
-                  </span>
-                  <span className="text-[10px] opacity-60" style={{ color: 'var(--text-muted)' }}>
-                    5 presets
-                  </span>
-                </div>
-                <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
-                  {PRESET_AVATARS.filter((a) => a.category === 'Cars').map((av) => (
-                    <button
-                      key={av.id}
-                      type="button"
-                      onClick={() => setEditPhoto(av.url)}
-                      title={av.label}
-                      className={`aspect-square rounded-xl overflow-hidden border-2 transition-all cursor-pointer active:scale-90 touch-manipulation ${editPhoto === av.url
-                        ? 'ring-2 ring-[var(--accent-color)] border-[var(--accent-color)] scale-105 shadow-sm'
-                        : 'border-transparent opacity-75 hover:opacity-100 hover:scale-102'
-                        }`}
-                    >
-                      <img src={av.url} alt={av.label} className="w-full h-full object-cover" />
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Name Field (The Rename Box) */}
-          <div>
-            <label className="block text-xs font-semibold mb-1.5" style={{ color: 'var(--text-primary)' }}>
-              Display Name
-            </label>
-            <div className="relative">
-              <User size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color: 'var(--text-muted)' }} />
-              <input
-                type="text"
-                value={editName}
-                onChange={(e) => {
-                  setEditName(e.target.value);
-                  setEditError('');
-                }}
-                placeholder="Your full name"
-                required
-                className="w-full rounded-xl pl-10 pr-3.5 py-2.5 text-base sm:text-sm outline-none border transition-all font-medium"
-                style={{
-                  background: 'var(--bg-surface)',
-                  borderColor: 'var(--border-card)',
-                  color: 'var(--text-primary)',
-                }}
-              />
-            </div>
-          </div>
-
-          {/* Account Email (Non-editable) */}
-          <div>
-            <div className="flex items-center justify-between mb-1.5">
-              <label className="text-xs font-semibold" style={{ color: 'var(--text-primary)' }}>
-                Account Email
+                Confirm with your password <span className="text-rose-600 dark:text-rose-400 font-bold">*</span>
               </label>
-              <span className="text-[10px] text-stone-400 flex items-center gap-1">
-                <Lock size={10} /> Read-only
-              </span>
+              <div className="relative">
+                <input
+                  type={showClearPassword ? 'text' : 'password'}
+                  value={clearPassword}
+                  onChange={(e) => {
+                    setClearPassword(e.target.value);
+                    setClearError('');
+                  }}
+                  placeholder="Enter your account password"
+                  required
+                  className="w-full rounded-xl px-3.5 py-2.5 pr-10 text-sm outline-none border transition-all"
+                  style={{
+                    background: 'var(--bg-surface)',
+                    borderColor: clearError ? '#f43f5e' : 'var(--border-card)',
+                    color: 'var(--text-primary)',
+                  }}
+                  autoFocus={typeof window !== 'undefined' && window.innerWidth >= 640}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowClearPassword((v) => !v)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--text-primary)] p-1 cursor-pointer"
+                  tabIndex={-1}
+                  aria-label="Toggle password visibility"
+                >
+                  {showClearPassword ? <EyeOff size={15} /> : <Eye size={15} />}
+                </button>
+              </div>
+              <p className="text-[11px] mt-1.5" style={{ color: 'var(--text-muted)' }}>
+                Verifying account <strong className="break-all" style={{ color: 'var(--text-primary)' }}>{user?.email}</strong>
+              </p>
             </div>
-            <div className="relative">
-              <Mail size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color: 'var(--text-muted)' }} />
-              <input
-                type="email"
-                value={user?.email || ''}
-                disabled
-                className="w-full rounded-xl pl-10 pr-3.5 py-2.5 text-base sm:text-sm outline-none border opacity-60 cursor-not-allowed font-medium select-none"
+
+            {clearError && (
+              <div className="p-3 rounded-xl border bg-rose-500/10 border-rose-500/25 text-xs text-rose-700 dark:text-rose-400 font-medium">
+                {clearError}
+              </div>
+            )}
+
+            <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-2 sm:gap-2.5 pt-1">
+              <button
+                type="button"
+                disabled={clearing}
+                onClick={() => setClearModalOpen(false)}
+                className="w-full sm:w-auto px-4 py-2.5 min-h-[42px] rounded-xl border text-xs font-semibold transition-all hover:brightness-110 active:scale-95 disabled:opacity-50 cursor-pointer"
                 style={{
                   background: 'var(--bg-surface)',
                   borderColor: 'var(--border-subtle)',
-                  color: 'var(--text-muted)',
+                  color: 'var(--text-primary)',
                 }}
-              />
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={clearing}
+                className="w-full sm:w-auto flex items-center justify-center gap-2 px-5 py-2.5 min-h-[42px] rounded-xl text-xs font-bold text-white bg-rose-600 hover:bg-rose-500 transition-all shadow-md active:scale-95 disabled:opacity-50 cursor-pointer"
+              >
+                {clearing ? (
+                  <>
+                    <Loader2 size={14} className="animate-spin" />
+                    <span>Clearing…</span>
+                  </>
+                ) : (
+                  <>
+                    <Trash2 size={14} />
+                    <span>Clear Workspace</span>
+                  </>
+                )}
+              </button>
             </div>
-            <p className="text-[11px] mt-1" style={{ color: 'var(--text-muted)' }}>
-              Your login email is managed via authentication credentials.
-            </p>
-          </div>
-
-          {/* Error Message */}
-          {editError && (
-            <div className="p-3 rounded-xl border bg-rose-500/10 border-rose-500/25 text-xs text-rose-700 dark:text-rose-400 font-medium">
-              {editError}
-            </div>
-          )}
-
-          {/* Modal Actions */}
-          <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-2 sm:gap-2.5 pt-2">
-            <button
-              type="button"
-              disabled={editSaving}
-              onClick={() => setEditProfileOpen(false)}
-              className="w-full sm:w-auto inline-flex items-center justify-center px-4 py-2.5 min-h-[40px] rounded-xl border text-xs font-semibold transition-all hover:brightness-110 active:scale-95 disabled:opacity-50 cursor-pointer"
-              style={{
-                background: 'var(--bg-surface)',
-                borderColor: 'var(--border-subtle)',
-                color: 'var(--text-primary)',
-              }}
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={editSaving}
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 min-h-[40px] rounded-xl text-xs font-bold transition-all shadow-md active:scale-95 disabled:opacity-50 cursor-pointer"
-              style={{
-                background: 'var(--accent-gradient)',
-                color: 'var(--accent-on-primary, #ffffff)',
-                boxShadow: '0 4px 14px var(--accent-glow)',
-              }}
-            >
-              {editSaving ? (
-                <>
-                  <Loader2 size={14} className="animate-spin" />
-                  <span>Saving…</span>
-                </>
-              ) : (
-                <>
-                  <Check size={14} />
-                  <span>Save Changes</span>
-                </>
-              )}
-            </button>
-          </div>
-        </form>
+          </form>
+        </div>
       </Modal>
 
       {/* ── Delete Account Confirmation Modal ─────────────────── */}
@@ -1478,7 +1434,7 @@ export default function Settings() {
                 </span>
               </div>
               <p className="text-[11px] mt-0.5 break-words" style={{ color: 'var(--text-muted)' }}>
-                Released on December 12, 2026 • Build #OD-4.12-3
+                Released on December 15, 2026 • Build #OD-4.12-4
               </p>
             </div>
             <div
@@ -1497,32 +1453,32 @@ export default function Settings() {
           <div className="space-y-2 sm:space-y-2.5 min-w-0">
             {[
               {
+                title: '📝 Full-Screen Mobile Notes & Instant Sharing',
+                desc: 'Notes now feature a clean card waterfall, quick folder switcher, inline checklists, multi-select tools, native Share support, and a full-screen HyperOS-style writing page on phones with auto-save.',
+              },
+              {
+                title: '🗂️ Compact Filter Menus & Consistent Rounded Design',
+                desc: 'Notes, Tasks, and Calendar now share compact zero-scroll filter and sort dropdowns, cleaner Kanban task cards, an Undo Delete toast for tasks and notes, and matching rounded corners across the entire app.',
+              },
+              {
+                title: '👤 Quick Profile Edit Menu & Safety Prompts',
+                desc: 'Edit your display name and profile photo directly from the top avatar menu (with a swipe-down mobile sheet and segmented avatar presets), alongside a sign-out confirmation dialog and password-verified Clear Workspace protection.',
+              },
+              {
+                title: '📲 Install OneDesk as a Mobile Chrome App',
+                desc: 'Download OneDesk straight onto your Android Chrome home screen right from Settings or the mobile profile menu for fast, full-screen standalone access.',
+              },
+              {
                 title: '🤖 Meet Odee, Your Workspace Buddy',
-                desc: 'A friendly floating helper that welcomes you back (or greets you by name on day one), changes faces with soft sound chimes, tracks your cursor, and can be resized, renamed, or moved anywhere on screen. Just ask Odee to switch themes, add tasks, schedule events, or walk you through the whole app step by step.',
+                desc: 'A playful floating helper (now throwable and bouncy!) that welcomes you, tracks your cursor, gives interactive tours, and handles requests in natural language like switching themes, adding tasks, scheduling events, or summarizing your day.',
               },
               {
-                title: '👆 Swipe to Move Around & Springy Tab Animations',
-                desc: 'Switching tabs now glides with a smooth, bouncy pill animation. On phones, you can drag your finger straight across the bottom bar or swipe left and right on pages to move between Home, Tasks, Planner, and Notes—and swipe down to tuck Odee away.',
+                title: '🎮 Fun Zone, Themes & Smooth Swipes',
+                desc: 'Enjoy Reaction Speed, Zen Bubble Pop, One-Stroke Path, and Echo Grid in Fun Zone, switch between bright pastel themes with instant Dark Mode, and swipe across tabs on phones.',
               },
               {
-                title: '🎨 Bright Pastel & Matching Dark Themes (+ Notebook Mode)',
-                desc: 'Refreshed the look with seven bright light themes—Sky Mint, Peach Bloom, Cotton Candy, Sunny Citrus, Matcha Frost, Pearl Rose, and Aurora Ice—each with a matching dark mode, alongside Midnight, Daylight, and cozy Notebook Light & Dark.',
-              },
-              {
-                title: '🎮 Fun Zone: Bubble Pop, One-Stroke & Echo Grid',
-                desc: 'Three quick break-time games on their own clean pages: Zen Bubble Pop with a live stopwatch, One-Stroke Path single-line puzzles, and Echo Grid memory rounds—all saving your personal bests.',
-              },
-              {
-                title: '🔍 Smarter Search, Split Top Bar & Cleaner Overlays',
-                desc: 'Hit Ctrl+K (or tap Search) to jump straight to any task, note, theme, game, or setting. Turning off top-bar quotes in Settings splits the bar smoothly into two floating pills, and background blur behind pop-ups is now lighter and consistent everywhere.',
-              },
-              {
-                title: '📅 Handy Planner & Refreshed Notes Page',
-                desc: 'A cleaner Calendar built for both laptops and phones (keeping the calendar right at the top on mobile), rounded squircle buttons throughout, and a tidier Notes layout with quick starters and clickable checklist boxes.',
-              },
-              {
-                title: '🛡️ Password Security & Full Data Control',
-                desc: 'Sign in with email or Google, update or reset your password safely, back up and restore your workspace as a JSON file anytime, or permanently delete your account from Settings whenever you choose.',
+                title: '🔍 Smarter Search & Full Data Control',
+                desc: 'Use Search to jump straight to any task, note, theme, game, or setting, back up and restore your workspace anytime, or manage password and account security safely from Settings.',
               },
             ].map((item) => (
               <div
@@ -1562,6 +1518,45 @@ export default function Settings() {
           </div>
         </div>
       </Modal>
+
+      {/* ── In-App Notification Toast after Workspace Clear ────── */}
+      {workspaceToast && (
+        <div
+          key={workspaceToast.id}
+          className="fixed bottom-24 md:bottom-8 inset-x-0 mx-auto w-fit max-w-[calc(100vw-24px)] z-[1300] animate-fade-in"
+        >
+          <div
+            className="flex items-center gap-2.5 px-4 py-2.5 rounded-3xl border shadow-2xl text-xs font-semibold"
+            style={{
+              background: 'var(--bg-card-solid)',
+              borderColor: 'var(--border-card)',
+              color: 'var(--text-primary)',
+              backdropFilter: 'blur(16px)',
+              WebkitBackdropFilter: 'blur(16px)',
+            }}
+          >
+            <span
+              className="h-5 w-5 rounded-lg flex items-center justify-center shrink-0"
+              style={{
+                background: 'color-mix(in srgb, var(--accent-color) 16%, var(--bg-surface))',
+                color: 'var(--accent-color)',
+              }}
+            >
+              <Check size={12} strokeWidth={2.8} />
+            </span>
+            <span className="min-w-0 leading-snug">{workspaceToast.message}</span>
+            <button
+              type="button"
+              onClick={() => setWorkspaceToast(null)}
+              aria-label="Dismiss notification"
+              className="p-1 rounded-lg opacity-65 hover:opacity-100 cursor-pointer shrink-0"
+              style={{ color: 'var(--text-muted)' }}
+            >
+              <X size={12} />
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

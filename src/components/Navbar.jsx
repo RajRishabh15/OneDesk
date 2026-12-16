@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Search, Bell, Menu, LogOut, User as UserIcon, Plus, CheckSquare, FileText, CalendarPlus, X, Sparkles, ArrowRight, Settings as SettingsIcon, Palette, Key, Database, Bell as BellIcon, Trash2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useData } from '../context/DataContext';
+import LogoutConfirmModal from './LogoutConfirmModal';
 
 /* ── Static searchable settings registry ─────────────────── */
 const SETTINGS_ITEMS = [
@@ -64,13 +65,14 @@ const SETTINGS_ITEMS = [
 ];
 
 export default function Navbar({ onMenuClick }) {
-  const { user, logout } = useAuth();
+  const { user } = useAuth();
   const { notes, tasks, events } = useData();
   const navigate = useNavigate();
 
   const [query, setQuery] = useState('');
   const [showResults, setShowResults] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
+  const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
   const [quickAddOpen, setQuickAddOpen] = useState(false);
   const boxRef = useRef(null);
@@ -81,8 +83,7 @@ export default function Navbar({ onMenuClick }) {
 
   function handleLogout() {
     setProfileOpen(false);
-    logout();
-    navigate('/', { replace: true });
+    setLogoutConfirmOpen(true);
   }
 
   useEffect(() => {
@@ -169,7 +170,7 @@ export default function Navbar({ onMenuClick }) {
           )}
 
           {showResults && query.trim() && (
-            <div className="absolute mt-1.5 w-full rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-[#1c1c1a] shadow-xl p-3 space-y-3 animate-fade-up z-50 max-h-[70vh] overflow-y-auto custom-scrollbar">
+            <div className="absolute mt-1.5 w-full rounded-3xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-[#1c1c1a] shadow-xl p-3 space-y-3 animate-fade-up z-50 max-h-[70vh] overflow-y-auto custom-scrollbar">
               {results.settings.length > 0 && (
                 <SettingsSearchGroup
                   items={results.settings}
@@ -361,7 +362,7 @@ export default function Navbar({ onMenuClick }) {
           </button>
 
           {notifOpen && (
-            <div className="absolute right-0 mt-2 w-72 rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-[#1c1c1a] shadow-xl p-3 animate-fade-up z-50">
+            <div className="absolute right-0 mt-2 w-72 rounded-3xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-[#1c1c1a] shadow-xl p-3 animate-fade-up z-50">
               <div className="flex items-center justify-between mb-2">
                 <p className="text-xs font-bold text-stone-900 dark:text-white">Deadlines</p>
                 {dueSoon.length > 0 && (
@@ -404,7 +405,7 @@ export default function Navbar({ onMenuClick }) {
           </button>
 
           {profileOpen && (
-            <div className="absolute right-0 mt-2 w-44 rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-[#1c1c1a] shadow-xl p-1 animate-fade-up z-50">
+            <div className="absolute right-0 mt-2 w-48 rounded-3xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-[#1c1c1a] shadow-xl p-2 space-y-0.5 animate-fade-up z-50">
               <div className="px-2.5 py-1.5 border-b border-stone-100 dark:border-stone-800 mb-1">
                 <p className="text-xs font-semibold text-stone-900 dark:text-white truncate">{user?.name}</p>
                 <p className="text-[10px] text-stone-400 truncate font-mono">{user?.email}</p>
@@ -425,6 +426,11 @@ export default function Navbar({ onMenuClick }) {
           )}
         </div>
       </div>
+
+      <LogoutConfirmModal
+        open={logoutConfirmOpen}
+        onClose={() => setLogoutConfirmOpen(false)}
+      />
     </header>
   );
 }

@@ -11,24 +11,42 @@ import {
   Zap,
   Layers,
   Quote,
+  Moon,
+  Sun,
 } from 'lucide-react';
-import { useTheme, THEMES, isLightThemeMode } from '../context/ThemeContext';
+import {
+  useTheme,
+  THEMES,
+  isLightThemeMode,
+  getDisplayThemes,
+  getBaseThemeId,
+  COLOR_THEME_BASES,
+} from '../context/ThemeContext';
 import { useSettings } from '../context/SettingsContext';
 import Toggle from '../components/Toggle';
 
 export default function Appearance() {
-  const { theme, setTheme } = useTheme();
+  const { theme, setTheme, isDark, toggleDarkMode } = useTheme();
   const { settings, toggleSetting, playChime } = useSettings();
   const navigate = useNavigate();
 
   const activeThemeObj = THEMES.find((t) => t.id === theme) || THEMES[0];
+  const galleryThemes = getDisplayThemes(isDark);
+  const baseThemeId = getBaseThemeId(theme);
+  const hasColorPair = COLOR_THEME_BASES.includes(baseThemeId);
+  const activeFamilyName = galleryThemes.find((t) => t.id === theme)?.name || activeThemeObj.name;
 
-  function handleThemeSelect(t) {
+  function handleThemeSelect(t, e) {
     if (t.comingSoon) {
       if (playChime) playChime('warning');
       return;
     }
-    setTheme(t.id);
+    setTheme(t.id, e);
+    if (playChime) playChime('pop');
+  }
+
+  function handleToggleDarkMode(e) {
+    toggleDarkMode(e);
     if (playChime) playChime('pop');
   }
 
@@ -94,29 +112,83 @@ export default function Appearance() {
           borderColor: 'var(--border-card)',
         }}
       >
-        <div className="flex items-center gap-2.5 mb-4">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
+          <div className="flex items-center gap-2.5">
+            <div
+              className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl border flex items-center justify-center shrink-0"
+              style={{
+                background: 'var(--bg-surface)',
+                borderColor: 'var(--border-subtle)',
+                color: 'var(--accent-color)',
+              }}
+            >
+              <Palette size={16} />
+            </div>
+            <div>
+              <h3 className="text-sm sm:text-base font-bold font-display tracking-tight" style={{ color: 'var(--text-primary)' }}>
+                Choose a Theme
+              </h3>
+              <p className="text-[11px] sm:text-xs" style={{ color: 'var(--text-muted)' }}>
+                Pick a color palette and toggle Dark Mode for any color theme.
+              </p>
+            </div>
+          </div>
+
+          {/* Dark Mode Option for Active Theme */}
           <div
-            className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl border flex items-center justify-center shrink-0"
+            data-odee-target="appearance-dark-mode"
+            role="button"
+            tabIndex={0}
+            onClick={handleToggleDarkMode}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                handleToggleDarkMode(e);
+              }
+            }}
+            className="flex items-center justify-between sm:justify-start gap-3 px-3.5 py-2.5 rounded-2xl border transition-all cursor-pointer hover:border-[var(--accent-color)] active:scale-[0.99] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-color)]"
             style={{
               background: 'var(--bg-surface)',
-              borderColor: 'var(--border-subtle)',
-              color: 'var(--accent-color)',
+              borderColor: isDark ? 'var(--accent-color)' : 'var(--border-subtle)',
             }}
           >
-            <Palette size={16} />
-          </div>
-          <div>
-            <h3 className="text-sm sm:text-base font-bold font-display tracking-tight" style={{ color: 'var(--text-primary)' }}>
-              Choose a Theme
-            </h3>
-            <p className="text-[11px] sm:text-xs" style={{ color: 'var(--text-muted)' }}>
-              Tap any palette to instantly apply it across the application.
-            </p>
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div
+                className="w-7 h-7 rounded-xl border flex items-center justify-center shrink-0"
+                style={{
+                  background: 'var(--bg-card-solid)',
+                  borderColor: 'var(--border-subtle)',
+                  color: 'var(--accent-color)',
+                }}
+              >
+                {isDark ? <Moon size={14} /> : <Sun size={14} />}
+              </div>
+              <div className="min-w-0">
+                <p className="text-xs font-bold leading-tight" style={{ color: 'var(--text-primary)' }}>
+                  Dark Mode
+                </p>
+                <p className="text-[10px] leading-tight mt-0.5 truncate" style={{ color: 'var(--text-muted)' }}>
+                  {hasColorPair
+                    ? `${activeFamilyName} ${isDark ? 'dark active' : 'light active'}`
+                    : theme === 'notebook-light'
+                    ? 'Switch to Midnight dark'
+                    : isDark
+                    ? 'Switch to Daylight'
+                    : 'Switch to Midnight'}
+                </p>
+              </div>
+            </div>
+
+            <Toggle
+              on={isDark}
+              onToggle={handleToggleDarkMode}
+              label="Toggle dark mode for active theme"
+            />
           </div>
         </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4">
-          {THEMES.map((t) => {
+          {galleryThemes.map((t) => {
             const [bg, surface, accent] = t.preview;
             const active = theme === t.id;
             const isWhite = isLightThemeMode(t.id);
@@ -124,9 +196,9 @@ export default function Appearance() {
 
             return (
               <button
-                key={t.id}
+                key={t.familyId || t.id}
                 type="button"
-                onClick={() => handleThemeSelect(t)}
+                onClick={(e) => handleThemeSelect(t, e)}
                 disabled={isLocked}
                 aria-disabled={isLocked}
                 className={`group relative flex flex-col justify-between p-3 sm:p-4 rounded-2xl border text-left transition-all duration-200 ${
@@ -446,7 +518,7 @@ export default function Appearance() {
             />
           </div>
 
-          {/* Hourly Quote Top Bar */}
+          {/* Hourly Quote Top Bar (desktop/tablet >= md only) */}
           <div
             data-odee-target="settings-quotes-toggle"
             role="button"
@@ -458,7 +530,7 @@ export default function Appearance() {
                 handleToggleSetting('topBarQuotes');
               }
             }}
-            className="flex items-center justify-between gap-3 p-3.5 sm:p-4 rounded-2xl border transition-all cursor-pointer hover:border-[var(--accent-color)] active:scale-[0.99] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-color)]"
+            className="hidden md:flex items-center justify-between gap-3 p-3.5 sm:p-4 rounded-2xl border transition-all cursor-pointer hover:border-[var(--accent-color)] active:scale-[0.99] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-color)]"
             style={{
               background: 'var(--bg-surface)',
               borderColor: 'var(--border-subtle)',

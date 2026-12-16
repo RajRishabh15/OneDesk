@@ -1,4 +1,5 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useRef, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Pin,
   Pencil,
@@ -6,46 +7,49 @@ import {
   Download,
   Copy,
   Check,
-  Clock,
   CheckSquare,
   Square,
   Files,
+  MoreHorizontal,
+  Plus,
+  Send,
+  Share2,
 } from 'lucide-react';
 import Card from './Card';
 
 const COLOR_ACCENTS = {
   violet: {
-    border: 'rgba(139, 92, 246, 0.42)',
-    glow: 'rgba(139, 92, 246, 0.16)',
-    bar: 'linear-gradient(90deg, #8b5cf6, #6366f1)',
+    hex: '#8b5cf6',
+    border: 'rgba(139, 92, 246, 0.34)',
+    glow: 'rgba(139, 92, 246, 0.14)',
     badgeBg: 'rgba(139, 92, 246, 0.14)',
     textClass: 'text-violet-700 dark:text-violet-300',
   },
   cyan: {
-    border: 'rgba(56, 189, 248, 0.42)',
-    glow: 'rgba(56, 189, 248, 0.16)',
-    bar: 'linear-gradient(90deg, #0284c7, #38bdf8)',
+    hex: '#38bdf8',
+    border: 'rgba(56, 189, 248, 0.34)',
+    glow: 'rgba(56, 189, 248, 0.14)',
     badgeBg: 'rgba(56, 189, 248, 0.14)',
     textClass: 'text-sky-700 dark:text-sky-300',
   },
   green: {
-    border: 'rgba(52, 211, 153, 0.42)',
-    glow: 'rgba(52, 211, 153, 0.16)',
-    bar: 'linear-gradient(90deg, #059669, #34d399)',
+    hex: '#34d399',
+    border: 'rgba(52, 211, 153, 0.34)',
+    glow: 'rgba(52, 211, 153, 0.14)',
     badgeBg: 'rgba(52, 211, 153, 0.14)',
     textClass: 'text-emerald-700 dark:text-emerald-300',
   },
   amber: {
-    border: 'rgba(251, 191, 36, 0.42)',
-    glow: 'rgba(251, 191, 36, 0.16)',
-    bar: 'linear-gradient(90deg, #d97706, #fbbf24)',
+    hex: '#fbbf24',
+    border: 'rgba(251, 191, 36, 0.36)',
+    glow: 'rgba(251, 191, 36, 0.14)',
     badgeBg: 'rgba(251, 191, 36, 0.14)',
     textClass: 'text-amber-700 dark:text-amber-300',
   },
   rose: {
-    border: 'rgba(251, 113, 133, 0.42)',
-    glow: 'rgba(251, 113, 133, 0.16)',
-    bar: 'linear-gradient(90deg, #e11d48, #fb7185)',
+    hex: '#fb7185',
+    border: 'rgba(251, 113, 133, 0.34)',
+    glow: 'rgba(251, 113, 133, 0.14)',
     badgeBg: 'rgba(251, 113, 133, 0.14)',
     textClass: 'text-rose-700 dark:text-rose-300',
   },
@@ -68,8 +72,27 @@ function relativeDate(val) {
   const diffDays = Math.round((today - target) / 86400000);
   if (diffDays === 0) return 'Today';
   if (diffDays === 1) return 'Yesterday';
-  if (diffDays < 0) return date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+  if (diffDays < 0 || diffDays > 6) {
+    return date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+  }
   return `${diffDays}d ago`;
+}
+
+function renderCleanInline(str) {
+  if (!str) return str;
+  return str.split(/(\*\*[^*]+\*\*|\*[^*]+\*)/g).map((part, idx) => {
+    if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
+      return (
+        <strong key={idx} className="font-bold" style={{ color: 'var(--text-primary)' }}>
+          {part.slice(2, -2)}
+        </strong>
+      );
+    }
+    if (part.startsWith('*') && part.endsWith('*') && part.length > 2) {
+      return <em key={idx}>{part.slice(1, -1)}</em>;
+    }
+    return part;
+  });
 }
 
 export default function NoteCard({
@@ -78,13 +101,82 @@ export default function NoteCard({
   onDelete,
   onTogglePin,
   onToggleChecklist,
+  onAddChecklistItem,
   onDuplicate,
+  onSendToTasks,
+  onShare,
   onTagClick,
   layout = 'grid',
   isNotebook,
+  selectMode = false,
+  selected = false,
+  onToggleSelect,
+  onLongPressSelect,
 }) {
   const [copied, setCopied] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [menuPos, setMenuPos] = useState(null);
+  const [addingItem, setAddingItem] = useState(false);
+  const [newItemText, setNewItemText] = useState('');
+  const menuBtnRef = useRef(null);
+  const menuPanelRef = useRef(null);
+  const longPressTimerRef = useRef(null);
+  const longPressTriggeredRef = useRef(false);
+  const touchStartPosRef = useRef({ x: 0, y: 0 });
   const accent = COLOR_ACCENTS[note.color] || COLOR_ACCENTS.violet;
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    function onPointerDown(e) {
+      if (
+        menuBtnRef.current?.contains(e.target) ||
+        menuPanelRef.current?.contains(e.target)
+      ) {
+        return;
+      }
+      setMenuOpen(false);
+    }
+    function onKeyDown(e) {
+      if (e.key === 'Escape') setMenuOpen(false);
+    }
+    function onScrollOrResize() {
+      setMenuOpen(false);
+    }
+    document.addEventListener('pointerdown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    window.addEventListener('scroll', onScrollOrResize, true);
+    window.addEventListener('resize', onScrollOrResize);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('scroll', onScrollOrResize, true);
+      window.removeEventListener('resize', onScrollOrResize);
+    };
+  }, [menuOpen]);
+
+  function handleToggleMenu(e) {
+    e.stopPropagation();
+    if (menuOpen) {
+      setMenuOpen(false);
+      return;
+    }
+    const rect = menuBtnRef.current?.getBoundingClientRect();
+    if (rect) {
+      const menuW = 176;
+      const estH = 276;
+      const openUp = rect.top > estH + 16 && rect.bottom + estH + 16 > window.innerHeight;
+      const left = Math.max(12, Math.min(rect.right - menuW, window.innerWidth - menuW - 12));
+      const top = openUp
+        ? Math.max(12, rect.top - estH - 6)
+        : Math.min(window.innerHeight - estH - 12, rect.bottom + 6);
+      setMenuPos({ left, top });
+    }
+    setMenuOpen(true);
+  }
+
+  useEffect(() => {
+    return () => clearTimeout(longPressTimerRef.current);
+  }, []);
 
   // Notebook washi color per note color
   const nbWashiClass = isNotebook
@@ -114,6 +206,12 @@ export default function NoteCard({
     });
     return { hasChecklist: total > 0, lines, checked, total };
   }, [note.description]);
+
+  const previewProseLines = useMemo(() => {
+    const raw = note.description || '';
+    if (!raw.trim()) return [];
+    return raw.split('\n').filter((l) => l.trim() !== '').slice(0, layout === 'list' ? 2 : 6);
+  }, [note.description, layout]);
 
   async function handleCopy(e) {
     e.stopPropagation();
@@ -154,81 +252,98 @@ export default function NoteCard({
     URL.revokeObjectURL(url);
   }
 
+  function submitNewChecklistItem(e) {
+    e?.preventDefault?.();
+    e?.stopPropagation?.();
+    const clean = newItemText.trim();
+    if (!clean) {
+      setAddingItem(false);
+      return;
+    }
+    onAddChecklistItem?.(note, clean);
+    setNewItemText('');
+  }
+
+  function handleTouchStart(e) {
+    if (selectMode || e.touches.length !== 1) return;
+    if (e.target.closest?.('button, input, form')) return;
+    const t = e.touches[0];
+    touchStartPosRef.current = { x: t.clientX, y: t.clientY };
+    longPressTriggeredRef.current = false;
+    clearTimeout(longPressTimerRef.current);
+    longPressTimerRef.current = setTimeout(() => {
+      longPressTriggeredRef.current = true;
+      onLongPressSelect?.(note);
+    }, 420);
+  }
+
+  function handleTouchMove(e) {
+    if (!longPressTimerRef.current || e.touches.length !== 1) return;
+    const t = e.touches[0];
+    if (Math.hypot(t.clientX - touchStartPosRef.current.x, t.clientY - touchStartPosRef.current.y) > 8) {
+      clearTimeout(longPressTimerRef.current);
+      longPressTimerRef.current = null;
+    }
+  }
+
+  function handleTouchEnd() {
+    clearTimeout(longPressTimerRef.current);
+    longPressTimerRef.current = null;
+  }
+
+  function handleCardClick() {
+    if (longPressTriggeredRef.current) {
+      longPressTriggeredRef.current = false;
+      return;
+    }
+    if (selectMode) {
+      onToggleSelect?.(note.id);
+      return;
+    }
+    onEdit(note);
+  }
+
   const isList = layout === 'list';
 
   return (
     <Card
-      onClick={() => onEdit(note)}
-      className={`relative flex ${isList ? 'flex-col sm:flex-row sm:items-center gap-3.5' : 'flex-col justify-between'} overflow-hidden p-4 sm:p-5 transition-all duration-200 group cursor-pointer hover:brightness-[1.04] active:scale-[0.995] min-w-0${
-        isNotebook ? ` nb-dog-ear${note.pinned ? ` ${nbWashiClass} mt-4` : ''}` : ''
+      onClick={handleCardClick}
+      onTouchStart={handleTouchStart}
+      onTouchMove={handleTouchMove}
+      onTouchEnd={handleTouchEnd}
+      onTouchCancel={handleTouchEnd}
+      className={`relative flex ${
+        isList ? 'flex-row items-center justify-between gap-3' : 'flex-col justify-between break-inside-avoid overflow-hidden'
+      } rounded-3xl p-3 sm:p-4 transition-all duration-200 group cursor-pointer hover:brightness-[1.03] active:scale-[0.99] min-w-0${
+        isNotebook ? ` nb-dog-ear${note.pinned ? ` ${nbWashiClass} mt-3` : ''}` : ''
       }`}
       style={{
-        borderColor: isNotebook ? 'var(--nb-stitch-color)' : note.pinned ? accent.border : 'var(--border-card)',
-        boxShadow: note.pinned && !isNotebook ? `0 8px 28px ${accent.glow}` : undefined,
+        background: isNotebook
+          ? undefined
+          : selected
+          ? `color-mix(in srgb, var(--accent-color) 13%, var(--bg-card-solid))`
+          : `color-mix(in srgb, ${accent.hex} 7%, var(--bg-card-solid))`,
+        borderColor: selected
+          ? 'var(--accent-color)'
+          : isNotebook
+          ? 'var(--nb-stitch-color)'
+          : note.pinned
+          ? accent.border
+          : 'var(--border-card)',
+        boxShadow: selected
+          ? '0 0 0 1px var(--accent-color), 0 8px 24px var(--accent-glow)'
+          : note.pinned && !isNotebook
+          ? `0 6px 22px ${accent.glow}`
+          : undefined,
       }}
     >
-      {/* Accent strip */}
-      {!isNotebook && (
-        <div
-          className={`absolute ${isList ? 'left-0 inset-y-0 w-1.5 sm:w-1.5' : 'top-0 inset-x-0 h-1.5'} transition-opacity`}
-          style={{
-            background: accent.bar,
-            opacity: note.pinned ? 1 : 0.72,
-          }}
-        />
-      )}
-
       {/* Main Content */}
-      <div className={`min-w-0 flex-1 ${isList && !isNotebook ? 'pl-1.5' : ''}`}>
-        {/* Top Row: Category + Checklist Progress + Pin */}
-        <div className="flex items-start justify-between gap-2.5 mb-2 min-w-0">
+      <div className="min-w-0 flex-1">
+        {/* Top Row: Title + Checklist Counter / Pin or Select Circle */}
+        <div className="flex items-start justify-between gap-2 min-w-0">
           <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-1.5 mb-1.5">
-              {note.category && (
-                <span
-                  className={`inline-flex items-center max-w-full truncate text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-lg border${
-                    isNotebook ? ' nb-stamp nb-stamp-memo' : ` ${accent.textClass}`
-                  }`}
-                  style={
-                    isNotebook
-                      ? {}
-                      : {
-                          background: accent.badgeBg,
-                          borderColor: accent.border,
-                        }
-                  }
-                >
-                  {note.category}
-                </span>
-              )}
-              {parsedBody.hasChecklist && (
-                <span
-                  className={`inline-flex items-center gap-1 text-[10px] font-mono font-bold px-2 py-0.5 rounded-lg border ${
-                    parsedBody.checked === parsedBody.total ? 'text-emerald-600 dark:text-emerald-400' : ''
-                  }`}
-                  style={{
-                    background:
-                      parsedBody.checked === parsedBody.total
-                        ? 'rgba(16,185,129,0.14)'
-                        : 'var(--bg-surface)',
-                    borderColor:
-                      parsedBody.checked === parsedBody.total
-                        ? 'rgba(16,185,129,0.35)'
-                        : 'var(--border-subtle)',
-                    color:
-                      parsedBody.checked === parsedBody.total
-                        ? undefined
-                        : 'var(--text-muted)',
-                  }}
-                >
-                  <CheckSquare size={10} />
-                  {parsedBody.checked}/{parsedBody.total}
-                </span>
-              )}
-            </div>
-
             <h3
-              className={`font-display text-sm sm:text-base font-extrabold tracking-tight leading-snug break-words${
+              className={`font-display text-[13.5px] sm:text-[15px] font-extrabold tracking-tight leading-snug break-words [overflow-wrap:anywhere]${
                 isNotebook ? ' nb-hand' : ''
               }`}
               style={{ color: 'var(--text-primary)' }}
@@ -237,208 +352,361 @@ export default function NoteCard({
             </h3>
           </div>
 
-          {/* 1-Tap Pin Squircle Button */}
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              onTogglePin(note.id);
-            }}
-            aria-label={note.pinned ? 'Unpin note' : 'Pin note'}
-            title={note.pinned ? 'Unpin note' : 'Pin to top'}
-            className={`h-8 w-8 flex items-center justify-center rounded-xl transition-all active:scale-90 cursor-pointer shrink-0 border ${
-              note.pinned ? accent.textClass : ''
-            }`}
-            style={{
-              background: note.pinned ? accent.badgeBg : 'var(--bg-surface)',
-              color: note.pinned ? undefined : 'var(--text-muted)',
-              borderColor: note.pinned ? accent.border : 'var(--border-subtle)',
-            }}
-          >
-            <Pin size={13} fill={note.pinned ? 'currentColor' : 'none'} />
-          </button>
+          {selectMode ? (
+            <span
+              aria-hidden="true"
+              className="h-5 w-5 rounded-lg border flex items-center justify-center shrink-0 mt-0.5 transition-all"
+              style={
+                selected
+                  ? {
+                      background: 'var(--accent-gradient)',
+                      borderColor: 'transparent',
+                      color: 'var(--accent-on-primary, #ffffff)',
+                    }
+                  : {
+                      background: 'var(--bg-surface)',
+                      borderColor: 'var(--border-card)',
+                    }
+              }
+            >
+              {selected && <Check size={12} strokeWidth={3} />}
+            </span>
+          ) : (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onTogglePin(note.id);
+              }}
+              aria-label={note.pinned ? 'Unpin note' : 'Pin note'}
+              title={note.pinned ? 'Unpin note' : 'Pin to top'}
+              className={`h-6 w-6 flex items-center justify-center rounded-lg transition-all active:scale-90 cursor-pointer shrink-0 ${
+                note.pinned
+                  ? `opacity-100 ${accent.textClass}`
+                  : 'opacity-45 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100'
+              }`}
+              style={{
+                background: note.pinned ? accent.badgeBg : 'transparent',
+                color: note.pinned ? undefined : 'var(--text-muted)',
+              }}
+            >
+              <Pin size={12} fill={note.pinned ? 'currentColor' : 'none'} />
+            </button>
+          )}
         </div>
 
-        {/* Body: 1-Tap Interactive Checklists + Clean Prose Preview */}
+        {/* Body: 1-Tap Checklists or Clean Staggered Preview */}
         {parsedBody.hasChecklist ? (
-          <div className={`space-y-1.5 mt-2${isNotebook ? ' nb-ruled px-1 pt-1' : ''}`}>
+          <div className={`space-y-1 mt-2${isNotebook ? ' nb-ruled px-1 pt-1' : ''}`}>
             {parsedBody.lines
               .filter((l) => l.text.trim() !== '')
-              .slice(0, isList ? 2 : 5)
+              .slice(0, isList ? 2 : 6)
               .map((line) =>
                 line.type === 'check' ? (
                   <button
                     key={line.index}
                     type="button"
+                    disabled={selectMode}
                     onClick={(e) => {
+                      if (selectMode) return;
                       e.stopPropagation();
                       onToggleChecklist?.(note, line.index);
                     }}
-                    className="w-full flex items-start gap-2 text-left py-0.5 px-1.5 -mx-1.5 rounded-lg hover:bg-[var(--bg-surface)] transition-colors cursor-pointer group/chk min-w-0"
+                    className="w-full flex items-start gap-1.5 text-left py-0.5 px-1 -mx-1 rounded-lg hover:bg-[var(--bg-surface)] transition-colors cursor-pointer group/chk min-w-0"
                   >
                     <span
                       className={`mt-0.5 shrink-0 transition-transform group-hover/chk:scale-110 ${
                         line.isDone ? 'text-emerald-600 dark:text-emerald-400' : accent.textClass
                       }`}
                     >
-                      {line.isDone ? <CheckSquare size={13} /> : <Square size={13} />}
+                      {line.isDone ? <CheckSquare size={12} /> : <Square size={12} />}
                     </span>
                     <span
-                      className={`text-xs sm:text-[13px] leading-snug break-words flex-1 min-w-0 ${
+                      className={`text-xs leading-snug break-words [overflow-wrap:anywhere] flex-1 min-w-0 ${
                         line.isDone ? 'line-through opacity-45' : ''
                       }`}
                       style={{ color: 'var(--text-secondary)' }}
                     >
-                      {line.text}
+                      {renderCleanInline(line.text)}
                     </span>
                   </button>
                 ) : (
                   <p
                     key={line.index}
-                    className="text-xs leading-relaxed break-words"
+                    className="text-[11.5px] leading-relaxed break-words [overflow-wrap:anywhere]"
                     style={{ color: 'var(--text-muted)' }}
                   >
-                    {line.text}
+                    {renderCleanInline(line.text.replace(/^##\s+/, '').replace(/^[-*]\s+/, '• '))}
                   </p>
                 )
               )}
+
+            {/* 1-Tap Inline "+ Add item" directly on checklist cards */}
+            {!selectMode && onAddChecklistItem && !isList && (
+              addingItem ? (
+                <form
+                  onSubmit={submitNewChecklistItem}
+                  onClick={(e) => e.stopPropagation()}
+                  className="flex items-center gap-1 pt-1"
+                >
+                  <input
+                    autoFocus
+                    value={newItemText}
+                    onChange={(e) => setNewItemText(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Escape') {
+                        e.stopPropagation();
+                        setAddingItem(false);
+                        setNewItemText('');
+                      }
+                    }}
+                    placeholder="Add item…"
+                    className="flex-1 min-w-0 rounded-lg px-2 py-1 text-xs outline-none border"
+                    style={{
+                      background: 'var(--bg-surface)',
+                      borderColor: 'var(--border-card)',
+                      color: 'var(--text-primary)',
+                    }}
+                  />
+                  <button
+                    type="submit"
+                    className="h-7 px-2 rounded-lg text-[10.5px] font-bold shrink-0 cursor-pointer"
+                    style={{
+                      background: 'var(--accent-gradient)',
+                      color: 'var(--accent-on-primary, #ffffff)',
+                    }}
+                  >
+                    Add
+                  </button>
+                </form>
+              ) : (
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setAddingItem(true);
+                  }}
+                  className="inline-flex items-center gap-1 text-[10.5px] font-semibold opacity-70 hover:opacity-100 py-0.5 px-1 -mx-1 rounded-lg hover:bg-[var(--bg-surface)] transition-all cursor-pointer"
+                  style={{ color: 'var(--accent-color)' }}
+                >
+                  <Plus size={10} /> Add item
+                </button>
+              )
+            )}
           </div>
         ) : (
-          <p
-            className={`whitespace-pre-line break-words text-xs sm:text-sm ${
-              isList ? 'line-clamp-2' : 'line-clamp-4'
+          <div
+            className={`space-y-0.5 text-xs ${
+              isList ? 'line-clamp-2' : 'line-clamp-6'
             } leading-relaxed font-sans mt-1.5${isNotebook ? ' nb-ruled px-1 pt-1' : ''}`}
             style={{ color: 'var(--text-muted)' }}
           >
-            {note.description || <span className="italic opacity-50">Tap to start writing…</span>}
-          </p>
+            {previewProseLines.length > 0 ? (
+              previewProseLines.map((line, i) => {
+                if (line.startsWith('## ')) {
+                  return (
+                    <p key={i} className="font-bold break-words [overflow-wrap:anywhere]" style={{ color: 'var(--text-primary)' }}>
+                      {renderCleanInline(line.slice(3))}
+                    </p>
+                  );
+                }
+                if (/^\s*[-*]\s+/.test(line)) {
+                  return (
+                    <p key={i} className="break-words [overflow-wrap:anywhere]">
+                      • {renderCleanInline(line.replace(/^\s*[-*]\s+/, ''))}
+                    </p>
+                  );
+                }
+                return (
+                  <p key={i} className="break-words [overflow-wrap:anywhere]">
+                    {renderCleanInline(line)}
+                  </p>
+                );
+              })
+            ) : (
+              <span className="italic opacity-50">Empty note</span>
+            )}
+          </div>
         )}
 
-        {/* Clickable Tags */}
-        {note.tags?.length > 0 && (
-          <div className="flex flex-wrap gap-1.5 mt-3">
-            {note.tags.map((tag, idx) => (
+        {/* Tags (compact pills) */}
+        {note.tags?.length > 0 && !isList && (
+          <div className="flex flex-wrap gap-1 mt-2.5">
+            {note.tags.slice(0, 3).map((tag, idx) => (
               <button
                 key={`${tag}-${idx}`}
                 type="button"
+                disabled={selectMode}
                 onClick={(e) => {
+                  if (selectMode) return;
                   e.stopPropagation();
                   onTagClick?.(tag);
                 }}
-                className="inline-flex items-center gap-1 rounded-lg px-2 py-0.5 max-w-full truncate text-[10px] font-mono font-semibold border transition-all hover:brightness-110 cursor-pointer"
+                className="inline-flex items-center rounded-lg px-1.5 py-0.5 max-w-full truncate text-[9.5px] font-mono font-semibold border transition-all hover:brightness-110 cursor-pointer"
                 style={{
                   background: 'var(--bg-surface)',
                   borderColor: 'var(--border-subtle)',
                   color: 'var(--text-muted)',
                 }}
-                title={`Filter by #${tag}`}
               >
                 <span className="truncate">#{tag}</span>
               </button>
             ))}
           </div>
         )}
-      </div>
 
-      {/* Footer / Action Cluster */}
-      <div
-        className={`${
-          isList
-            ? 'flex flex-wrap sm:flex-col items-center sm:items-end justify-between gap-2 pt-3 sm:pt-0 sm:pl-4 sm:border-l border-t sm:border-t-0 shrink-0'
-            : 'mt-4 pt-3 border-t flex flex-wrap items-center justify-between gap-2'
-        }`}
-        style={{ borderColor: 'var(--border-subtle)' }}
-      >
-        <span className="flex items-center gap-1 text-[11px] font-mono shrink-0" style={{ color: 'var(--text-muted)' }}>
-          <Clock size={11} className="opacity-70" />
-          {relativeDate(note.createdAt)}
-        </span>
+        {/* Calm HyperOS Bottom Meta + Quiet ··· Action Menu */}
+        <div className="mt-2.5 pt-1.5 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5 min-w-0 text-[10.5px] truncate" style={{ color: 'var(--text-muted)' }}>
+            <span className="shrink-0">{relativeDate(note.createdAt)}</span>
+            {note.category && (
+              <>
+                <span className="opacity-45 shrink-0">·</span>
+                <span className="truncate font-medium">{note.category}</span>
+              </>
+            )}
+            {parsedBody.hasChecklist && (
+              <>
+                <span className="opacity-45 shrink-0">·</span>
+                <span
+                  className={`font-mono font-bold shrink-0 ${
+                    parsedBody.checked === parsedBody.total ? 'text-emerald-600 dark:text-emerald-400' : ''
+                  }`}
+                >
+                  {parsedBody.checked}/{parsedBody.total}
+                </span>
+              </>
+            )}
+          </div>
 
-        {/* Squircle Action Cluster (Touch-always-visible on mobile) */}
-        <div className="flex items-center gap-1 shrink-0">
-          <button
-            type="button"
-            onClick={handleCopy}
-            aria-label="Copy note content"
-            title={copied ? 'Copied!' : 'Copy note'}
-            className={`h-8 w-8 flex items-center justify-center rounded-lg border transition-all active:scale-90 cursor-pointer ${
-              copied ? 'text-emerald-600 dark:text-emerald-400' : ''
-            }`}
-            style={{
-              background: 'var(--bg-surface)',
-              borderColor: copied ? 'rgba(16,185,129,0.45)' : 'var(--border-subtle)',
-              color: copied ? undefined : 'var(--text-muted)',
-            }}
-          >
-            {copied ? <Check size={12} /> : <Copy size={12} />}
-          </button>
-          {onDuplicate && (
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                onDuplicate(note);
-              }}
-              aria-label="Duplicate note"
-              title="Duplicate note"
-              className="opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 touch-always-visible h-8 w-8 flex items-center justify-center rounded-lg border transition-all hover:text-[var(--text-primary)] active:scale-90 cursor-pointer"
-              style={{
-                background: 'var(--bg-surface)',
-                borderColor: 'var(--border-subtle)',
-                color: 'var(--text-muted)',
-              }}
-            >
-              <Files size={12} />
-            </button>
+          {!selectMode && (
+            <div className="relative shrink-0">
+              <button
+                ref={menuBtnRef}
+                type="button"
+                onClick={handleToggleMenu}
+                aria-label="Note actions"
+                className="h-6 w-6 flex items-center justify-center rounded-lg opacity-65 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 transition-opacity hover:bg-[var(--bg-surface)] cursor-pointer"
+                style={{
+                  color: menuOpen ? 'var(--accent-color)' : 'var(--text-muted)',
+                  opacity: menuOpen ? 1 : undefined,
+                }}
+              >
+                <MoreHorizontal size={13} />
+              </button>
+
+              {menuOpen &&
+                menuPos &&
+                typeof document !== 'undefined' &&
+                createPortal(
+                  <div
+                    ref={menuPanelRef}
+                    onClick={(e) => e.stopPropagation()}
+                    className="fixed w-48 rounded-3xl border p-2 shadow-2xl space-y-0.5 animate-menu-pop z-[1200]"
+                    style={{
+                      left: `${menuPos.left}px`,
+                      top: `${menuPos.top}px`,
+                      background: 'var(--bg-card-solid)',
+                      borderColor: 'var(--border-card)',
+                      backdropFilter: 'blur(16px)',
+                      WebkitBackdropFilter: 'blur(16px)',
+                    }}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMenuOpen(false);
+                        onEdit(note);
+                      }}
+                      className="w-full flex items-center gap-2 px-3 py-2 rounded-2xl text-xs font-semibold hover:bg-[var(--bg-surface)] transition-colors cursor-pointer text-left"
+                      style={{ color: 'var(--text-primary)' }}
+                    >
+                      <Pencil size={12} style={{ color: 'var(--accent-color)' }} />
+                      <span>Edit note</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        setMenuOpen(false);
+                        handleCopy(e);
+                      }}
+                      className="w-full flex items-center gap-2 px-3 py-2 rounded-2xl text-xs font-semibold hover:bg-[var(--bg-surface)] transition-colors cursor-pointer text-left"
+                      style={{ color: 'var(--text-primary)' }}
+                    >
+                      {copied ? <Check size={12} className="text-emerald-500" /> : <Copy size={12} style={{ color: 'var(--accent-color)' }} />}
+                      <span>{copied ? 'Copied!' : 'Copy text'}</span>
+                    </button>
+                    {onShare && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setMenuOpen(false);
+                          onShare(note);
+                        }}
+                        className="w-full flex items-center gap-2 px-3 py-2 rounded-2xl text-xs font-semibold hover:bg-[var(--bg-surface)] transition-colors cursor-pointer text-left"
+                        style={{ color: 'var(--text-primary)' }}
+                      >
+                        <Share2 size={12} style={{ color: 'var(--accent-color)' }} />
+                        <span>Share note</span>
+                      </button>
+                    )}
+                    {onSendToTasks && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setMenuOpen(false);
+                          onSendToTasks(note);
+                        }}
+                        className="w-full flex items-center gap-2 px-3 py-2 rounded-2xl text-xs font-semibold hover:bg-[var(--bg-surface)] transition-colors cursor-pointer text-left"
+                        style={{ color: 'var(--text-primary)' }}
+                      >
+                        <Send size={12} style={{ color: 'var(--accent-color)' }} />
+                        <span>Send to Tasks</span>
+                      </button>
+                    )}
+                    {onDuplicate && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setMenuOpen(false);
+                          onDuplicate(note);
+                        }}
+                        className="w-full flex items-center gap-2 px-3 py-2 rounded-2xl text-xs font-semibold hover:bg-[var(--bg-surface)] transition-colors cursor-pointer text-left"
+                        style={{ color: 'var(--text-primary)' }}
+                      >
+                        <Files size={12} style={{ color: 'var(--accent-color)' }} />
+                        <span>Duplicate</span>
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        setMenuOpen(false);
+                        handleExport(e);
+                      }}
+                      className="w-full flex items-center gap-2 px-3 py-2 rounded-2xl text-xs font-semibold hover:bg-[var(--bg-surface)] transition-colors cursor-pointer text-left"
+                      style={{ color: 'var(--text-primary)' }}
+                    >
+                      <Download size={12} style={{ color: 'var(--accent-color)' }} />
+                      <span>Download .txt</span>
+                    </button>
+                    <div className="my-1 border-t" style={{ borderColor: 'var(--border-subtle)' }} />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMenuOpen(false);
+                        onDelete(note);
+                      }}
+                      className="w-full flex items-center gap-2 px-3 py-2 rounded-2xl text-xs font-semibold hover:bg-rose-500/10 transition-colors cursor-pointer text-left text-rose-600 dark:text-rose-400"
+                    >
+                      <Trash2 size={12} />
+                      <span>Delete note</span>
+                    </button>
+                  </div>,
+                  document.body
+                )}
+            </div>
           )}
-          <button
-            type="button"
-            onClick={handleExport}
-            aria-label="Export note as text file"
-            title="Download as .txt"
-            className="opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 touch-always-visible h-8 w-8 flex items-center justify-center rounded-lg border transition-all hover:text-[var(--text-primary)] active:scale-90 cursor-pointer"
-            style={{
-              background: 'var(--bg-surface)',
-              borderColor: 'var(--border-subtle)',
-              color: 'var(--text-muted)',
-            }}
-          >
-            <Download size={12} />
-          </button>
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              onEdit(note);
-            }}
-            aria-label="Edit note"
-            title="Edit note"
-            className="opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 touch-always-visible h-8 w-8 flex items-center justify-center rounded-lg border transition-all hover:text-[var(--text-primary)] active:scale-90 cursor-pointer"
-            style={{
-              background: 'var(--bg-surface)',
-              borderColor: 'var(--border-subtle)',
-              color: 'var(--text-muted)',
-            }}
-          >
-            <Pencil size={12} />
-          </button>
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              onDelete(note.id);
-            }}
-            aria-label="Delete note"
-            title="Delete note"
-            className="opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 touch-always-visible h-8 w-8 flex items-center justify-center rounded-lg border transition-all hover:bg-rose-500/15 hover:text-rose-600 dark:hover:text-rose-400 active:scale-90 cursor-pointer"
-            style={{
-              background: 'var(--bg-surface)',
-              borderColor: 'var(--border-subtle)',
-              color: 'var(--text-muted)',
-            }}
-          >
-            <Trash2 size={12} />
-          </button>
         </div>
       </div>
     </Card>

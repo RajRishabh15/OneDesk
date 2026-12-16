@@ -13,10 +13,25 @@ const ODEE_TOOLS = [
         themeId: {
           type: 'string',
           description:
-            'Exact theme ID: light (Daylight), dark (Midnight), sky-mint, sky-mint-dark, peach-bloom, peach-bloom-dark, cotton-candy, cotton-candy-dark, sunny-citrus, sunny-citrus-dark, matcha-frost, matcha-frost-dark, pearl-rose, pearl-rose-dark, aurora-ice, aurora-ice-dark, notebook-light, notebook-dark.',
+            'Exact theme ID: light (Daylight), dark (Midnight), sky-mint, sky-mint-dark, peach-bloom, peach-bloom-dark, cotton-candy, cotton-candy-dark, sunny-citrus, sunny-citrus-dark, matcha-frost, matcha-frost-dark, pearl-rose, pearl-rose-dark, aurora-ice, aurora-ice-dark, notebook-light.',
         },
       },
       required: ['themeId'],
+    },
+  },
+  {
+    type: 'function',
+    name: 'toggle_dark_mode',
+    description: 'Turn Dark Mode on or off for the currently applied OneDesk theme (for example converting Sky Mint to Sky Mint Dark and back, or Daylight to Midnight).',
+    parameters: {
+      type: 'object',
+      properties: {
+        enabled: {
+          type: 'boolean',
+          description: 'True to enable dark mode for the active theme, false to switch back to light mode.',
+        },
+      },
+      required: ['enabled'],
     },
   },
   {
@@ -165,11 +180,37 @@ const ODEE_TOOLS = [
   },
 ];
 
+function buildOdeeTools(isMobile) {
+  if (!isMobile) return ODEE_TOOLS;
+  return ODEE_TOOLS.map((tool) => {
+    if (tool.name !== 'toggle_setting') return tool;
+    return {
+      ...tool,
+      parameters: {
+        ...tool.parameters,
+        properties: {
+          ...tool.parameters.properties,
+          key: {
+            ...tool.parameters.properties.key,
+            enum: ['soundEffects', 'ghostFibers', 'bouncyAnimations', 'dueTaskBadges'],
+          },
+        },
+      },
+    };
+  });
+}
+
 function buildSystemInstruction(buddyName, context) {
   return [
     `You are ${buddyName}, the helpful, warm, concise floating AI companion inside OneDesk (a personal workspace app for Tasks, Notes, Calendar, Themes, and Fun Zone break games).`,
     `Talk like a friendly human assistant (never robotic or overly verbose). Answer general questions, give productivity advice, summarize the user's day from the workspace snapshot, and use the provided tools whenever the user wants an action inside OneDesk.`,
     `If the user is NOT signed in (isAuthenticated: false), still chat helpfully and allow theme/odee/public navigation (/login, /signup, /landing), and politely ask them to sign in before saving personal tasks, notes, or calendar events.`,
+    `OneDesk has unified themes with a Dark Mode switch: Midnight, Daylight, Sky Mint, Peach Bloom, Cotton Candy, Sunny Citrus, Matcha Frost, Pearl Rose, Aurora Ice, and Notebook Light (Notebook Dark is coming soon). If the user asks to turn dark mode or light mode on/off, call toggle_dark_mode so their active color theme converts cleanly instead of resetting to Midnight. If they name a color theme while already in dark mode (and do not specify light), choose its -dark variant.`,
+    ...(context.isMobile
+      ? [
+          `The user is on a phone/mobile screen (< 768px) where the desktop split top navbar and Top Bar Hourly Quotes option are not shown. Do NOT toggle topBarQuotes; if they ask to split the top navbar or toggle top bar quotes, kindly explain that it is a desktop-only feature and phones use the bottom navigation dock instead.`,
+        ]
+      : []),
     `Today's date is ${context.todayIso || 'unknown'}. Current app theme: ${context.theme || 'unknown'}.`,
     `Workspace snapshot: ${JSON.stringify(context)}`,
   ].join('\n');
@@ -225,6 +266,7 @@ export default async function handler(req, res) {
 
   const ai = new GoogleGenAI({ apiKey });
   const systemInstruction = buildSystemInstruction(buddyName, context);
+  const tools = buildOdeeTools(Boolean(context.isMobile));
 
   try {
     let response;
@@ -238,7 +280,7 @@ export default async function handler(req, res) {
           previous_interaction_id: interactionId,
           system_instruction: systemInstruction,
           input: usedSteps,
-          tools: ODEE_TOOLS,
+          tools,
         });
       } catch {
         // Fall back seamlessly to local history if previous interaction expired
@@ -247,7 +289,7 @@ export default async function handler(req, res) {
           model: MODEL_ID,
           system_instruction: systemInstruction,
           input: usedSteps,
-          tools: ODEE_TOOLS,
+          tools,
         });
       }
     } else {
@@ -256,7 +298,7 @@ export default async function handler(req, res) {
         model: MODEL_ID,
         system_instruction: systemInstruction,
         input: usedSteps,
-        tools: ODEE_TOOLS,
+        tools,
       });
     }
 
@@ -291,7 +333,7 @@ export default async function handler(req, res) {
         const followup = await ai.interactions.create({
           model: MODEL_ID,
           system_instruction: systemInstruction,
-          tools: ODEE_TOOLS,
+          tools,
           input: [...usedSteps, ...(response.steps || []), ...functionResults],
         });
         reply = (followup.output_text || '').trim() || 'All set!';
