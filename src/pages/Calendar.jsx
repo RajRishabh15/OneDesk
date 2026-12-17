@@ -18,6 +18,8 @@ import {
   Tag,
   AlertCircle,
   Bell,
+  Share2,
+  X,
 } from 'lucide-react';
 import Card from '../components/Card';
 import Modal from '../components/Modal';
@@ -49,6 +51,30 @@ const getCatMeta = (id, isTask) => {
   }
   return CATEGORIES.find((c) => c.id === id) || CATEGORIES[0];
 };
+
+function formatEventShareText(ev) {
+  const title = (ev?.title || '').trim() || 'Untitled event';
+  const meta = getCatMeta(ev?.category, ev?.isTask);
+  let dateLabel = ev?.date || '';
+  if (ev?.date) {
+    const parsed = new Date(`${ev.date}T00:00:00`);
+    if (!Number.isNaN(parsed.getTime())) {
+      dateLabel = parsed.toLocaleDateString(undefined, {
+        weekday: 'short',
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric',
+      });
+    }
+  }
+  const timeLabel = ev?.time ? ev.time : ev?.isTask ? 'Task Deadline' : 'All Day';
+  const whenLine = [dateLabel, timeLabel].filter(Boolean).join(' · ');
+  const metaLine = `${whenLine}${meta?.label ? ` (${meta.label})` : ''}`;
+  const notes = (ev?.description || '').trim();
+  const lines = [title, metaLine];
+  if (notes) lines.push('', notes);
+  return { title, text: lines.join('\n') };
+}
 
 const emptyForm = {
   title: '',
@@ -132,6 +158,8 @@ export default function CalendarPage() {
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState(null);
   const [form, setForm] = useState(emptyForm);
+  const [shareToast, setShareToast] = useState(null);
+  const toastTimerRef = useRef(null);
   const location = useLocation();
   const routeTimerRef = useRef(null);
   const viewSwitchRef = useRef(null);
@@ -292,6 +320,58 @@ export default function CalendarPage() {
     if (item.isTask) return;
     if (playChime) playChime('warning');
     deleteEvent(item.id);
+  }
+
+  useEffect(() => {
+    return () => clearTimeout(toastTimerRef.current);
+  }, []);
+
+  function showShareToast(message) {
+    clearTimeout(toastTimerRef.current);
+    setShareToast({ id: Date.now(), message });
+    toastTimerRef.current = setTimeout(() => setShareToast(null), 3000);
+  }
+
+  async function handleShareEvent(eventLike) {
+    if (playChime) playChime('pop');
+    const { title, text } = formatEventShareText(eventLike);
+
+    if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+      try {
+        await navigator.share({ title, text });
+        return;
+      } catch (err) {
+        if (err?.name === 'AbortError') return;
+      }
+    }
+
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(text);
+      } else {
+        throw new Error('Clipboard unavailable');
+      }
+      if (playChime) playChime('success');
+      showShareToast('Copied event details to share!');
+    } catch {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        if (playChime) playChime('success');
+        showShareToast('Copied event details to share!');
+      } catch {}
+    }
+  }
+
+  function handleQuickShare(e, item) {
+    e.stopPropagation();
+    handleShareEvent(item);
   }
 
   function handleSubmit(e) {
@@ -729,6 +809,7 @@ export default function CalendarPage() {
               itemsOn={itemsOn}
               onSlotClick={(time) => openNew(selectedIso, time)}
               onItemClick={openEdit}
+              onQuickShare={handleQuickShare}
               onQuickDelete={handleQuickDelete}
               isNotebook={isNotebook}
             />
@@ -740,6 +821,7 @@ export default function CalendarPage() {
               today={today}
               selectedIso={selectedIso}
               onItemClick={openEdit}
+              onQuickShare={handleQuickShare}
               onQuickDelete={handleQuickDelete}
               onNewClick={openNew}
               isNotebook={isNotebook}
@@ -753,6 +835,7 @@ export default function CalendarPage() {
               itemsOn={itemsOn}
               onDayClick={(iso) => openNew(iso)}
               onItemClick={openEdit}
+              onQuickShare={handleQuickShare}
               onQuickDelete={handleQuickDelete}
               isNotebook={isNotebook}
             />
@@ -767,6 +850,7 @@ export default function CalendarPage() {
               onSelectDay={(d) => setCursor(d)}
               onDayDoubleOrAdd={(iso) => openNew(iso)}
               onItemClick={openEdit}
+              onQuickShare={handleQuickShare}
               onQuickDelete={handleQuickDelete}
               isNotebook={isNotebook}
             />
@@ -891,22 +975,32 @@ export default function CalendarPage() {
             className="flex flex-wrap items-center justify-between gap-2 pt-2"
             style={{ borderTop: '1px solid var(--border-subtle)' }}
           >
-            {editing && !editing.isTask ? (
-              <button
-                type="button"
-                onClick={handleDelete}
-                className="flex items-center gap-1.5 rounded-xl px-3 sm:px-3.5 py-1.5 text-xs font-semibold transition-all hover:brightness-125 cursor-pointer shrink-0 whitespace-nowrap"
-                style={{
-                  background: 'rgba(251,113,133,0.1)',
-                  border: '1px solid rgba(251,113,133,0.3)',
-                  color: '#fb7185',
-                }}
-              >
-                <Trash2 size={13} /> Delete
-              </button>
-            ) : (
-              <div />
-            )}
+            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+              {editing && !editing.isTask && (
+                <button
+                  type="button"
+                  onClick={handleDelete}
+                  className="flex items-center gap-1.5 rounded-xl px-3 sm:px-3.5 py-1.5 text-xs font-semibold transition-all hover:brightness-125 cursor-pointer shrink-0 whitespace-nowrap"
+                  style={{
+                    background: 'rgba(251,113,133,0.1)',
+                    border: '1px solid rgba(251,113,133,0.3)',
+                    color: '#fb7185',
+                  }}
+                >
+                  <Trash2 size={13} /> Delete
+                </button>
+              )}
+              {(editing || form.title.trim()) && (
+                <button
+                  type="button"
+                  onClick={() => handleShareEvent(editing?.isTask ? { ...editing, ...form } : form)}
+                  className="btn-glass flex items-center gap-1.5 rounded-xl px-3 sm:px-3.5 py-1.5 text-xs font-semibold transition-all hover:brightness-110 cursor-pointer shrink-0 whitespace-nowrap"
+                  style={{ color: 'var(--accent-color)' }}
+                >
+                  <Share2 size={12} /> Share
+                </button>
+              )}
+            </div>
 
             <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
               <button
@@ -914,7 +1008,7 @@ export default function CalendarPage() {
                 onClick={() => setModalOpen(false)}
                 className="btn-glass rounded-xl px-3.5 sm:px-4 py-1.5 text-xs font-semibold cursor-pointer whitespace-nowrap"
               >
-                Cancel
+                {editing?.isTask ? 'Close' : 'Cancel'}
               </button>
               {!editing?.isTask && (
                 <button
@@ -928,12 +1022,45 @@ export default function CalendarPage() {
           </div>
         </form>
       </Modal>
+
+      {/* ── Share Clipboard Fallback Toast ── */}
+      {shareToast &&
+        createPortal(
+          <div
+            key={shareToast.id}
+            className="fixed bottom-[90px] md:bottom-24 inset-x-0 mx-auto w-fit max-w-[calc(100vw-24px)] z-[1300] animate-fade-in"
+          >
+            <div
+              className="flex items-center gap-2.5 px-4 py-2.5 rounded-3xl border shadow-2xl text-xs font-semibold"
+              style={{
+                background: 'var(--bg-card-solid)',
+                borderColor: 'var(--border-card)',
+                color: 'var(--text-primary)',
+                backdropFilter: 'blur(16px)',
+                WebkitBackdropFilter: 'blur(16px)',
+              }}
+            >
+              <Share2 size={13} className="shrink-0" style={{ color: 'var(--accent-color)' }} />
+              <span className="min-w-0 leading-snug">{shareToast.message}</span>
+              <button
+                type="button"
+                onClick={() => setShareToast(null)}
+                aria-label="Dismiss notification"
+                className="p-1 rounded-lg opacity-65 hover:opacity-100 cursor-pointer shrink-0"
+                style={{ color: 'var(--text-muted)' }}
+              >
+                <X size={12} />
+              </button>
+            </div>
+          </div>,
+          document.body
+        )}
     </div>
   );
 }
 
 /* ── VIEW 1: Clean Unclustered Day Planner ───────────────── */
-function DayPlannerView({ cursor, today, itemsOn, onSlotClick, onItemClick, onQuickDelete, isNotebook }) {
+function DayPlannerView({ cursor, today, itemsOn, onSlotClick, onItemClick, onQuickShare, onQuickDelete, isNotebook }) {
   const iso = localISO(cursor);
   const dayItems = itemsOn(iso);
   const isToday = iso === today;
@@ -986,6 +1113,15 @@ function DayPlannerView({ cursor, today, itemsOn, onSlotClick, onItemClick, onQu
                       {item.priority}
                     </span>
                   )}
+                  <button
+                    type="button"
+                    onClick={(e) => onQuickShare(e, item)}
+                    className="opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 touch-always-visible p-1 rounded hover:text-[var(--accent-color)] cursor-pointer shrink-0"
+                    style={{ color: 'var(--text-muted)' }}
+                    aria-label="Share event"
+                  >
+                    <Share2 size={11} />
+                  </button>
                   {!item.isTask && (
                     <button
                       type="button"
@@ -1118,6 +1254,15 @@ function DayPlannerView({ cursor, today, itemsOn, onSlotClick, onItemClick, onQu
                           </div>
 
                           <div className="flex items-center gap-0.5 sm:gap-1 shrink-0">
+                            <button
+                              type="button"
+                              onClick={(e) => onQuickShare(e, item)}
+                              className="opacity-100 md:opacity-0 md:group-hover/item:opacity-100 md:group-focus-within/item:opacity-100 touch-always-visible p-1 rounded-lg hover:bg-[var(--bg-surface)] cursor-pointer shrink-0"
+                              aria-label="Share event"
+                              style={{ color: 'var(--text-muted)' }}
+                            >
+                              <Share2 size={12} />
+                            </button>
                             {!item.isTask && (
                               <>
                                 <button
@@ -1173,7 +1318,7 @@ function DayPlannerView({ cursor, today, itemsOn, onSlotClick, onItemClick, onQu
 }
 
 /* ── VIEW 2: Clean Agenda Stream ─────────────────────────── */
-function AgendaView({ allItems, today, selectedIso, onItemClick, onQuickDelete, onNewClick, isNotebook }) {
+function AgendaView({ allItems, today, selectedIso, onItemClick, onQuickShare, onQuickDelete, onNewClick, isNotebook }) {
   const anchorIso = selectedIso || today;
   const anchorDate = new Date(anchorIso + 'T00:00:00');
   const nextDayIso = localISO(new Date(anchorDate.getTime() + 86400000));
@@ -1265,31 +1410,42 @@ function AgendaView({ allItems, today, selectedIso, onItemClick, onQuickDelete, 
                       </div>
                     </div>
 
-                    {!item.isTask && (
-                      <div className="flex items-center gap-0.5 sm:gap-1 shrink-0">
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            onItemClick(item);
-                          }}
-                          className="opacity-100 md:opacity-0 md:group-hover:opacity-100 touch-always-visible p-1.5 rounded-xl hover:bg-[var(--bg-surface)] cursor-pointer shrink-0"
-                          style={{ color: 'var(--text-muted)' }}
-                          aria-label="Edit event"
-                        >
-                          <Pencil size={13} />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={(e) => onQuickDelete(e, item)}
-                          className="opacity-100 md:opacity-0 md:group-hover:opacity-100 touch-always-visible p-1.5 rounded-xl hover:bg-rose-500/15 hover:text-rose-400 cursor-pointer shrink-0"
-                          style={{ color: 'var(--text-muted)' }}
-                          aria-label="Delete event"
-                        >
-                          <Trash2 size={13} />
-                        </button>
-                      </div>
-                    )}
+                    <div className="flex items-center gap-0.5 sm:gap-1 shrink-0">
+                      <button
+                        type="button"
+                        onClick={(e) => onQuickShare(e, item)}
+                        className="opacity-100 md:opacity-0 md:group-hover:opacity-100 touch-always-visible p-1.5 rounded-xl hover:bg-[var(--bg-surface)] cursor-pointer shrink-0"
+                        style={{ color: 'var(--text-muted)' }}
+                        aria-label="Share event"
+                      >
+                        <Share2 size={13} />
+                      </button>
+                      {!item.isTask && (
+                        <>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onItemClick(item);
+                            }}
+                            className="opacity-100 md:opacity-0 md:group-hover:opacity-100 touch-always-visible p-1.5 rounded-xl hover:bg-[var(--bg-surface)] cursor-pointer shrink-0"
+                            style={{ color: 'var(--text-muted)' }}
+                            aria-label="Edit event"
+                          >
+                            <Pencil size={13} />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={(e) => onQuickDelete(e, item)}
+                            className="opacity-100 md:opacity-0 md:group-hover:opacity-100 touch-always-visible p-1.5 rounded-xl hover:bg-rose-500/15 hover:text-rose-400 cursor-pointer shrink-0"
+                            style={{ color: 'var(--text-muted)' }}
+                            aria-label="Delete event"
+                          >
+                            <Trash2 size={13} />
+                          </button>
+                        </>
+                      )}
+                    </div>
                   </div>
                 );
               })}
@@ -1302,7 +1458,7 @@ function AgendaView({ allItems, today, selectedIso, onItemClick, onQuickDelete, 
 }
 
 /* ── VIEW 3: 7-Day Week Horizon ──────────────────────────── */
-function WeekView({ cursor, today, itemsOn, onDayClick, onItemClick, onQuickDelete, isNotebook }) {
+function WeekView({ cursor, today, itemsOn, onDayClick, onItemClick, onQuickShare, onQuickDelete, isNotebook }) {
   const start = startOfWeek(cursor);
   const days = Array.from({ length: 7 }, (_, i) => {
     const d = new Date(start);
@@ -1382,17 +1538,28 @@ function WeekView({ cursor, today, itemsOn, onDayClick, onItemClick, onQuickDele
                           {item.title}
                         </span>
                       </div>
-                      {!item.isTask && (
+                      <div className="flex items-center gap-0.5 shrink-0">
                         <button
                           type="button"
-                          onClick={(e) => onQuickDelete(e, item)}
-                          className="opacity-100 md:opacity-0 md:group-hover/wk:opacity-100 md:group-focus-within/wk:opacity-100 touch-always-visible p-1 rounded-lg hover:text-rose-600 dark:hover:text-rose-400 cursor-pointer shrink-0 inline-flex"
+                          onClick={(e) => onQuickShare(e, item)}
+                          className="opacity-100 md:opacity-0 md:group-hover/wk:opacity-100 md:group-focus-within/wk:opacity-100 touch-always-visible p-1 rounded-lg hover:text-[var(--accent-color)] cursor-pointer shrink-0 inline-flex"
                           style={{ color: 'var(--text-muted)' }}
-                          aria-label="Delete event"
+                          aria-label="Share event"
                         >
-                          <Trash2 size={11} />
+                          <Share2 size={11} />
                         </button>
-                      )}
+                        {!item.isTask && (
+                          <button
+                            type="button"
+                            onClick={(e) => onQuickDelete(e, item)}
+                            className="opacity-100 md:opacity-0 md:group-hover/wk:opacity-100 md:group-focus-within/wk:opacity-100 touch-always-visible p-1 rounded-lg hover:text-rose-600 dark:hover:text-rose-400 cursor-pointer shrink-0 inline-flex"
+                            style={{ color: 'var(--text-muted)' }}
+                            aria-label="Delete event"
+                          >
+                            <Trash2 size={11} />
+                          </button>
+                        )}
+                      </div>
                     </div>
                   );
                 })
@@ -1406,7 +1573,7 @@ function WeekView({ cursor, today, itemsOn, onDayClick, onItemClick, onQuickDele
 }
 
 /* ── VIEW 4: Panoramic Month Grid + Selected Day Strip ───── */
-function MonthView({ cursor, today, selectedIso, itemsOn, onSelectDay, onDayDoubleOrAdd, onItemClick, onQuickDelete, isNotebook }) {
+function MonthView({ cursor, today, selectedIso, itemsOn, onSelectDay, onDayDoubleOrAdd, onItemClick, onQuickShare, onQuickDelete, isNotebook }) {
   const year = cursor.getFullYear();
   const month = cursor.getMonth();
   const days = getMonthGridDays(year, month);
@@ -1590,31 +1757,42 @@ function MonthView({ cursor, today, selectedIso, itemsOn, onSelectDay, onDayDoub
                       {item.time || (item.isTask ? 'Task Deadline' : 'All Day')}
                     </p>
                   </div>
-                  {!item.isTask && (
-                    <div className="flex items-center gap-0.5 sm:gap-1 shrink-0">
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onItemClick(item);
-                        }}
-                        className="opacity-100 md:opacity-0 md:group-hover:opacity-100 touch-always-visible p-1 rounded-lg hover:bg-white/10 cursor-pointer shrink-0"
-                        style={{ color: 'var(--text-muted)' }}
-                        aria-label="Edit event"
-                      >
-                        <Pencil size={12} />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={(e) => onQuickDelete(e, item)}
-                        className="opacity-100 md:opacity-0 md:group-hover:opacity-100 touch-always-visible p-1 rounded-lg hover:text-rose-400 cursor-pointer shrink-0"
-                        style={{ color: 'var(--text-muted)' }}
-                        aria-label="Delete event"
-                      >
-                        <Trash2 size={12} />
-                      </button>
-                    </div>
-                  )}
+                  <div className="flex items-center gap-0.5 sm:gap-1 shrink-0">
+                    <button
+                      type="button"
+                      onClick={(e) => onQuickShare(e, item)}
+                      className="opacity-100 md:opacity-0 md:group-hover:opacity-100 touch-always-visible p-1 rounded-lg hover:bg-white/10 cursor-pointer shrink-0"
+                      style={{ color: 'var(--text-muted)' }}
+                      aria-label="Share event"
+                    >
+                      <Share2 size={12} />
+                    </button>
+                    {!item.isTask && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onItemClick(item);
+                          }}
+                          className="opacity-100 md:opacity-0 md:group-hover:opacity-100 touch-always-visible p-1 rounded-lg hover:bg-white/10 cursor-pointer shrink-0"
+                          style={{ color: 'var(--text-muted)' }}
+                          aria-label="Edit event"
+                        >
+                          <Pencil size={12} />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={(e) => onQuickDelete(e, item)}
+                          className="opacity-100 md:opacity-0 md:group-hover:opacity-100 touch-always-visible p-1 rounded-lg hover:text-rose-400 cursor-pointer shrink-0"
+                          style={{ color: 'var(--text-muted)' }}
+                          aria-label="Delete event"
+                        >
+                          <Trash2 size={12} />
+                        </button>
+                      </>
+                    )}
+                  </div>
                 </div>
               );
             })}
