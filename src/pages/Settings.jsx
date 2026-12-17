@@ -658,12 +658,12 @@ export default function Settings() {
         </div>
       </SettingCard>
 
-      {/* ── 4. Desktop Notifications & System Alerts ───────── */}
+      {/* ── 4. Notifications & Calendar Alerts ───────── */}
       <SettingCard>
         <SectionHeader
           icon={Bell}
-          title="Notifications &amp; Alerts"
-          description="Control desktop reminder alerts and deadlines for upcoming tasks."
+          title="Notifications &amp; Calendar"
+          description="Control desktop reminder alerts and pre-added calendar festivals."
         />
 
         <div className="space-y-3">
@@ -717,6 +717,20 @@ export default function Settings() {
                 label="Toggle desktop reminder alerts"
               />
             </div>
+          </SettingRow>
+
+          {/* Pre-added Festivals in Calendar */}
+          <SettingRow
+            icon={Sparkles}
+            label="Pre-added Calendar Festivals"
+            description="Show curated national, cultural, and seasonal festivals automatically on your Calendar."
+            onClick={() => updateSetting('showFestivals', settings?.showFestivals === false)}
+          >
+            <Toggle
+              on={settings?.showFestivals !== false}
+              onToggle={() => updateSetting('showFestivals', settings?.showFestivals === false)}
+              label="Toggle pre-added calendar festivals"
+            />
           </SettingRow>
         </div>
       </SettingCard>
