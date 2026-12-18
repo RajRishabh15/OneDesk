@@ -202,10 +202,10 @@ function buildRouteGuides({ isMobile, isTabletLayout, isTouch }) {
       steps: [
         {
           mood: 'excited',
-          title: 'Quick + & checklist button',
+          title: 'Quick New & checklist buttons',
           body: isMobile
-            ? 'Tap + down at the bottom-right to start a clean note fast—or tap the checklist button right beside it.'
-            : 'Click + at the bottom-right to open a clean canvas note or hit Checklist right next to it.',
+            ? 'Tap + New right beside the search bar to start a note fast—or tap the checklist button next to it.'
+            : 'Click New note right beside the search bar to start a clean note or hit Checklist right next to it.',
           targetSelector: '[data-odee-target="notes-quick-capture"], [data-odee-target="notes-templates"]',
         },
         {

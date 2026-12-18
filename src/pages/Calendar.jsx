@@ -1,4 +1,5 @@
 import { useMemo, useState, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { useLocation } from 'react-router-dom';
 import {
   ChevronLeft,
@@ -17,6 +18,9 @@ import {
   Tag,
   AlertCircle,
   Bell,
+  Share2,
+  Sparkles,
+  X,
 } from 'lucide-react';
 import Card from '../components/Card';
 import Modal from '../components/Modal';
@@ -28,6 +32,7 @@ import SlidingIndicator from '../components/SlidingHighlight';
 import { useData } from '../context/DataContext';
 import { useTheme } from '../context/ThemeContext';
 import { useSettings } from '../context/SettingsContext';
+import { getFestivalEvents } from '../utils/festivals';
 
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const MONTHS = [
@@ -42,12 +47,53 @@ const CATEGORIES = [
   { id: 'urgent',   label: 'Urgent',   color: '#fb7185', bg: 'rgba(251,113,133,0.14)', border: 'rgba(251,113,133,0.34)' },
 ];
 
-const getCatMeta = (id, isTask) => {
+const FESTIVAL_META = {
+  id: 'festival',
+  label: 'Festival',
+  color: '#ec4899',
+  bg: 'rgba(236,72,153,0.14)',
+  border: 'rgba(236,72,153,0.34)',
+};
+
+const getCatMeta = (id, isTask, isFestival = false) => {
   if (isTask) {
     return { id: 'task', label: 'Task', color: '#f59e0b', bg: 'rgba(245,158,11,0.14)', border: 'rgba(245,158,11,0.34)' };
   }
+  if (isFestival || id === 'festival') {
+    return FESTIVAL_META;
+  }
   return CATEGORIES.find((c) => c.id === id) || CATEGORIES[0];
 };
+
+function formatEventShareText(ev) {
+  const title = (ev?.title || '').trim() || 'Untitled event';
+  const meta = getCatMeta(ev?.category, ev?.isTask, ev?.isFestival);
+  let dateLabel = ev?.date || '';
+  if (ev?.date) {
+    const parsed = new Date(`${ev.date}T00:00:00`);
+    if (!Number.isNaN(parsed.getTime())) {
+      dateLabel = parsed.toLocaleDateString(undefined, {
+        weekday: 'short',
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric',
+      });
+    }
+  }
+  const timeLabel = ev?.time
+    ? ev.time
+    : ev?.isTask
+    ? 'Task Deadline'
+    : ev?.isFestival
+    ? 'Festival · All Day'
+    : 'All Day';
+  const whenLine = [dateLabel, timeLabel].filter(Boolean).join(' · ');
+  const metaLine = `${whenLine}${meta?.label ? ` (${meta.label})` : ''}`;
+  const notes = (ev?.description || '').trim();
+  const lines = [title, metaLine];
+  if (notes) lines.push('', notes);
+  return { title, text: lines.join('\n') };
+}
 
 const emptyForm = {
   title: '',
@@ -118,39 +164,71 @@ const inputStyle = {
 export default function CalendarPage() {
   const { events, tasks, addEvent, updateEvent, deleteEvent } = useData();
   const { theme } = useTheme();
-  const { playChime } = useSettings();
+  const { settings, toggleSetting, playChime } = useSettings();
   const isNotebook = theme === 'notebook-light' || theme === 'notebook-dark';
+  const showFestivals = settings?.showFestivals !== false;
 
   const [view, setView] = useState('planner'); // 'planner' | 'agenda' | 'week' | 'month'
   const [cursor, setCursor] = useState(new Date());
   const [filterType, setFilterType] = useState('all'); // 'all' | 'events' | 'tasks'
   const [categoryFilter, setCategoryFilter] = useState('all');
   const [calFilterOpen, setCalFilterOpen] = useState(false);
+  const [calFilterPos, setCalFilterPos] = useState(null);
   const [mobileCalCompact, setMobileCalCompact] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState(null);
   const [form, setForm] = useState(emptyForm);
+  const [shareToast, setShareToast] = useState(null);
+  const toastTimerRef = useRef(null);
   const location = useLocation();
   const routeTimerRef = useRef(null);
   const viewSwitchRef = useRef(null);
   const filterSwitchRef = useRef(null);
   const calFilterRef = useRef(null);
+  const calFilterBtnRef = useRef(null);
+  const calFilterPanelRef = useRef(null);
+
+  function computeCalFilterPos() {
+    const rect = calFilterBtnRef.current?.getBoundingClientRect();
+    if (!rect) return null;
+    const width = Math.min(224, window.innerWidth - 24);
+    const left = Math.max(12, Math.min(rect.right - width, window.innerWidth - width - 12));
+    const estHeight = 320;
+    const spaceBelow = window.innerHeight - rect.bottom - 12;
+    const top =
+      spaceBelow >= estHeight || rect.top < estHeight
+        ? Math.min(rect.bottom + 8, window.innerHeight - 60)
+        : Math.max(12, rect.top - estHeight - 8);
+    return { top, left, width };
+  }
 
   useEffect(() => {
     if (!calFilterOpen) return;
     function onPointerDown(e) {
-      if (calFilterRef.current && !calFilterRef.current.contains(e.target)) {
+      if (
+        calFilterRef.current &&
+        !calFilterRef.current.contains(e.target) &&
+        (!calFilterPanelRef.current || !calFilterPanelRef.current.contains(e.target))
+      ) {
         setCalFilterOpen(false);
       }
     }
     function onKeyDown(e) {
       if (e.key === 'Escape') setCalFilterOpen(false);
     }
+    function onViewportChange() {
+      const next = computeCalFilterPos();
+      if (next) setCalFilterPos(next);
+    }
     document.addEventListener('pointerdown', onPointerDown);
     document.addEventListener('keydown', onKeyDown);
+    window.addEventListener('resize', onViewportChange);
+    window.addEventListener('scroll', onViewportChange, true);
     return () => {
       document.removeEventListener('pointerdown', onPointerDown);
       document.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('resize', onViewportChange);
+      window.removeEventListener('scroll', onViewportChange, true);
     };
   }, [calFilterOpen]);
 
@@ -176,6 +254,13 @@ export default function CalendarPage() {
   const today = localISO(new Date());
   const tomorrow = localISO(new Date(Date.now() + 86400000));
   const selectedIso = localISO(cursor);
+  const currentYear = new Date().getFullYear();
+  const cursorYear = cursor.getFullYear();
+
+  const festivalEvents = useMemo(() => {
+    if (!showFestivals) return [];
+    return getFestivalEvents([currentYear - 1, currentYear, currentYear + 1, cursorYear]);
+  }, [showFestivals, currentYear, cursorYear]);
 
   const taskEvents = useMemo(
     () =>
@@ -195,8 +280,12 @@ export default function CalendarPage() {
   );
 
   const allItems = useMemo(
-    () => [...events.map((e) => ({ ...e, isTask: false })), ...taskEvents],
-    [events, taskEvents]
+    () => [
+      ...events.map((e) => ({ ...e, isTask: false, isFestival: false })),
+      ...festivalEvents,
+      ...taskEvents,
+    ],
+    [events, festivalEvents, taskEvents]
   );
 
   const filteredItems = useMemo(() => {
@@ -204,7 +293,10 @@ export default function CalendarPage() {
     if (filterType === 'events') list = list.filter((i) => !i.isTask);
     else if (filterType === 'tasks') list = list.filter((i) => i.isTask);
     if (categoryFilter !== 'all') {
-      list = list.filter((i) => (i.category || 'work') === categoryFilter);
+      list = list.filter((i) => {
+        const catKey = i.isFestival ? 'festival' : i.category || 'work';
+        return catKey === categoryFilter;
+      });
     }
     return list;
   }, [allItems, filterType, categoryFilter]);
@@ -224,8 +316,14 @@ export default function CalendarPage() {
     return [...allItems]
       .filter((i) => i.date >= today)
       .sort((a, b) => {
-        const aScore = (a.date === today ? 4 : a.date === tomorrow ? 2 : 0) + (a.category === 'urgent' || a.priority === 'High' ? 3 : 0);
-        const bScore = (b.date === today ? 4 : b.date === tomorrow ? 2 : 0) + (b.category === 'urgent' || b.priority === 'High' ? 3 : 0);
+        const aScore =
+          (a.date === today ? 4 : a.date === tomorrow ? 2 : 0) +
+          (a.category === 'urgent' || a.priority === 'High' ? 3 : 0) +
+          (!a.isFestival ? 2 : 0);
+        const bScore =
+          (b.date === today ? 4 : b.date === tomorrow ? 2 : 0) +
+          (b.category === 'urgent' || b.priority === 'High' ? 3 : 0) +
+          (!b.isFestival ? 2 : 0);
         if (bScore !== aScore) return bScore - aScore;
         return a.date.localeCompare(b.date) || (a.time || '').localeCompare(b.time || '');
       })
@@ -249,7 +347,7 @@ export default function CalendarPage() {
     setForm({
       title: event.title || '',
       date: event.date || selectedIso,
-      time: event.isTask ? (event.time || '') : (event.time || '09:00'),
+      time: event.isTask || event.isFestival ? (event.time || '') : (event.time || '09:00'),
       category: event.category || 'work',
       description: event.description || '',
       reminder: !!event.reminder,
@@ -259,13 +357,69 @@ export default function CalendarPage() {
 
   function handleQuickDelete(e, item) {
     e.stopPropagation();
-    if (item.isTask) return;
+    if (item.isTask || item.isFestival) return;
     if (playChime) playChime('warning');
     deleteEvent(item.id);
   }
 
+  useEffect(() => {
+    return () => clearTimeout(toastTimerRef.current);
+  }, []);
+
+  function showShareToast(message) {
+    clearTimeout(toastTimerRef.current);
+    setShareToast({ id: Date.now(), message });
+    toastTimerRef.current = setTimeout(() => setShareToast(null), 3000);
+  }
+
+  async function handleShareEvent(eventLike) {
+    if (playChime) playChime('pop');
+    const { title, text } = formatEventShareText(eventLike);
+
+    if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+      try {
+        await navigator.share({ title, text });
+        return;
+      } catch (err) {
+        if (err?.name === 'AbortError') return;
+      }
+    }
+
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(text);
+      } else {
+        throw new Error('Clipboard unavailable');
+      }
+      if (playChime) playChime('success');
+      showShareToast('Copied event details to share!');
+    } catch {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        if (playChime) playChime('success');
+        showShareToast('Copied event details to share!');
+      } catch {}
+    }
+  }
+
+  function handleQuickShare(e, item) {
+    e.stopPropagation();
+    handleShareEvent(item);
+  }
+
   function handleSubmit(e) {
     e.preventDefault();
+    if (editing?.isTask || editing?.isFestival) {
+      setModalOpen(false);
+      return;
+    }
     const cleanTitle = form.title.trim();
     if (!cleanTitle || !form.date) return;
     const payload = { ...form, title: cleanTitle };
@@ -276,7 +430,7 @@ export default function CalendarPage() {
   }
 
   function handleDelete() {
-    if (editing && !editing.isTask) {
+    if (editing && !editing.isTask && !editing.isFestival) {
       deleteEvent(editing.id);
       if (playChime) playChime('warning');
     }
@@ -491,7 +645,7 @@ export default function CalendarPage() {
         <div className={`${view === 'month' || view === 'week' ? 'lg:col-span-12' : 'lg:col-span-8'} space-y-4 min-w-0`}>
           {/* Workspace Sub-Toolbar: Navigation + Quick Filters */}
           <div
-            className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 p-2.5 sm:px-3.5 sm:py-2.5 rounded-2xl border glass-card min-w-0 overflow-hidden"
+            className="relative z-30 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 p-2.5 sm:px-3.5 sm:py-2.5 rounded-3xl border glass-card min-w-0"
             style={{ borderColor: 'var(--border-card)' }}
           >
             {/* Date Shift Controls */}
@@ -545,7 +699,7 @@ export default function CalendarPage() {
                 <SlidingIndicator
                   containerRef={filterSwitchRef}
                   activeKey={filterType}
-                  observeKey={`${events.length}-${taskEvents.length}`}
+                  observeKey={`${events.length}-${festivalEvents.length}-${taskEvents.length}`}
                   className="rounded-xl"
                   style={{
                     background: 'var(--bg-card-solid)',
@@ -554,7 +708,7 @@ export default function CalendarPage() {
                 />
                 {[
                   { id: 'all', label: 'All', count: allItems.length },
-                  { id: 'events', label: 'Events', count: events.length },
+                  { id: 'events', label: 'Events', count: events.length + festivalEvents.length },
                   { id: 'tasks', label: 'Tasks', count: taskEvents.length },
                 ].map((tab) => {
                   const active = filterType === tab.id;
@@ -582,10 +736,18 @@ export default function CalendarPage() {
               {/* Compact Notes-Style Category Filter Dropdown */}
               <div className="relative shrink-0" ref={calFilterRef}>
                 <button
+                  ref={calFilterBtnRef}
                   type="button"
                   onClick={() => {
                     if (playChime) playChime('pop');
-                    setCalFilterOpen((v) => !v);
+                    setCalFilterOpen((v) => {
+                      const next = !v;
+                      if (next) {
+                        const pos = computeCalFilterPos();
+                        if (pos) setCalFilterPos(pos);
+                      }
+                      return next;
+                    });
                   }}
                   title="Filter by category"
                   className="inline-flex items-center gap-1.5 h-8 sm:h-9 px-2.5 sm:px-3 rounded-2xl border text-[11px] font-bold transition-all hover:brightness-110 active:scale-95 cursor-pointer"
@@ -603,6 +765,8 @@ export default function CalendarPage() {
                   <span className="hidden sm:inline">
                     {categoryFilter === 'all'
                       ? 'Category'
+                      : categoryFilter === 'festival'
+                      ? 'Festival'
                       : CATEGORIES.find((c) => c.id === categoryFilter)?.label || categoryFilter}
                   </span>
                   <ChevronDown
@@ -612,64 +776,103 @@ export default function CalendarPage() {
                   />
                 </button>
 
-                {calFilterOpen && (
-                  <div
-                    className="absolute right-0 top-full mt-2 w-56 max-w-[calc(100vw-24px)] rounded-3xl border p-2 shadow-2xl space-y-0.5 z-40 animate-menu-pop"
-                    style={{
-                      background: 'var(--bg-card-solid)',
-                      borderColor: 'var(--border-card)',
-                      backdropFilter: 'blur(16px)',
-                      WebkitBackdropFilter: 'blur(16px)',
-                    }}
-                  >
-                    <div className="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
-                      Categories
-                    </div>
-                    {[
-                      { id: 'all', label: 'All categories', color: null },
-                      ...CATEGORIES,
-                    ].map((cat) => {
-                      const count =
-                        cat.id === 'all'
-                          ? allItems.length
-                          : allItems.filter((i) => (i.category || 'work') === cat.id).length;
-                      const active = categoryFilter === cat.id;
-                      return (
-                        <button
-                          key={cat.id}
-                          type="button"
-                          onClick={() => {
-                            if (playChime) playChime('pop');
-                            setCategoryFilter(cat.id);
-                            setCalFilterOpen(false);
-                          }}
-                          className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-2xl text-xs font-semibold transition-all cursor-pointer"
+                {calFilterOpen &&
+                  calFilterPos &&
+                  typeof document !== 'undefined' &&
+                  createPortal(
+                    <div
+                      ref={calFilterPanelRef}
+                      onClick={(e) => e.stopPropagation()}
+                      className="fixed rounded-3xl border p-2 shadow-2xl space-y-0.5 z-[1200] animate-menu-pop"
+                      style={{
+                        top: `${calFilterPos.top}px`,
+                        left: `${calFilterPos.left}px`,
+                        width: `${calFilterPos.width}px`,
+                        background: 'var(--bg-card-solid)',
+                        borderColor: 'var(--border-card)',
+                        backdropFilter: 'blur(16px)',
+                        WebkitBackdropFilter: 'blur(16px)',
+                      }}
+                    >
+                      <div className="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
+                        Categories
+                      </div>
+                      {[
+                        { id: 'all', label: 'All categories', color: null },
+                        ...CATEGORIES,
+                        ...(showFestivals ? [FESTIVAL_META] : []),
+                      ].map((cat) => {
+                        const count =
+                          cat.id === 'all'
+                            ? allItems.length
+                            : allItems.filter((i) => (i.isFestival ? 'festival' : i.category || 'work') === cat.id).length;
+                        const active = categoryFilter === cat.id;
+                        return (
+                          <button
+                            key={cat.id}
+                            type="button"
+                            onClick={() => {
+                              if (playChime) playChime('pop');
+                              setCategoryFilter(cat.id);
+                              setCalFilterOpen(false);
+                            }}
+                            className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-2xl text-xs font-semibold transition-all cursor-pointer"
+                            style={
+                              active
+                                ? {
+                                    background: 'color-mix(in srgb, var(--accent-color) 14%, var(--bg-surface))',
+                                    color: 'var(--accent-color)',
+                                  }
+                                : {
+                                    background: 'transparent',
+                                    color: 'var(--text-primary)',
+                                  }
+                            }
+                          >
+                            <span className="flex items-center gap-2 truncate">
+                              {cat.color ? (
+                                <span className="w-2 h-2 rounded-full shrink-0" style={{ background: cat.color }} />
+                              ) : (
+                                <Tag size={12} className="shrink-0 opacity-75" />
+                              )}
+                              <span className="truncate">{cat.label}</span>
+                            </span>
+                            <span className="text-[11px] font-mono opacity-75 shrink-0">{count}</span>
+                          </button>
+                        );
+                      })}
+                      <div className="my-1 border-t" style={{ borderColor: 'var(--border-subtle)' }} />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (playChime) playChime('pop');
+                          const nextShow = !showFestivals;
+                          if (!nextShow && categoryFilter === 'festival') {
+                            setCategoryFilter('all');
+                          }
+                          toggleSetting('showFestivals');
+                        }}
+                        className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-2xl text-xs font-semibold hover:bg-[var(--bg-surface)] transition-colors cursor-pointer"
+                        style={{ color: 'var(--text-primary)' }}
+                      >
+                        <span className="flex items-center gap-2 truncate">
+                          <Sparkles size={12} className="shrink-0" style={{ color: FESTIVAL_META.color }} />
+                          <span className="truncate">Pre-added Festivals</span>
+                        </span>
+                        <span
+                          className="text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0"
                           style={
-                            active
-                              ? {
-                                  background: 'color-mix(in srgb, var(--accent-color) 14%, var(--bg-surface))',
-                                  color: 'var(--accent-color)',
-                                }
-                              : {
-                                  background: 'transparent',
-                                  color: 'var(--text-primary)',
-                                }
+                            showFestivals
+                              ? { background: FESTIVAL_META.bg, color: FESTIVAL_META.color }
+                              : { background: 'var(--bg-surface)', color: 'var(--text-muted)' }
                           }
                         >
-                          <span className="flex items-center gap-2 truncate">
-                            {cat.color ? (
-                              <span className="w-2 h-2 rounded-full shrink-0" style={{ background: cat.color }} />
-                            ) : (
-                              <Tag size={12} className="shrink-0 opacity-75" />
-                            )}
-                            <span className="truncate">{cat.label}</span>
-                          </span>
-                          <span className="text-[11px] font-mono opacity-75 shrink-0">{count}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
+                          {showFestivals ? 'ON' : 'OFF'}
+                        </span>
+                      </button>
+                    </div>,
+                    document.body
+                  )}
               </div>
             </div>
           </div>
@@ -682,6 +885,7 @@ export default function CalendarPage() {
               itemsOn={itemsOn}
               onSlotClick={(time) => openNew(selectedIso, time)}
               onItemClick={openEdit}
+              onQuickShare={handleQuickShare}
               onQuickDelete={handleQuickDelete}
               isNotebook={isNotebook}
             />
@@ -693,6 +897,7 @@ export default function CalendarPage() {
               today={today}
               selectedIso={selectedIso}
               onItemClick={openEdit}
+              onQuickShare={handleQuickShare}
               onQuickDelete={handleQuickDelete}
               onNewClick={openNew}
               isNotebook={isNotebook}
@@ -706,6 +911,7 @@ export default function CalendarPage() {
               itemsOn={itemsOn}
               onDayClick={(iso) => openNew(iso)}
               onItemClick={openEdit}
+              onQuickShare={handleQuickShare}
               onQuickDelete={handleQuickDelete}
               isNotebook={isNotebook}
             />
@@ -720,6 +926,7 @@ export default function CalendarPage() {
               onSelectDay={(d) => setCursor(d)}
               onDayDoubleOrAdd={(iso) => openNew(iso)}
               onItemClick={openEdit}
+              onQuickShare={handleQuickShare}
               onQuickDelete={handleQuickDelete}
               isNotebook={isNotebook}
             />
@@ -742,14 +949,22 @@ export default function CalendarPage() {
       <Modal
         open={modalOpen}
         onClose={() => setModalOpen(false)}
-        title={editing ? (editing.isTask ? 'View task deadline' : 'Edit event') : 'New event'}
+        title={
+          editing
+            ? editing.isTask
+              ? 'View task deadline'
+              : editing.isFestival
+              ? 'Festival event'
+              : 'Edit event'
+            : 'New event'
+        }
       >
         <form onSubmit={handleSubmit} className="space-y-2.5">
           <Field label="Title">
             <input
               required
               value={form.title}
-              disabled={editing?.isTask}
+              disabled={Boolean(editing?.isTask || editing?.isFestival)}
               onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))}
               placeholder="e.g., Team Standup, Product Launch…"
               className="w-full rounded-2xl px-3.5 py-2 text-base sm:text-sm outline-none border transition-all"
@@ -761,7 +976,7 @@ export default function CalendarPage() {
             <Field label="Date">
               <CustomDatePicker
                 required
-                disabled={editing?.isTask}
+                disabled={Boolean(editing?.isTask || editing?.isFestival)}
                 value={form.date}
                 onChange={(e) => setForm((f) => ({ ...f, date: e.target.value }))}
                 placeholder="Select date"
@@ -769,7 +984,7 @@ export default function CalendarPage() {
             </Field>
             <Field label="Time">
               <CustomTimePicker
-                disabled={editing?.isTask}
+                disabled={Boolean(editing?.isTask || editing?.isFestival)}
                 value={form.time}
                 onChange={(e) => setForm((f) => ({ ...f, time: e.target.value }))}
                 placeholder="Select time"
@@ -778,7 +993,21 @@ export default function CalendarPage() {
             </Field>
           </div>
 
-          {!editing?.isTask && (
+          {editing?.isFestival && (
+            <div
+              className="flex items-center gap-2 rounded-2xl px-3 py-2 text-[11px] font-semibold border"
+              style={{
+                background: FESTIVAL_META.bg,
+                borderColor: FESTIVAL_META.border,
+                color: FESTIVAL_META.color,
+              }}
+            >
+              <Sparkles size={13} className="shrink-0" />
+              <span>Pre-added festival calendar event · toggle anytime in Category or Settings</span>
+            </div>
+          )}
+
+          {!editing?.isTask && !editing?.isFestival && (
             <div>
               <label
                 className="block text-[10px] font-bold uppercase tracking-[0.1em] mb-1"
@@ -810,7 +1039,7 @@ export default function CalendarPage() {
           <Field label="Agenda / Notes">
             <textarea
               value={form.description}
-              disabled={editing?.isTask}
+              disabled={Boolean(editing?.isTask || editing?.isFestival)}
               onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
               rows={2}
               placeholder="Add details, Zoom link, or location…"
@@ -819,7 +1048,7 @@ export default function CalendarPage() {
             />
           </Field>
 
-          {!editing?.isTask && (
+          {!editing?.isTask && !editing?.isFestival && (
             <div
               className="flex items-center justify-between rounded-2xl px-3.5 py-2"
               style={{ background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)' }}
@@ -844,22 +1073,34 @@ export default function CalendarPage() {
             className="flex flex-wrap items-center justify-between gap-2 pt-2"
             style={{ borderTop: '1px solid var(--border-subtle)' }}
           >
-            {editing && !editing.isTask ? (
-              <button
-                type="button"
-                onClick={handleDelete}
-                className="flex items-center gap-1.5 rounded-xl px-3 sm:px-3.5 py-1.5 text-xs font-semibold transition-all hover:brightness-125 cursor-pointer shrink-0 whitespace-nowrap"
-                style={{
-                  background: 'rgba(251,113,133,0.1)',
-                  border: '1px solid rgba(251,113,133,0.3)',
-                  color: '#fb7185',
-                }}
-              >
-                <Trash2 size={13} /> Delete
-              </button>
-            ) : (
-              <div />
-            )}
+            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+              {editing && !editing.isTask && !editing.isFestival && (
+                <button
+                  type="button"
+                  onClick={handleDelete}
+                  className="flex items-center gap-1.5 rounded-xl px-3 sm:px-3.5 py-1.5 text-xs font-semibold transition-all hover:brightness-125 cursor-pointer shrink-0 whitespace-nowrap"
+                  style={{
+                    background: 'rgba(251,113,133,0.1)',
+                    border: '1px solid rgba(251,113,133,0.3)',
+                    color: '#fb7185',
+                  }}
+                >
+                  <Trash2 size={13} /> Delete
+                </button>
+              )}
+              {(editing || form.title.trim()) && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    handleShareEvent(editing?.isTask || editing?.isFestival ? { ...editing, ...form } : form)
+                  }
+                  className="btn-glass flex items-center gap-1.5 rounded-xl px-3 sm:px-3.5 py-1.5 text-xs font-semibold transition-all hover:brightness-110 cursor-pointer shrink-0 whitespace-nowrap"
+                  style={{ color: 'var(--accent-color)' }}
+                >
+                  <Share2 size={12} /> Share
+                </button>
+              )}
+            </div>
 
             <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
               <button
@@ -867,9 +1108,9 @@ export default function CalendarPage() {
                 onClick={() => setModalOpen(false)}
                 className="btn-glass rounded-xl px-3.5 sm:px-4 py-1.5 text-xs font-semibold cursor-pointer whitespace-nowrap"
               >
-                Cancel
+                {editing?.isTask || editing?.isFestival ? 'Close' : 'Cancel'}
               </button>
-              {!editing?.isTask && (
+              {!editing?.isTask && !editing?.isFestival && (
                 <button
                   type="submit"
                   className="btn-glass-primary rounded-xl px-4 sm:px-5 py-1.5 text-xs font-bold text-white shadow-md active:scale-95 cursor-pointer whitespace-nowrap"
@@ -881,12 +1122,45 @@ export default function CalendarPage() {
           </div>
         </form>
       </Modal>
+
+      {/* ── Share Clipboard Fallback Toast ── */}
+      {shareToast &&
+        createPortal(
+          <div
+            key={shareToast.id}
+            className="fixed bottom-[90px] md:bottom-24 inset-x-0 mx-auto w-fit max-w-[calc(100vw-24px)] z-[1300] animate-fade-in"
+          >
+            <div
+              className="flex items-center gap-2.5 px-4 py-2.5 rounded-3xl border shadow-2xl text-xs font-semibold"
+              style={{
+                background: 'var(--bg-card-solid)',
+                borderColor: 'var(--border-card)',
+                color: 'var(--text-primary)',
+                backdropFilter: 'blur(16px)',
+                WebkitBackdropFilter: 'blur(16px)',
+              }}
+            >
+              <Share2 size={13} className="shrink-0" style={{ color: 'var(--accent-color)' }} />
+              <span className="min-w-0 leading-snug">{shareToast.message}</span>
+              <button
+                type="button"
+                onClick={() => setShareToast(null)}
+                aria-label="Dismiss notification"
+                className="p-1 rounded-lg opacity-65 hover:opacity-100 cursor-pointer shrink-0"
+                style={{ color: 'var(--text-muted)' }}
+              >
+                <X size={12} />
+              </button>
+            </div>
+          </div>,
+          document.body
+        )}
     </div>
   );
 }
 
 /* ── VIEW 1: Clean Unclustered Day Planner ───────────────── */
-function DayPlannerView({ cursor, today, itemsOn, onSlotClick, onItemClick, onQuickDelete, isNotebook }) {
+function DayPlannerView({ cursor, today, itemsOn, onSlotClick, onItemClick, onQuickShare, onQuickDelete, isNotebook }) {
   const iso = localISO(cursor);
   const dayItems = itemsOn(iso);
   const isToday = iso === today;
@@ -920,7 +1194,7 @@ function DayPlannerView({ cursor, today, itemsOn, onSlotClick, onItemClick, onQu
           </div>
           <div className="flex flex-wrap gap-2 min-w-0">
             {allDayItems.map((item) => {
-              const meta = getCatMeta(item.category, item.isTask);
+              const meta = getCatMeta(item.category, item.isTask, item.isFestival);
               return (
                 <div
                   key={item.id}
@@ -939,7 +1213,16 @@ function DayPlannerView({ cursor, today, itemsOn, onSlotClick, onItemClick, onQu
                       {item.priority}
                     </span>
                   )}
-                  {!item.isTask && (
+                  <button
+                    type="button"
+                    onClick={(e) => onQuickShare(e, item)}
+                    className="opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 touch-always-visible p-1 rounded hover:text-[var(--accent-color)] cursor-pointer shrink-0"
+                    style={{ color: 'var(--text-muted)' }}
+                    aria-label="Share event"
+                  >
+                    <Share2 size={11} />
+                  </button>
+                  {!item.isTask && !item.isFestival && (
                     <button
                       type="button"
                       onClick={(e) => onQuickDelete(e, item)}
@@ -1049,7 +1332,7 @@ function DayPlannerView({ cursor, today, itemsOn, onSlotClick, onItemClick, onQu
                 <div className="flex-1 min-w-0 flex flex-col gap-1.5 pl-1.5 sm:pl-2">
                   {slotItems.length > 0 ? (
                     slotItems.map((item) => {
-                      const meta = getCatMeta(item.category, item.isTask);
+                      const meta = getCatMeta(item.category, item.isTask, item.isFestival);
                       return (
                         <div
                           key={item.id}
@@ -1071,7 +1354,16 @@ function DayPlannerView({ cursor, today, itemsOn, onSlotClick, onItemClick, onQu
                           </div>
 
                           <div className="flex items-center gap-0.5 sm:gap-1 shrink-0">
-                            {!item.isTask && (
+                            <button
+                              type="button"
+                              onClick={(e) => onQuickShare(e, item)}
+                              className="opacity-100 md:opacity-0 md:group-hover/item:opacity-100 md:group-focus-within/item:opacity-100 touch-always-visible p-1 rounded-lg hover:bg-[var(--bg-surface)] cursor-pointer shrink-0"
+                              aria-label="Share event"
+                              style={{ color: 'var(--text-muted)' }}
+                            >
+                              <Share2 size={12} />
+                            </button>
+                            {!item.isTask && !item.isFestival && (
                               <>
                                 <button
                                   type="button"
@@ -1126,7 +1418,7 @@ function DayPlannerView({ cursor, today, itemsOn, onSlotClick, onItemClick, onQu
 }
 
 /* ── VIEW 2: Clean Agenda Stream ─────────────────────────── */
-function AgendaView({ allItems, today, selectedIso, onItemClick, onQuickDelete, onNewClick, isNotebook }) {
+function AgendaView({ allItems, today, selectedIso, onItemClick, onQuickShare, onQuickDelete, onNewClick, isNotebook }) {
   const anchorIso = selectedIso || today;
   const anchorDate = new Date(anchorIso + 'T00:00:00');
   const nextDayIso = localISO(new Date(anchorDate.getTime() + 86400000));
@@ -1177,7 +1469,7 @@ function AgendaView({ allItems, today, selectedIso, onItemClick, onQuickDelete, 
 
             <div className="space-y-2 min-w-0">
               {sec.items.map((item) => {
-                const meta = getCatMeta(item.category, item.isTask);
+                const meta = getCatMeta(item.category, item.isTask, item.isFestival);
                 return (
                   <div
                     key={item.id}
@@ -1218,31 +1510,42 @@ function AgendaView({ allItems, today, selectedIso, onItemClick, onQuickDelete, 
                       </div>
                     </div>
 
-                    {!item.isTask && (
-                      <div className="flex items-center gap-0.5 sm:gap-1 shrink-0">
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            onItemClick(item);
-                          }}
-                          className="opacity-100 md:opacity-0 md:group-hover:opacity-100 touch-always-visible p-1.5 rounded-xl hover:bg-[var(--bg-surface)] cursor-pointer shrink-0"
-                          style={{ color: 'var(--text-muted)' }}
-                          aria-label="Edit event"
-                        >
-                          <Pencil size={13} />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={(e) => onQuickDelete(e, item)}
-                          className="opacity-100 md:opacity-0 md:group-hover:opacity-100 touch-always-visible p-1.5 rounded-xl hover:bg-rose-500/15 hover:text-rose-400 cursor-pointer shrink-0"
-                          style={{ color: 'var(--text-muted)' }}
-                          aria-label="Delete event"
-                        >
-                          <Trash2 size={13} />
-                        </button>
-                      </div>
-                    )}
+                    <div className="flex items-center gap-0.5 sm:gap-1 shrink-0">
+                      <button
+                        type="button"
+                        onClick={(e) => onQuickShare(e, item)}
+                        className="opacity-100 md:opacity-0 md:group-hover:opacity-100 touch-always-visible p-1.5 rounded-xl hover:bg-[var(--bg-surface)] cursor-pointer shrink-0"
+                        style={{ color: 'var(--text-muted)' }}
+                        aria-label="Share event"
+                      >
+                        <Share2 size={13} />
+                      </button>
+                      {!item.isTask && !item.isFestival && (
+                        <>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onItemClick(item);
+                            }}
+                            className="opacity-100 md:opacity-0 md:group-hover:opacity-100 touch-always-visible p-1.5 rounded-xl hover:bg-[var(--bg-surface)] cursor-pointer shrink-0"
+                            style={{ color: 'var(--text-muted)' }}
+                            aria-label="Edit event"
+                          >
+                            <Pencil size={13} />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={(e) => onQuickDelete(e, item)}
+                            className="opacity-100 md:opacity-0 md:group-hover:opacity-100 touch-always-visible p-1.5 rounded-xl hover:bg-rose-500/15 hover:text-rose-400 cursor-pointer shrink-0"
+                            style={{ color: 'var(--text-muted)' }}
+                            aria-label="Delete event"
+                          >
+                            <Trash2 size={13} />
+                          </button>
+                        </>
+                      )}
+                    </div>
                   </div>
                 );
               })}
@@ -1255,7 +1558,7 @@ function AgendaView({ allItems, today, selectedIso, onItemClick, onQuickDelete, 
 }
 
 /* ── VIEW 3: 7-Day Week Horizon ──────────────────────────── */
-function WeekView({ cursor, today, itemsOn, onDayClick, onItemClick, onQuickDelete, isNotebook }) {
+function WeekView({ cursor, today, itemsOn, onDayClick, onItemClick, onQuickShare, onQuickDelete, isNotebook }) {
   const start = startOfWeek(cursor);
   const days = Array.from({ length: 7 }, (_, i) => {
     const d = new Date(start);
@@ -1313,7 +1616,7 @@ function WeekView({ cursor, today, itemsOn, onDayClick, onItemClick, onQuickDele
                 </p>
               ) : (
                 dayItems.map((item) => {
-                  const meta = getCatMeta(item.category, item.isTask);
+                  const meta = getCatMeta(item.category, item.isTask, item.isFestival);
                   return (
                     <div
                       key={item.id}
@@ -1335,17 +1638,28 @@ function WeekView({ cursor, today, itemsOn, onDayClick, onItemClick, onQuickDele
                           {item.title}
                         </span>
                       </div>
-                      {!item.isTask && (
+                      <div className="flex items-center gap-0.5 shrink-0">
                         <button
                           type="button"
-                          onClick={(e) => onQuickDelete(e, item)}
-                          className="opacity-100 md:opacity-0 md:group-hover/wk:opacity-100 md:group-focus-within/wk:opacity-100 touch-always-visible p-1 rounded-lg hover:text-rose-600 dark:hover:text-rose-400 cursor-pointer shrink-0 inline-flex"
+                          onClick={(e) => onQuickShare(e, item)}
+                          className="opacity-100 md:opacity-0 md:group-hover/wk:opacity-100 md:group-focus-within/wk:opacity-100 touch-always-visible p-1 rounded-lg hover:text-[var(--accent-color)] cursor-pointer shrink-0 inline-flex"
                           style={{ color: 'var(--text-muted)' }}
-                          aria-label="Delete event"
+                          aria-label="Share event"
                         >
-                          <Trash2 size={11} />
+                          <Share2 size={11} />
                         </button>
-                      )}
+                        {!item.isTask && !item.isFestival && (
+                          <button
+                            type="button"
+                            onClick={(e) => onQuickDelete(e, item)}
+                            className="opacity-100 md:opacity-0 md:group-hover/wk:opacity-100 md:group-focus-within/wk:opacity-100 touch-always-visible p-1 rounded-lg hover:text-rose-600 dark:hover:text-rose-400 cursor-pointer shrink-0 inline-flex"
+                            style={{ color: 'var(--text-muted)' }}
+                            aria-label="Delete event"
+                          >
+                            <Trash2 size={11} />
+                          </button>
+                        )}
+                      </div>
                     </div>
                   );
                 })
@@ -1359,7 +1673,7 @@ function WeekView({ cursor, today, itemsOn, onDayClick, onItemClick, onQuickDele
 }
 
 /* ── VIEW 4: Panoramic Month Grid + Selected Day Strip ───── */
-function MonthView({ cursor, today, selectedIso, itemsOn, onSelectDay, onDayDoubleOrAdd, onItemClick, onQuickDelete, isNotebook }) {
+function MonthView({ cursor, today, selectedIso, itemsOn, onSelectDay, onDayDoubleOrAdd, onItemClick, onQuickShare, onQuickDelete, isNotebook }) {
   const year = cursor.getFullYear();
   const month = cursor.getMonth();
   const days = getMonthGridDays(year, month);
@@ -1449,7 +1763,7 @@ function MonthView({ cursor, today, selectedIso, itemsOn, onSelectDay, onDayDoub
                 {/* Mobile Dot Indicators */}
                 <div className="flex sm:hidden items-center justify-center gap-0.5 mt-auto flex-wrap">
                   {dayItems.slice(0, 3).map((item, idx) => {
-                    const meta = getCatMeta(item.category, item.isTask);
+                    const meta = getCatMeta(item.category, item.isTask, item.isFestival);
                     return (
                       <span
                         key={idx}
@@ -1468,7 +1782,7 @@ function MonthView({ cursor, today, selectedIso, itemsOn, onSelectDay, onDayDoub
                 {/* Desktop Detailed Pills */}
                 <div className="hidden sm:block space-y-1 w-full flex-1 overflow-hidden">
                   {dayItems.slice(0, 2).map((item) => {
-                    const meta = getCatMeta(item.category, item.isTask);
+                    const meta = getCatMeta(item.category, item.isTask, item.isFestival);
                     return (
                       <div
                         key={item.id}
@@ -1523,7 +1837,7 @@ function MonthView({ cursor, today, selectedIso, itemsOn, onSelectDay, onDayDoub
         {selectedDayItems.length > 0 && (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 min-w-0">
             {selectedDayItems.map((item) => {
-              const meta = getCatMeta(item.category, item.isTask);
+              const meta = getCatMeta(item.category, item.isTask, item.isFestival);
               return (
                 <div
                   key={item.id}
@@ -1543,31 +1857,42 @@ function MonthView({ cursor, today, selectedIso, itemsOn, onSelectDay, onDayDoub
                       {item.time || (item.isTask ? 'Task Deadline' : 'All Day')}
                     </p>
                   </div>
-                  {!item.isTask && (
-                    <div className="flex items-center gap-0.5 sm:gap-1 shrink-0">
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onItemClick(item);
-                        }}
-                        className="opacity-100 md:opacity-0 md:group-hover:opacity-100 touch-always-visible p-1 rounded-lg hover:bg-white/10 cursor-pointer shrink-0"
-                        style={{ color: 'var(--text-muted)' }}
-                        aria-label="Edit event"
-                      >
-                        <Pencil size={12} />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={(e) => onQuickDelete(e, item)}
-                        className="opacity-100 md:opacity-0 md:group-hover:opacity-100 touch-always-visible p-1 rounded-lg hover:text-rose-400 cursor-pointer shrink-0"
-                        style={{ color: 'var(--text-muted)' }}
-                        aria-label="Delete event"
-                      >
-                        <Trash2 size={12} />
-                      </button>
-                    </div>
-                  )}
+                  <div className="flex items-center gap-0.5 sm:gap-1 shrink-0">
+                    <button
+                      type="button"
+                      onClick={(e) => onQuickShare(e, item)}
+                      className="opacity-100 md:opacity-0 md:group-hover:opacity-100 touch-always-visible p-1 rounded-lg hover:bg-white/10 cursor-pointer shrink-0"
+                      style={{ color: 'var(--text-muted)' }}
+                      aria-label="Share event"
+                    >
+                      <Share2 size={12} />
+                    </button>
+                    {!item.isTask && !item.isFestival && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onItemClick(item);
+                          }}
+                          className="opacity-100 md:opacity-0 md:group-hover:opacity-100 touch-always-visible p-1 rounded-lg hover:bg-white/10 cursor-pointer shrink-0"
+                          style={{ color: 'var(--text-muted)' }}
+                          aria-label="Edit event"
+                        >
+                          <Pencil size={12} />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={(e) => onQuickDelete(e, item)}
+                          className="opacity-100 md:opacity-0 md:group-hover:opacity-100 touch-always-visible p-1 rounded-lg hover:text-rose-400 cursor-pointer shrink-0"
+                          style={{ color: 'var(--text-muted)' }}
+                          aria-label="Delete event"
+                        >
+                          <Trash2 size={12} />
+                        </button>
+                      </>
+                    )}
+                  </div>
                 </div>
               );
             })}
@@ -1735,7 +2060,7 @@ function DateJumpCard({
               {dayItems.length > 0 && (
                 <span className="flex items-center justify-center gap-0.5 mt-1">
                   {dayItems.slice(0, 3).map((item, idx) => {
-                    const meta = getCatMeta(item.category, item.isTask);
+                    const meta = getCatMeta(item.category, item.isTask, item.isFestival);
                     return (
                       <span
                         key={idx}
@@ -1810,7 +2135,7 @@ function PrioritySpotlightCard({ spotlightItems, onItemClick, isNotebook }) {
       ) : (
         <div className="space-y-2">
           {spotlightItems.map((item) => {
-            const meta = getCatMeta(item.category, item.isTask);
+            const meta = getCatMeta(item.category, item.isTask, item.isFestival);
             return (
               <div
                 key={item.id}

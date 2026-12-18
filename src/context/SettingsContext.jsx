@@ -7,6 +7,7 @@ const STORAGE_KEY = 'onedesk_settings';
 const DEFAULT_SETTINGS = {
   dueTaskBadges: true,
   reminderAlerts: false,
+  showFestivals: true,
   bouncyAnimations: true,
   soundEffects: true,
   ghostFibers: true,

@@ -376,7 +376,7 @@ export default function Tasks() {
       </form>
 
       {/* ── 1-Tap Status Filter Segmented Tabs (Mobile-Handy) ──── */}
-      <div className="flex items-center justify-between gap-2 min-w-0">
+      <div className="relative z-30 flex items-center justify-between gap-2 min-w-0">
         <div
           ref={statusTabsRef}
           data-odee-target="tasks-status-tabs"

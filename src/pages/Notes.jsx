@@ -107,10 +107,9 @@ function getTimestampMs(val) {
 export default function Notes() {
   const { notes, addNote, updateNote, deleteNote, togglePinNote, addTask } = useData();
   const { theme } = useTheme();
-  const { settings, playChime } = useSettings();
+  const { playChime } = useSettings();
   const navigate = useNavigate();
   const isNotebook = theme === 'notebook-light' || theme === 'notebook-dark';
-  const odeeVisible = settings?.showOdee !== false;
 
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('All');
@@ -841,9 +840,9 @@ export default function Notes() {
   );
 
   return (
-    <div className="w-full min-w-0 space-y-3.5 sm:space-y-4 animate-fade-up max-w-7xl mx-auto pb-32 sm:pb-20">
+    <div className="w-full min-w-0 space-y-3.5 sm:space-y-4 animate-fade-up max-w-7xl mx-auto pb-24 sm:pb-20">
       {/* ── HyperOS Notes Top Bar: Folder Dropdown + Quick View/Select Controls ── */}
-      <div data-odee-target="notes-command-strip" className="space-y-3 min-w-0">
+      <div data-odee-target="notes-command-strip" className="relative z-30 space-y-3 min-w-0">
         <div className="flex items-center justify-between gap-2 min-w-0">
           {selectMode ? (
             <div className="flex items-center gap-2 min-w-0">
@@ -1163,36 +1162,145 @@ export default function Notes() {
           </div>
         </div>
 
-        {/* Soft Pill Search Bar (HyperOS Signature) */}
-        <div className="relative min-w-0">
-          <Search
-            size={15}
-            className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2"
-            style={{ color: 'var(--text-muted)' }}
-          />
-          <input
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search notes…"
-            className="w-full rounded-full py-2.5 pl-10 pr-9 text-sm outline-none border transition-all"
-            style={{
-              background: 'var(--bg-card-solid)',
-              color: 'var(--text-primary)',
-              borderColor: 'var(--border-card)',
-            }}
-          />
-          {query && (
-            <button
-              type="button"
-              onClick={() => setQuery('')}
-              className="absolute right-3 top-1/2 -translate-y-1/2 p-1 rounded-full transition-all hover:bg-[var(--bg-surface)] cursor-pointer"
-              style={{ color: 'var(--text-muted)' }}
-              aria-label="Clear search"
+        {/* Docked Bulk Actions Bar (Select Mode) OR Search + Quick Create Row */}
+        {selectMode ? (
+          <div
+            className="flex flex-wrap items-center justify-between gap-2 px-2.5 sm:px-3.5 py-2 rounded-3xl border glass-card"
+            style={{ borderColor: 'var(--border-card)' }}
+          >
+            <div className="flex items-center gap-1 sm:gap-1.5 flex-wrap">
+              <button
+                type="button"
+                disabled={selectedIds.length === 0}
+                onClick={handleBulkPin}
+                className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-2xl text-xs font-bold transition-all hover:bg-[var(--bg-surface)] disabled:opacity-40 cursor-pointer active:scale-95"
+                style={{ color: 'var(--text-primary)' }}
+              >
+                <Pin size={13} style={{ color: 'var(--accent-color)' }} />
+                <span>Pin</span>
+              </button>
+
+              <div className="relative" ref={moveFolderRef}>
+                <button
+                  type="button"
+                  disabled={selectedIds.length === 0}
+                  onClick={() => setMoveFolderOpen((v) => !v)}
+                  className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-2xl text-xs font-bold transition-all hover:bg-[var(--bg-surface)] disabled:opacity-40 cursor-pointer active:scale-95"
+                  style={{ color: 'var(--text-primary)' }}
+                >
+                  <FolderOpen size={13} style={{ color: 'var(--accent-color)' }} />
+                  <span>Move</span>
+                </button>
+
+                {moveFolderOpen && (
+                  <div
+                    className="absolute top-full left-0 sm:left-1/2 sm:-translate-x-1/2 mt-2 w-44 max-w-[calc(100vw-2rem)] rounded-3xl border p-2 shadow-2xl space-y-0.5 z-50 animate-menu-pop"
+                    style={{
+                      background: 'var(--bg-card-solid)',
+                      borderColor: 'var(--border-card)',
+                      backdropFilter: 'blur(16px)',
+                      WebkitBackdropFilter: 'blur(16px)',
+                    }}
+                  >
+                    {visibleFolderOptions.map((folder) => (
+                      <button
+                        key={folder}
+                        type="button"
+                        onClick={() => handleBulkMoveFolder(folder)}
+                        className="w-full text-left px-3 py-2 rounded-2xl text-xs font-semibold hover:bg-[var(--bg-surface)] transition-colors cursor-pointer"
+                        style={{ color: 'var(--text-primary)' }}
+                      >
+                        {folder}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <button
+                type="button"
+                disabled={selectedIds.length === 0}
+                onClick={handleBulkDelete}
+                className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-2xl text-xs font-bold transition-all hover:bg-rose-500/10 disabled:opacity-40 cursor-pointer active:scale-95 text-rose-600 dark:text-rose-400"
+              >
+                <Trash2 size={13} />
+                <span>Delete</span>
+              </button>
+            </div>
+
+            <span className="hidden sm:inline text-[11px] font-medium px-1" style={{ color: 'var(--text-muted)' }}>
+              {selectedIds.length === 0 ? 'Tap notes to select' : `${selectedIds.length} ready`}
+            </span>
+          </div>
+        ) : (
+          <div className="flex items-center gap-2 min-w-0">
+            {/* Soft Pill Search Bar (HyperOS Signature) */}
+            <div className="relative flex-1 min-w-0">
+              <Search
+                size={15}
+                className="pointer-events-none absolute left-3.5 sm:left-4 top-1/2 -translate-y-1/2"
+                style={{ color: 'var(--text-muted)' }}
+              />
+              <input
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Search notes…"
+                className="w-full h-[42px] rounded-2xl sm:rounded-full pl-9 sm:pl-10 pr-8 text-sm outline-none border transition-all"
+                style={{
+                  background: 'var(--bg-card-solid)',
+                  color: 'var(--text-primary)',
+                  borderColor: 'var(--border-card)',
+                }}
+              />
+              {query && (
+                <button
+                  type="button"
+                  onClick={() => setQuery('')}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-full transition-all hover:bg-[var(--bg-surface)] cursor-pointer"
+                  style={{ color: 'var(--text-muted)' }}
+                  aria-label="Clear search"
+                >
+                  <X size={14} />
+                </button>
+              )}
+            </div>
+
+            {/* Docked Quick Checklist + New Note Buttons (no page overlay) */}
+            <div
+              data-odee-target="notes-quick-capture"
+              className="flex items-center gap-1.5 sm:gap-2 shrink-0"
             >
-              <X size={14} />
-            </button>
-          )}
-        </div>
+              <button
+                type="button"
+                data-odee-target="notes-templates"
+                onClick={openNewChecklist}
+                aria-label="New checklist note"
+                title="Quick checklist"
+                className="h-[42px] px-3 rounded-2xl border flex items-center gap-1.5 text-xs font-bold shadow-xs transition-all hover:brightness-105 active:scale-95 cursor-pointer shrink-0"
+                style={{
+                  background: 'var(--bg-card-solid)',
+                  borderColor: 'var(--border-card)',
+                  color: 'var(--text-primary)',
+                }}
+              >
+                <CheckSquare size={15} style={{ color: 'var(--accent-color)' }} />
+                <span className="hidden sm:inline">Checklist</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => openNew()}
+                aria-label="Create new note"
+                title="New note"
+                className="btn-glass-primary h-[42px] px-3 sm:px-4 rounded-2xl flex items-center gap-1.5 text-xs font-bold shadow-md transition-transform active:scale-95 cursor-pointer shrink-0 whitespace-nowrap"
+              >
+                <Plus size={15} strokeWidth={2.5} />
+                <span className="sm:hidden">New</span>
+                <span className="hidden sm:inline">New note</span>
+              </button>
+            </div>
+          </div>
+        )}
 
         {/* Active Filter Pill Banner (Only visible if filtering by #tag or Pinned) */}
         {(activeTag || pinnedOnly) && (
@@ -1240,7 +1348,7 @@ export default function Notes() {
             title={notes.length === 0 ? 'No notes yet' : 'No matching notes'}
             description={
               notes.length === 0
-                ? 'Tap the + button below to jot down a note, checklist, or quick idea.'
+                ? 'Tap New above or Create note to jot down a note, checklist, or quick idea.'
                 : 'Try clearing your search, folder, or tag filter.'
             }
             actionLabel={notes.length === 0 ? 'Create note' : 'Reset filters'}
@@ -1345,119 +1453,6 @@ export default function Notes() {
               onLongPressSelect={enterSelectModeWith}
             />
           ))}
-        </div>
-      )}
-
-      {/* ── HyperOS Multi-Select Bottom Action Bar ── */}
-      {selectMode && (
-        <div className="fixed bottom-[90px] md:bottom-7 inset-x-0 mx-auto w-fit max-w-[calc(100vw-20px)] z-[1160] animate-fade-in">
-          <div
-            className="flex items-center gap-1 sm:gap-2 px-2 sm:px-3 py-1.5 sm:py-2 rounded-3xl border shadow-2xl"
-            style={{
-              background: 'var(--bg-card-solid)',
-              borderColor: 'var(--border-card)',
-              backdropFilter: 'blur(16px)',
-              WebkitBackdropFilter: 'blur(16px)',
-            }}
-          >
-            <button
-              type="button"
-              disabled={selectedIds.length === 0}
-              onClick={handleBulkPin}
-              className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-2xl text-xs font-bold transition-all hover:bg-[var(--bg-surface)] disabled:opacity-40 cursor-pointer"
-              style={{ color: 'var(--text-primary)' }}
-            >
-              <Pin size={13} style={{ color: 'var(--accent-color)' }} />
-              <span>Pin</span>
-            </button>
-
-            <div className="relative" ref={moveFolderRef}>
-              <button
-                type="button"
-                disabled={selectedIds.length === 0}
-                onClick={() => setMoveFolderOpen((v) => !v)}
-                className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-2xl text-xs font-bold transition-all hover:bg-[var(--bg-surface)] disabled:opacity-40 cursor-pointer"
-                style={{ color: 'var(--text-primary)' }}
-              >
-                <FolderOpen size={13} style={{ color: 'var(--accent-color)' }} />
-                <span>Move</span>
-              </button>
-
-              {moveFolderOpen && (
-                <div
-                  className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-44 rounded-3xl border p-2 shadow-2xl space-y-0.5 animate-menu-pop"
-                  style={{
-                    background: 'var(--bg-card-solid)',
-                    borderColor: 'var(--border-card)',
-                  }}
-                >
-                  {visibleFolderOptions.map((folder) => (
-                    <button
-                      key={folder}
-                      type="button"
-                      onClick={() => handleBulkMoveFolder(folder)}
-                      className="w-full text-left px-3 py-2 rounded-2xl text-xs font-semibold hover:bg-[var(--bg-surface)] transition-colors cursor-pointer"
-                      style={{ color: 'var(--text-primary)' }}
-                    >
-                      {folder}
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            <button
-              type="button"
-              disabled={selectedIds.length === 0}
-              onClick={handleBulkDelete}
-              className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-2xl text-xs font-bold transition-all hover:bg-rose-500/10 disabled:opacity-40 cursor-pointer text-rose-600 dark:text-rose-400"
-            >
-              <Trash2 size={13} />
-              <span>Delete</span>
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* ── HyperOS Floating Action Cluster: Quick Checklist + Primary '+' FAB ── */}
-      {!selectMode && !modalOpen && (
-        <div
-          data-odee-target="notes-quick-capture"
-          className={`fixed bottom-[90px] md:bottom-8 z-30 flex items-center gap-2 ${
-            odeeVisible ? 'right-[84px] md:right-8' : 'right-4 md:right-8'
-          }`}
-        >
-          <button
-            type="button"
-            data-odee-target="notes-templates"
-            onClick={openNewChecklist}
-            aria-label="New checklist note"
-            title="Quick checklist"
-            className="h-10 sm:h-11 px-2.5 sm:px-3 rounded-2xl border flex items-center gap-1.5 text-xs font-bold shadow-lg transition-all hover:scale-105 active:scale-95 cursor-pointer"
-            style={{
-              background: 'var(--bg-card-solid)',
-              borderColor: 'var(--border-card)',
-              color: 'var(--text-primary)',
-            }}
-          >
-            <CheckSquare size={15} style={{ color: 'var(--accent-color)' }} />
-            <span className="hidden sm:inline">Checklist</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => openNew()}
-            aria-label="Create new note"
-            title="New note"
-            className="h-12 w-12 sm:h-13 sm:w-13 rounded-2xl flex items-center justify-center shadow-2xl transition-all hover:scale-105 active:scale-92 cursor-pointer"
-            style={{
-              background: 'var(--accent-gradient)',
-              color: 'var(--accent-on-primary, #ffffff)',
-              boxShadow: '0 10px 28px var(--accent-glow)',
-            }}
-          >
-            <Plus size={22} strokeWidth={2.6} />
-          </button>
         </div>
       )}
 
@@ -2141,64 +2136,66 @@ export default function Notes() {
         </form>
       </Modal>
 
-      {/* ── Undo Delete & Sent to Tasks Floating Toast ── */}
-      {toast && (
-        <div
-          key={toast.id}
-          className="fixed bottom-20 md:bottom-24 inset-x-0 mx-auto w-fit max-w-[calc(100vw-24px)] z-[1300] animate-fade-in"
-        >
+      {/* ── Undo Delete & Sent to Tasks Floating Toast (Portaled above dock) ── */}
+      {toast &&
+        createPortal(
           <div
-            className="flex items-center gap-2.5 sm:gap-3 px-4 py-2.5 rounded-3xl border shadow-2xl text-xs font-semibold"
-            style={{
-              background: 'var(--bg-card-solid)',
-              borderColor: 'var(--border-card)',
-              color: 'var(--text-primary)',
-              backdropFilter: 'blur(16px)',
-              WebkitBackdropFilter: 'blur(16px)',
-            }}
+            key={toast.id}
+            className="fixed bottom-[90px] md:bottom-24 inset-x-0 mx-auto w-fit max-w-[calc(100vw-24px)] z-[1300] animate-fade-in"
           >
-            <span className="min-w-0 leading-snug">{toast.message}</span>
-            {toast.kind === 'deleted' && toast.noteSnapshots?.length > 0 && (
-              <button
-                type="button"
-                onClick={handleUndoDelete}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-[11px] font-bold cursor-pointer transition-transform active:scale-95 shrink-0 whitespace-nowrap"
-                style={{
-                  background: 'var(--accent-gradient)',
-                  color: 'var(--accent-on-primary, #ffffff)',
-                }}
-              >
-                <RotateCcw size={11} /> Undo
-              </button>
-            )}
-            {toast.kind === 'task' && (
-              <button
-                type="button"
-                onClick={() => {
-                  setToast(null);
-                  navigate('/tasks');
-                }}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-[11px] font-bold cursor-pointer transition-transform active:scale-95 shrink-0 whitespace-nowrap"
-                style={{
-                  background: 'var(--accent-gradient)',
-                  color: 'var(--accent-on-primary, #ffffff)',
-                }}
-              >
-                View Tasks
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={() => setToast(null)}
-              aria-label="Dismiss notification"
-              className="p-1 rounded-lg opacity-65 hover:opacity-100 cursor-pointer shrink-0"
-              style={{ color: 'var(--text-muted)' }}
+            <div
+              className="flex items-center gap-2.5 sm:gap-3 px-4 py-2.5 rounded-3xl border shadow-2xl text-xs font-semibold"
+              style={{
+                background: 'var(--bg-card-solid)',
+                borderColor: 'var(--border-card)',
+                color: 'var(--text-primary)',
+                backdropFilter: 'blur(16px)',
+                WebkitBackdropFilter: 'blur(16px)',
+              }}
             >
-              <X size={12} />
-            </button>
-          </div>
-        </div>
-      )}
+              <span className="min-w-0 leading-snug">{toast.message}</span>
+              {toast.kind === 'deleted' && toast.noteSnapshots?.length > 0 && (
+                <button
+                  type="button"
+                  onClick={handleUndoDelete}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-[11px] font-bold cursor-pointer transition-transform active:scale-95 shrink-0 whitespace-nowrap"
+                  style={{
+                    background: 'var(--accent-gradient)',
+                    color: 'var(--accent-on-primary, #ffffff)',
+                  }}
+                >
+                  <RotateCcw size={11} /> Undo
+                </button>
+              )}
+              {toast.kind === 'task' && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setToast(null);
+                    navigate('/tasks');
+                  }}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-[11px] font-bold cursor-pointer transition-transform active:scale-95 shrink-0 whitespace-nowrap"
+                  style={{
+                    background: 'var(--accent-gradient)',
+                    color: 'var(--accent-on-primary, #ffffff)',
+                  }}
+                >
+                  View Tasks
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setToast(null)}
+                aria-label="Dismiss notification"
+                className="p-1 rounded-lg opacity-65 hover:opacity-100 cursor-pointer shrink-0"
+                style={{ color: 'var(--text-muted)' }}
+              >
+                <X size={12} />
+              </button>
+            </div>
+          </div>,
+          document.body
+        )}
     </div>
   );
 }
