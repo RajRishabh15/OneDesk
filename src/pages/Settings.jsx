@@ -450,7 +450,7 @@ export default function Settings() {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 sm:gap-5">
           {/* Avatar & User Details */}
           <div className="flex items-center gap-3 sm:gap-4 min-w-0">
-            <div className="relative shrink-0">
+            <div className="relative shrink-0 xmas-snow-cap">
               <div
                 className="w-12 h-12 sm:w-16 sm:h-16 md:w-18 md:h-18 rounded-2xl flex items-center justify-center text-white text-base sm:text-xl md:text-2xl font-bold shadow-md overflow-hidden border border-white/10"
                 style={{

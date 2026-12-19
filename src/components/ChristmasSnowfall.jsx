@@ -1,9 +1,9 @@
 import { useEffect, useRef } from 'react';
 
 /**
- * Hardware-friendly, DPR-aware canvas snowfall overlay for OneDesk Christmas themes.
- * Uses pre-rendered offscreen snowflake sprites and velocity-coupled cursor repulsion
- * so sweeping the mouse or finger visibly scatters and throws snowflakes at 60fps.
+ * Interactive 60fps canvas snowfall overlay for OneDesk Christmas themes.
+ * Uses crisp pre-rendered snow sprites + micro snow-dust particles that
+ * visibly part, repel, and get flung in the direction of cursor/touch sweeps.
  */
 export default function ChristmasSnowfall({ dark = false }) {
   const canvasRef = useRef(null);
@@ -23,7 +23,9 @@ export default function ChristmasSnowfall({ dark = false }) {
     let dpr = 1;
     let rafId = 0;
     let flakes = [];
+    let sparkles = [];
     let lastTime = performance.now();
+    let lastSparkleAt = 0;
 
     const pointer = {
       x: -9999,
@@ -32,13 +34,12 @@ export default function ChristmasSnowfall({ dark = false }) {
       vy: 0,
       lastMoveAt: 0,
       active: false,
-      radius: 150,
+      radius: 170,
     };
 
-    // Build tiny pre-rendered flake sprite once so per-frame drawing is a fast drawImage blit
     function buildSprite(isDark) {
       const spriteDpr = Math.min(window.devicePixelRatio || 1, 2);
-      const size = 28;
+      const size = 20;
       const off = document.createElement('canvas');
       off.width = size * spriteDpr;
       off.height = size * spriteDpr;
@@ -49,17 +50,17 @@ export default function ChristmasSnowfall({ dark = false }) {
       const cx = size / 2;
       const cy = size / 2;
 
-      const grad = octx.createRadialGradient(cx, cy, 1, cx, cy, cx - 1);
+      const grad = octx.createRadialGradient(cx, cy, 0.5, cx, cy, cx - 1);
       if (isDark) {
         grad.addColorStop(0, 'rgba(255, 255, 255, 1)');
-        grad.addColorStop(0.42, 'rgba(240, 249, 255, 0.92)');
-        grad.addColorStop(0.72, 'rgba(224, 242, 254, 0.28)');
-        grad.addColorStop(1, 'rgba(224, 242, 254, 0)');
+        grad.addColorStop(0.5, 'rgba(241, 245, 249, 0.94)');
+        grad.addColorStop(0.82, 'rgba(203, 213, 225, 0.25)');
+        grad.addColorStop(1, 'rgba(203, 213, 225, 0)');
       } else {
         grad.addColorStop(0, 'rgba(255, 255, 255, 1)');
-        grad.addColorStop(0.45, 'rgba(248, 252, 255, 0.96)');
-        grad.addColorStop(0.72, 'rgba(125, 175, 210, 0.48)');
-        grad.addColorStop(1, 'rgba(125, 175, 210, 0)');
+        grad.addColorStop(0.45, 'rgba(239, 246, 255, 0.95)');
+        grad.addColorStop(0.76, 'rgba(100, 155, 195, 0.52)');
+        grad.addColorStop(1, 'rgba(100, 155, 195, 0)');
       }
 
       octx.fillStyle = grad;
@@ -72,35 +73,54 @@ export default function ChristmasSnowfall({ dark = false }) {
     const flakeSprite = buildSprite(dark);
 
     function createFlake(randomY = true) {
-      const depth = Math.random(); // 0 = far, 1 = close
-      const radius = 2.0 + depth * 3.6;
+      const depth = Math.random(); // 0 = tiny distant speck, 1 = crisp close flake
+      const radius = 1.1 + depth * 2.2;
       return {
         x: Math.random() * width,
-        y: randomY ? Math.random() * height : -14 - Math.random() * 48,
+        y: randomY ? Math.random() * height : -12 - Math.random() * 44,
         vx: 0,
         vy: 0,
         r: radius,
-        speedY: 20 + depth * 42,
-        swayAmp: 10 + depth * 18,
-        swaySpeed: 0.5 + Math.random() * 0.85,
+        speedY: 22 + depth * 44,
+        swayAmp: 9 + depth * 18,
+        swaySpeed: 0.55 + Math.random() * 0.9,
         phase: Math.random() * Math.PI * 2,
-        opacity: dark ? 0.42 + depth * 0.54 : 0.62 + depth * 0.36,
+        opacity: dark ? 0.45 + depth * 0.52 : 0.65 + depth * 0.32,
         depth,
       };
+    }
+
+    function spawnBurstDust(x, y, vx, vy) {
+      if (prefersReduced || sparkles.length > 64) return;
+      const speed = Math.hypot(vx, vy);
+      const count = speed > 420 ? 3 : 1;
+      for (let i = 0; i < count; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const spread = 60 + Math.random() * 140;
+        sparkles.push({
+          x: x + (Math.random() - 0.5) * 26,
+          y: y + (Math.random() - 0.5) * 26,
+          vx: vx * (0.35 + Math.random() * 0.35) + Math.cos(angle) * spread,
+          vy: vy * (0.35 + Math.random() * 0.35) + Math.sin(angle) * spread - 25,
+          size: 1.4 + Math.random() * 1.8,
+          life: 1,
+          decay: 1.6 + Math.random() * 1.2,
+        });
+      }
     }
 
     function resize() {
       dpr = Math.min(window.devicePixelRatio || 1, 2);
       width = window.innerWidth;
       height = window.innerHeight;
-      pointer.radius = width < 768 ? 110 : 155;
+      pointer.radius = width < 768 ? 120 : 175;
       canvas.width = Math.floor(width * dpr);
       canvas.height = Math.floor(height * dpr);
       canvas.style.width = `${width}px`;
       canvas.style.height = `${height}px`;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-      const targetCount = Math.min(130, Math.max(58, Math.round((width * height) / 10800)));
+      const targetCount = Math.min(180, Math.max(85, Math.round((width * height) / 7600)));
       if (flakes.length === 0) {
         flakes = Array.from({ length: targetCount }, () => createFlake(true));
       } else if (flakes.length < targetCount) {
@@ -116,9 +136,13 @@ export default function ChristmasSnowfall({ dark = false }) {
         const dt = Math.max(0.004, Math.min(0.08, (now - pointer.lastMoveAt) / 1000));
         const rawVx = (clientX - pointer.x) / dt;
         const rawVy = (clientY - pointer.y) / dt;
-        // Blend and cap cursor throw velocity for smooth physical scattering
-        pointer.vx = Math.max(-1600, Math.min(1600, pointer.vx * 0.35 + rawVx * 0.65));
-        pointer.vy = Math.max(-1600, Math.min(1600, pointer.vy * 0.35 + rawVy * 0.65));
+        pointer.vx = Math.max(-2200, Math.min(2200, pointer.vx * 0.3 + rawVx * 0.7));
+        pointer.vy = Math.max(-2200, Math.min(2200, pointer.vy * 0.3 + rawVy * 0.7));
+
+        if (now - lastSparkleAt > 26 && Math.hypot(pointer.vx, pointer.vy) > 180) {
+          lastSparkleAt = now;
+          spawnBurstDust(clientX, clientY, pointer.vx, pointer.vy);
+        }
       } else {
         pointer.vx = 0;
         pointer.vy = 0;
@@ -129,11 +153,11 @@ export default function ChristmasSnowfall({ dark = false }) {
       pointer.active = true;
     }
 
-    function onMouseMove(e) {
+    function onPointerMove(e) {
       updatePointerCoords(e.clientX, e.clientY);
     }
 
-    function onPointerMove(e) {
+    function onMouseMove(e) {
       updatePointerCoords(e.clientX, e.clientY);
     }
 
@@ -156,11 +180,9 @@ export default function ChristmasSnowfall({ dark = false }) {
       const dt = Math.min(0.045, Math.max(0.001, (now - lastTime) / 1000));
       lastTime = now;
       const nowSec = now / 1000;
-      // Decay thrown flake velocity gradually so thrown flakes glide across screen
-      const flakeDrag = Math.pow(0.18, dt);
+      const flakeDrag = Math.pow(0.16, dt);
 
-      // Decay stored cursor throw velocity if cursor stopped moving
-      if (pointer.active && now - pointer.lastMoveAt > 40) {
+      if (pointer.active && now - pointer.lastMoveAt > 45) {
         const ptrDecay = Math.pow(0.04, dt);
         pointer.vx *= ptrDecay;
         pointer.vy *= ptrDecay;
@@ -186,24 +208,21 @@ export default function ChristmasSnowfall({ dark = false }) {
               const nx = dx / dist;
               const ny = dy / dist;
 
-              // 1) Continuous outward radial repulsion when cursor is inside bubble
-              const radialAccel = falloff * (1450 + f.depth * 750) * dt;
-              f.vx += nx * radialAccel;
-              f.vy += ny * radialAccel;
+              // Strong radial parting bubble around cursor
+              const radialPush = falloff * (2100 + f.depth * 1100) * dt;
+              f.vx += nx * radialPush;
+              f.vy += ny * radialPush;
 
-              // 2) Momentum throw in the direction of mouse sweep
-              if (ptrSpeed > 25) {
-                const throwBlend = falloff * (0.48 + f.depth * 0.42);
-                const targetVx = pointer.vx * throwBlend + nx * 180 * falloff;
-                const targetVy = pointer.vy * throwBlend + ny * 180 * falloff;
-                f.vx += (targetVx - f.vx) * Math.min(1, 14 * dt);
-                f.vy += (targetVy - f.vy) * Math.min(1, 14 * dt);
+              // Direct sweep momentum transfer so fast cursor moves fling snowflakes
+              if (ptrSpeed > 20) {
+                const throwScale = falloff * (0.65 + f.depth * 0.45);
+                f.vx += (pointer.vx * throwScale - f.vx) * Math.min(1, 18 * dt);
+                f.vy += (pointer.vy * throwScale - f.vy) * Math.min(1, 18 * dt);
               }
             }
           }
 
-          // Clamp max speed so thrown snow looks smooth, not teleporting
-          const maxVel = 980;
+          const maxVel = 1280;
           const speedSq = f.vx * f.vx + f.vy * f.vy;
           if (speedSq > maxVel * maxVel) {
             const scale = maxVel / Math.sqrt(speedSq);
@@ -217,17 +236,37 @@ export default function ChristmasSnowfall({ dark = false }) {
           f.y += (f.speedY + f.vy) * dt;
           f.x += (Math.sin(nowSec * f.swaySpeed + f.phase) * f.swayAmp + f.vx) * dt;
 
-          if (f.y > height + 18 || f.y < -80) {
+          if (f.y > height + 20 || f.y < -90) {
             flakes[i] = createFlake(false);
             continue;
           }
-          if (f.x < -18) f.x = width + 14;
-          else if (f.x > width + 18) f.x = -14;
+          if (f.x < -20) f.x = width + 14;
+          else if (f.x > width + 20) f.x = -14;
         }
 
-        const drawSize = f.r * 2.5;
+        const drawSize = f.r * 2.4;
         ctx.globalAlpha = f.opacity;
         ctx.drawImage(flakeSprite, f.x - drawSize / 2, f.y - drawSize / 2, drawSize, drawSize);
+      }
+
+      // Render cursor-flung sparkle dust grains
+      if (sparkles.length > 0) {
+        ctx.fillStyle = dark ? '#ffffff' : '#e0f2fe';
+        for (let i = sparkles.length - 1; i >= 0; i--) {
+          const s = sparkles[i];
+          s.vx *= flakeDrag;
+          s.vy = s.vy * flakeDrag + 42 * dt;
+          s.x += s.vx * dt;
+          s.y += s.vy * dt;
+          s.life -= s.decay * dt;
+
+          if (s.life <= 0) {
+            sparkles.splice(i, 1);
+            continue;
+          }
+          ctx.globalAlpha = Math.max(0, s.life * (dark ? 0.9 : 0.75));
+          ctx.fillRect(s.x, s.y, s.size, s.size);
+        }
       }
 
       ctx.globalAlpha = 1;
@@ -257,11 +296,11 @@ export default function ChristmasSnowfall({ dark = false }) {
     }
 
     window.addEventListener('resize', resize);
-    window.addEventListener('mousemove', onMouseMove, { passive: true });
-    window.addEventListener('pointermove', onPointerMove, { passive: true });
+    window.addEventListener('pointermove', onPointerMove, { passive: true, capture: true });
+    window.addEventListener('mousemove', onMouseMove, { passive: true, capture: true });
     window.addEventListener('mouseleave', clearPointer, { passive: true });
     window.addEventListener('blur', clearPointer);
-    window.addEventListener('touchmove', onTouchMove, { passive: true });
+    window.addEventListener('touchmove', onTouchMove, { passive: true, capture: true });
     window.addEventListener('touchend', clearPointer, { passive: true });
     window.addEventListener('touchcancel', clearPointer, { passive: true });
     document.addEventListener('visibilitychange', onVisibilityChange);
@@ -269,11 +308,11 @@ export default function ChristmasSnowfall({ dark = false }) {
     return () => {
       if (rafId) cancelAnimationFrame(rafId);
       window.removeEventListener('resize', resize);
-      window.removeEventListener('mousemove', onMouseMove);
-      window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('pointermove', onPointerMove, { capture: true });
+      window.removeEventListener('mousemove', onMouseMove, { capture: true });
       window.removeEventListener('mouseleave', clearPointer);
       window.removeEventListener('blur', clearPointer);
-      window.removeEventListener('touchmove', onTouchMove);
+      window.removeEventListener('touchmove', onTouchMove, { capture: true });
       window.removeEventListener('touchend', clearPointer);
       window.removeEventListener('touchcancel', clearPointer);
       document.removeEventListener('visibilitychange', onVisibilityChange);
