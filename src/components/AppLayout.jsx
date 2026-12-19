@@ -5,6 +5,7 @@ import GhostFibers from './GhostFibers';
 import LoadingScreen from './LoadingScreen';
 import StartupAnnouncements from './StartupAnnouncements';
 import OdeeBuddy from './OdeeBuddy';
+import ChristmasSnowfall from './ChristmasSnowfall';
 import { useTheme, isLightThemeMode } from '../context/ThemeContext';
 import { useSettings } from '../context/SettingsContext';
 import { useData } from '../context/DataContext';
@@ -221,6 +222,7 @@ export default function AppLayout() {
   }
 
   const isNotebook = theme === 'notebook-light' || theme === 'notebook-dark';
+  const isChristmas = theme === 'christmas' || theme === 'christmas-dark';
 
   return (
     <div
@@ -303,6 +305,9 @@ export default function AppLayout() {
       {/* Odee Expressive Tutorial Buddy */}
       <OdeeBuddy />
 
+      {/* Festive Snowfall Overlay (Christmas themes only) */}
+      {isChristmas && <ChristmasSnowfall dark={theme === 'christmas-dark'} />}
+
       {/* Startup Announcements — Themes, Fun Zone Games & Swipe Tabs Tip */}
       <StartupAnnouncements />
     </div>
@@ -330,6 +335,8 @@ function useThemeColors() {
     'pearl-rose-dark':   { glowLine: '#3d0c28', glowColor: '#ec4899' },
     'aurora-ice':        { glowLine: '#cffafe', glowColor: '#22d3ee' },
     'aurora-ice-dark':   { glowLine: '#08243c', glowColor: '#06b6d4' },
+    christmas:           { glowLine: '#d1fae5', glowColor: '#ef4444' },
+    'christmas-dark':    { glowLine: '#0c2c22', glowColor: '#dc2626' },
     'notebook-light': { glowLine: '#fde68a', glowColor: '#d97706' },
     'notebook-dark':  { glowLine: '#451a03', glowColor: '#f59e0b' },
   };

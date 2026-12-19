@@ -389,6 +389,50 @@
   --fiber-opacity:   1;
 }
 
+/* ── Christmas Light (snowy frost, holly green & crimson) ── */
+.theme-christmas {
+  color-scheme:      light;
+  --bg-page:         #eef7f4;
+  --bg-overlay:      rgba(238, 247, 244, 0.84);
+  --bg-card:         rgba(255, 255, 255, 0.94);
+  --bg-card-solid:   #ffffff;
+  --bg-card-hover:   rgba(255, 255, 255, 0.99);
+  --bg-surface:      rgba(22, 163, 74, 0.08);
+  --border-card:     rgba(22, 101, 52, 0.20);
+  --border-subtle:   rgba(220, 38, 38, 0.12);
+  --text-primary:    #0f241c;
+  --text-muted:      rgba(15, 36, 28, 0.60);
+  --glow-line:       #d1fae5;
+  --glow-color:      #ef4444;
+  --accent-gradient: linear-gradient(135deg, #dc2626, #16a34a);
+  --accent-color:    #b91c1c;
+  --accent-glow:     rgba(220, 38, 38, 0.28);
+  --accent-on-primary: #ffffff;
+  --fiber-opacity:   0.32;
+}
+
+/* ── Christmas Dark (evergreen night & warm holiday red) ── */
+.theme-christmas-dark {
+  color-scheme:      dark;
+  --bg-page:         #071410;
+  --bg-overlay:      rgba(7, 20, 16, 0.78);
+  --bg-card:         rgba(11, 29, 23, 0.94);
+  --bg-card-solid:   #0a1c16;
+  --bg-card-hover:   rgba(16, 40, 32, 0.98);
+  --bg-surface:      rgba(34, 197, 94, 0.08);
+  --border-card:     rgba(74, 222, 128, 0.20);
+  --border-subtle:   rgba(239, 68, 68, 0.14);
+  --text-primary:    #f0fdf4;
+  --text-muted:      rgba(240, 253, 244, 0.58);
+  --glow-line:       #0c2c22;
+  --glow-color:      #dc2626;
+  --accent-gradient: linear-gradient(135deg, #ef4444, #22c55e);
+  --accent-color:    #f87171;
+  --accent-glow:     rgba(239, 68, 68, 0.36);
+  --accent-on-primary: #ffffff;
+  --fiber-opacity:   0.9;
+}
+
 /* ── Notebook Light (warm parchment & fountain pen ink) ── */
 .theme-notebook-light {
   color-scheme:      light;
@@ -1837,4 +1881,86 @@ input[type="time"]::-webkit-calendar-picker-indicator {
   .touch-always-visible {
     opacity: 1 !important;
   }
+}
+
+/* ── Christmas Themes: Collected Snow Caps on Buttons & Navigation Docks ── */
+.theme-christmas .btn-glass-primary,
+.theme-christmas-dark .btn-glass-primary,
+.theme-christmas .btn-glass,
+.theme-christmas-dark .btn-glass {
+  position: relative;
+  overflow: visible;
+}
+
+.theme-christmas .btn-glass-primary::before,
+.theme-christmas-dark .btn-glass-primary::before {
+  content: '';
+  position: absolute;
+  top: -4px;
+  left: 5px;
+  right: 5px;
+  height: 9px;
+  pointer-events: none;
+  z-index: 2;
+  border-radius: 999px 999px 8px 8px;
+  background:
+    radial-gradient(ellipse 10px 6px at 14% 72%, #ffffff 68%, transparent 72%),
+    radial-gradient(ellipse 14px 7px at 40% 62%, #ffffff 70%, transparent 74%),
+    radial-gradient(ellipse 11px 6px at 66% 74%, #f8fafc 68%, transparent 72%),
+    radial-gradient(ellipse 12px 6.5px at 88% 68%, #ffffff 68%, transparent 72%),
+    linear-gradient(180deg, #ffffff 0%, #e8f4fc 100%);
+  background-repeat: no-repeat;
+  filter: drop-shadow(0 1.5px 1.5px rgba(125, 175, 210, 0.55));
+}
+
+.theme-christmas .btn-glass::before,
+.theme-christmas-dark .btn-glass::before {
+  content: '';
+  position: absolute;
+  top: -3px;
+  left: 7px;
+  right: 7px;
+  height: 6px;
+  pointer-events: none;
+  z-index: 2;
+  border-radius: 999px 999px 6px 6px;
+  background:
+    radial-gradient(ellipse 9px 4.5px at 22% 76%, #ffffff 66%, transparent 72%),
+    radial-gradient(ellipse 12px 5px at 56% 68%, #f8fafc 68%, transparent 73%),
+    radial-gradient(ellipse 8px 4px at 84% 78%, #ffffff 66%, transparent 72%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(226, 240, 250, 0.92) 100%);
+  background-repeat: no-repeat;
+  opacity: 0.92;
+  filter: drop-shadow(0 1px 1px rgba(125, 175, 210, 0.45));
+}
+
+.theme-christmas [data-odee-target="nav-desktop-dock"]::before,
+.theme-christmas-dark [data-odee-target="nav-desktop-dock"]::before,
+.theme-christmas [data-odee-target="nav-bottom-dock-mobile"]::before,
+.theme-christmas-dark [data-odee-target="nav-bottom-dock-mobile"]::before {
+  content: '';
+  position: absolute;
+  top: -5px;
+  left: 18px;
+  right: 18px;
+  height: 10px;
+  pointer-events: none;
+  z-index: 20;
+  border-radius: 999px 999px 8px 8px;
+  background:
+    radial-gradient(ellipse 20px 8px at 10% 72%, #ffffff 68%, transparent 72%),
+    radial-gradient(ellipse 28px 9px at 28% 60%, #f8fafc 70%, transparent 74%),
+    radial-gradient(ellipse 22px 8px at 50% 74%, #ffffff 68%, transparent 72%),
+    radial-gradient(ellipse 30px 9.5px at 72% 58%, #ffffff 70%, transparent 74%),
+    radial-gradient(ellipse 20px 8px at 90% 70%, #f8fafc 68%, transparent 72%),
+    linear-gradient(180deg, #ffffff 0%, #e0f0fa 100%);
+  background-repeat: no-repeat;
+  filter: drop-shadow(0 2px 2px rgba(100, 155, 195, 0.5));
+}
+
+.theme-christmas-dark .btn-glass-primary::before,
+.theme-christmas-dark .btn-glass::before,
+.theme-christmas-dark [data-odee-target="nav-desktop-dock"]::before,
+.theme-christmas-dark [data-odee-target="nav-bottom-dock-mobile"]::before {
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.45));
 }

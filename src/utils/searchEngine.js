@@ -334,6 +334,8 @@ export const THEME_SEARCH_KEYWORDS = {
   'pearl-rose-dark': ['pearl rose dark', 'dark pearl rose', 'rose', 'pearl', 'dark'],
   'aurora-ice': ['aurora ice', 'ice', 'icy cyan', 'periwinkle', 'bright light', 'light'],
   'aurora-ice-dark': ['aurora ice dark', 'dark aurora ice', 'arctic', 'cyan', 'dark'],
+  christmas: ['christmas', 'xmas', 'winter', 'snow', 'snowfall', 'holiday', 'santa', 'festive', 'red', 'green', 'light'],
+  'christmas-dark': ['christmas dark', 'xmas dark', 'dark christmas', 'winter night', 'snowfall dark', 'holiday dark', 'evergreen'],
   'notebook-light': ['notebook', 'notebook light', 'journal', 'parchment', 'paper', 'writer', 'book', 'sepia', 'ruled paper', 'study', 'ivory'],
   'notebook-dark': ['notebook', 'notebook dark', 'journal', 'obsidian', 'brass', 'leather', 'dark notebook', 'dark journal', 'spine', 'vintage'],
 };

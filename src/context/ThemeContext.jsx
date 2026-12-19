@@ -135,6 +135,22 @@ export const THEMES = [
     mode: 'dark',
   },
   {
+    id: 'christmas',
+    name: 'Christmas',
+    description: 'Snowy frost, holly green & crimson with snowfall',
+    preview: ['#eef7f4', '#ffffff', '#dc2626'],
+    color: '#dc2626',
+    mode: 'light',
+  },
+  {
+    id: 'christmas-dark',
+    name: 'Christmas Dark',
+    description: 'Evergreen night, warm red & snowfall glow',
+    preview: ['#071410', '#102820', '#ef4444'],
+    color: '#ef4444',
+    mode: 'dark',
+  },
+  {
     id: 'notebook-light',
     name: 'Notebook Light',
     description: 'Warm parchment & fountain pen ink',
@@ -161,6 +177,7 @@ export const COLOR_THEME_BASES = [
   'matcha-frost',
   'pearl-rose',
   'aurora-ice',
+  'christmas',
 ];
 
 export function isLightThemeMode(themeId) {
