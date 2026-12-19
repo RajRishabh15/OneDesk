@@ -1,9 +1,14 @@
 import { useEffect, useRef } from 'react';
 
+const COLLECTOR_SELECTOR =
+  '.btn-glass-primary, .btn-glass, .xmas-snow-cap, [data-odee-target="nav-desktop-dock"], [data-odee-target="nav-bottom-dock-mobile"]';
+
 /**
  * Interactive 60fps canvas snowfall overlay for OneDesk Christmas themes.
- * Uses crisp pre-rendered snow sprites + micro snow-dust particles that
- * visibly part, repel, and get flung in the direction of cursor/touch sweeps.
+ * - Falling snowflakes drift, land along the top edges of buttons/docks/avatars,
+ *   sparkle on impact, and gradually build up snow drift height (`--xmas-pile`).
+ * - Sweeping the mouse/finger repels & throws falling snow AND brushes/scatters
+ *   collected snow dust right off snow-capped buttons before it collects again.
  */
 export default function ChristmasSnowfall({ dark = false }) {
   const canvasRef = useRef(null);
@@ -24,8 +29,17 @@ export default function ChristmasSnowfall({ dark = false }) {
     let rafId = 0;
     let flakes = [];
     let sparkles = [];
+    let collectors = [];
     let lastTime = performance.now();
     let lastSparkleAt = 0;
+    let lastBrushAt = 0;
+    let lastCollectDriftAt = performance.now();
+    let refreshTimer = 0;
+    let scrollThrottleAt = 0;
+
+    // Preserve accumulated pile levels across route & layout updates without touching React state
+    const pileMap = new WeakMap();
+    const appliedPileMap = new WeakMap();
 
     const pointer = {
       x: -9999,
@@ -72,8 +86,49 @@ export default function ChristmasSnowfall({ dark = false }) {
 
     const flakeSprite = buildSprite(dark);
 
+    function syncCollectorPile(el, targetVal, force = false) {
+      const clamped = Math.max(0.24, Math.min(1.08, targetVal));
+      pileMap.set(el, clamped);
+      const prevApplied = appliedPileMap.get(el);
+      if (force || prevApplied === undefined || Math.abs(clamped - prevApplied) >= 0.04) {
+        appliedPileMap.set(el, clamped);
+        el.style.setProperty('--xmas-pile', clamped.toFixed(2));
+      }
+    }
+
+    function refreshCollectors() {
+      if (typeof document === 'undefined') return;
+      const nodes = document.querySelectorAll(COLLECTOR_SELECTOR);
+      const next = [];
+      for (let i = 0; i < nodes.length; i++) {
+        const el = nodes[i];
+        const r = el.getBoundingClientRect();
+        if (r.width < 18 || r.height < 16 || r.bottom < 0 || r.top > window.innerHeight) continue;
+        if (!pileMap.has(el)) {
+          // Start light and naturally drift fuller as snow collects
+          syncCollectorPile(el, prefersReduced ? 1.0 : 0.42, true);
+        }
+        next.push({
+          el,
+          left: r.left,
+          right: r.right,
+          top: r.top,
+          width: r.width,
+        });
+      }
+      collectors = next;
+    }
+
+    function scheduleCollectorRefresh(delayMs = 180) {
+      if (refreshTimer) clearTimeout(refreshTimer);
+      refreshTimer = setTimeout(() => {
+        refreshTimer = 0;
+        refreshCollectors();
+      }, delayMs);
+    }
+
     function createFlake(randomY = true) {
-      const depth = Math.random(); // 0 = tiny distant speck, 1 = crisp close flake
+      const depth = Math.random();
       const radius = 1.1 + depth * 2.2;
       return {
         x: Math.random() * width,
@@ -90,21 +145,19 @@ export default function ChristmasSnowfall({ dark = false }) {
       };
     }
 
-    function spawnBurstDust(x, y, vx, vy) {
-      if (prefersReduced || sparkles.length > 64) return;
-      const speed = Math.hypot(vx, vy);
-      const count = speed > 420 ? 3 : 1;
+    function spawnBurstDust(x, y, vx, vy, count = 2, upward = false) {
+      if (prefersReduced || sparkles.length > 96) return;
       for (let i = 0; i < count; i++) {
-        const angle = Math.random() * Math.PI * 2;
-        const spread = 60 + Math.random() * 140;
+        const angle = upward ? -Math.PI * (0.15 + Math.random() * 0.7) : Math.random() * Math.PI * 2;
+        const spread = upward ? 28 + Math.random() * 78 : 60 + Math.random() * 140;
         sparkles.push({
-          x: x + (Math.random() - 0.5) * 26,
-          y: y + (Math.random() - 0.5) * 26,
-          vx: vx * (0.35 + Math.random() * 0.35) + Math.cos(angle) * spread,
-          vy: vy * (0.35 + Math.random() * 0.35) + Math.sin(angle) * spread - 25,
-          size: 1.4 + Math.random() * 1.8,
+          x: x + (Math.random() - 0.5) * 20,
+          y: y + (Math.random() - 0.5) * (upward ? 6 : 24),
+          vx: vx * (0.3 + Math.random() * 0.35) + Math.cos(angle) * spread,
+          vy: vy * (0.3 + Math.random() * 0.35) + Math.sin(angle) * spread - (upward ? 14 : 25),
+          size: 1.3 + Math.random() * 1.9,
           life: 1,
-          decay: 1.6 + Math.random() * 1.2,
+          decay: upward ? 1.8 + Math.random() * 1.2 : 1.5 + Math.random() * 1.2,
         });
       }
     }
@@ -128,6 +181,8 @@ export default function ChristmasSnowfall({ dark = false }) {
       } else if (flakes.length > targetCount) {
         flakes.length = targetCount;
       }
+
+      refreshCollectors();
     }
 
     function updatePointerCoords(clientX, clientY) {
@@ -139,9 +194,31 @@ export default function ChristmasSnowfall({ dark = false }) {
         pointer.vx = Math.max(-2200, Math.min(2200, pointer.vx * 0.3 + rawVx * 0.7));
         pointer.vy = Math.max(-2200, Math.min(2200, pointer.vy * 0.3 + rawVy * 0.7));
 
-        if (now - lastSparkleAt > 26 && Math.hypot(pointer.vx, pointer.vy) > 180) {
+        const ptrSpeed = Math.hypot(pointer.vx, pointer.vy);
+        if (now - lastSparkleAt > 26 && ptrSpeed > 180) {
           lastSparkleAt = now;
-          spawnBurstDust(clientX, clientY, pointer.vx, pointer.vy);
+          spawnBurstDust(clientX, clientY, pointer.vx, pointer.vy, ptrSpeed > 420 ? 3 : 1);
+        }
+
+        // Brush collected snow dust off any button/dock top ridge when sweeping over it
+        if (now - lastBrushAt > 48 && ptrSpeed > 240 && collectors.length > 0) {
+          for (let i = 0; i < collectors.length; i++) {
+            const c = collectors[i];
+            if (
+              clientX >= c.left - 14 &&
+              clientX <= c.right + 14 &&
+              clientY >= c.top - 24 &&
+              clientY <= c.top + 26
+            ) {
+              lastBrushAt = now;
+              const cur = pileMap.get(c.el) ?? 0.65;
+              if (cur > 0.28) {
+                syncCollectorPile(c.el, cur - 0.16);
+                spawnBurstDust(clientX, c.top - 2, pointer.vx * 0.9, pointer.vy * 0.7 - 80, 5, true);
+              }
+              break;
+            }
+          }
         }
       } else {
         pointer.vx = 0;
@@ -188,11 +265,24 @@ export default function ChristmasSnowfall({ dark = false }) {
         pointer.vy *= ptrDecay;
       }
 
+      // Gentle ambient drift buildup across all visible collectors
+      if (!prefersReduced && now - lastCollectDriftAt > 950) {
+        lastCollectDriftAt = now;
+        for (let i = 0; i < collectors.length; i++) {
+          const el = collectors[i].el;
+          const cur = pileMap.get(el) ?? 0.42;
+          if (cur < 1.02) {
+            syncCollectorPile(el, cur + 0.035);
+          }
+        }
+      }
+
       ctx.clearRect(0, 0, width, height);
 
       const repulseR = pointer.radius;
       const repulseRSq = repulseR * repulseR;
       const ptrSpeed = Math.hypot(pointer.vx, pointer.vy);
+      const collectorCount = collectors.length;
 
       for (let i = 0; i < flakes.length; i++) {
         const f = flakes[i];
@@ -208,12 +298,10 @@ export default function ChristmasSnowfall({ dark = false }) {
               const nx = dx / dist;
               const ny = dy / dist;
 
-              // Strong radial parting bubble around cursor
               const radialPush = falloff * (2100 + f.depth * 1100) * dt;
               f.vx += nx * radialPush;
               f.vy += ny * radialPush;
 
-              // Direct sweep momentum transfer so fast cursor moves fling snowflakes
               if (ptrSpeed > 20) {
                 const throwScale = falloff * (0.65 + f.depth * 0.45);
                 f.vx += (pointer.vx * throwScale - f.vx) * Math.min(1, 18 * dt);
@@ -233,8 +321,38 @@ export default function ChristmasSnowfall({ dark = false }) {
           f.vx *= flakeDrag;
           f.vy *= flakeDrag;
 
-          f.y += (f.speedY + f.vy) * dt;
-          f.x += (Math.sin(nowSec * f.swaySpeed + f.phase) * f.swayAmp + f.vx) * dt;
+          const nextY = f.y + (f.speedY + f.vy) * dt;
+          const nextX = f.x + (Math.sin(nowSec * f.swaySpeed + f.phase) * f.swayAmp + f.vx) * dt;
+
+          // Detect snowflakes landing on top of snow-collecting buttons / docks / avatars
+          let landed = false;
+          if (collectorCount > 0 && nextY > f.y) {
+            for (let cIdx = 0; cIdx < collectorCount; cIdx++) {
+              const c = collectors[cIdx];
+              if (
+                nextX >= c.left + 4 &&
+                nextX <= c.right - 4 &&
+                f.y <= c.top + 3 &&
+                nextY >= c.top - 2
+              ) {
+                const cur = pileMap.get(c.el) ?? 0.42;
+                if (cur < 1.04) {
+                  syncCollectorPile(c.el, cur + 0.08);
+                }
+                // Soft landing snow-dust puff right along the cap ridge
+                if (Math.random() > 0.35) {
+                  spawnBurstDust(nextX, c.top - 2, f.vx * 0.25, -24, 2, true);
+                }
+                flakes[i] = createFlake(false);
+                landed = true;
+                break;
+              }
+            }
+          }
+          if (landed) continue;
+
+          f.y = nextY;
+          f.x = nextX;
 
           if (f.y > height + 20 || f.y < -90) {
             flakes[i] = createFlake(false);
@@ -249,13 +367,12 @@ export default function ChristmasSnowfall({ dark = false }) {
         ctx.drawImage(flakeSprite, f.x - drawSize / 2, f.y - drawSize / 2, drawSize, drawSize);
       }
 
-      // Render cursor-flung sparkle dust grains
       if (sparkles.length > 0) {
         ctx.fillStyle = dark ? '#ffffff' : '#e0f2fe';
         for (let i = sparkles.length - 1; i >= 0; i--) {
           const s = sparkles[i];
           s.vx *= flakeDrag;
-          s.vy = s.vy * flakeDrag + 42 * dt;
+          s.vy = s.vy * flakeDrag + 46 * dt;
           s.x += s.vx * dt;
           s.y += s.vy * dt;
           s.life -= s.decay * dt;
@@ -264,7 +381,7 @@ export default function ChristmasSnowfall({ dark = false }) {
             sparkles.splice(i, 1);
             continue;
           }
-          ctx.globalAlpha = Math.max(0, s.life * (dark ? 0.9 : 0.75));
+          ctx.globalAlpha = Math.max(0, s.life * (dark ? 0.92 : 0.78));
           ctx.fillRect(s.x, s.y, s.size, s.size);
         }
       }
@@ -276,6 +393,16 @@ export default function ChristmasSnowfall({ dark = false }) {
       }
     }
 
+    function onScroll() {
+      const now = performance.now();
+      if (now - scrollThrottleAt > 140) {
+        scrollThrottleAt = now;
+        refreshCollectors();
+      } else {
+        scheduleCollectorRefresh(150);
+      }
+    }
+
     function onVisibilityChange() {
       if (document.hidden) {
         if (rafId) {
@@ -284,8 +411,17 @@ export default function ChristmasSnowfall({ dark = false }) {
         }
       } else if (!prefersReduced && !rafId) {
         lastTime = performance.now();
+        refreshCollectors();
         rafId = requestAnimationFrame(renderFrame);
       }
+    }
+
+    const observer =
+      typeof MutationObserver !== 'undefined'
+        ? new MutationObserver(() => scheduleCollectorRefresh(220))
+        : null;
+    if (observer && document.body) {
+      observer.observe(document.body, { childList: true, subtree: true });
     }
 
     resize();
@@ -296,6 +432,7 @@ export default function ChristmasSnowfall({ dark = false }) {
     }
 
     window.addEventListener('resize', resize);
+    window.addEventListener('scroll', onScroll, { passive: true, capture: true });
     window.addEventListener('pointermove', onPointerMove, { passive: true, capture: true });
     window.addEventListener('mousemove', onMouseMove, { passive: true, capture: true });
     window.addEventListener('mouseleave', clearPointer, { passive: true });
@@ -307,7 +444,10 @@ export default function ChristmasSnowfall({ dark = false }) {
 
     return () => {
       if (rafId) cancelAnimationFrame(rafId);
+      if (refreshTimer) clearTimeout(refreshTimer);
+      observer?.disconnect();
       window.removeEventListener('resize', resize);
+      window.removeEventListener('scroll', onScroll, { capture: true });
       window.removeEventListener('pointermove', onPointerMove, { capture: true });
       window.removeEventListener('mousemove', onMouseMove, { capture: true });
       window.removeEventListener('mouseleave', clearPointer);
