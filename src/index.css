@@ -1910,7 +1910,7 @@ input[type="time"]::-webkit-calendar-picker-indicator {
     radial-gradient(ellipse 12px 6.5px at 88% 68%, #ffffff 68%, transparent 72%),
     linear-gradient(180deg, #ffffff 0%, #e8f4fc 100%);
   background-repeat: no-repeat;
-  filter: drop-shadow(0 1.5px 1.5px rgba(125, 175, 210, 0.55));
+  box-shadow: 0 2px 3px rgba(125, 175, 210, 0.35);
 }
 
 .theme-christmas .btn-glass::before,
@@ -1931,7 +1931,7 @@ input[type="time"]::-webkit-calendar-picker-indicator {
     linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(226, 240, 250, 0.92) 100%);
   background-repeat: no-repeat;
   opacity: 0.92;
-  filter: drop-shadow(0 1px 1px rgba(125, 175, 210, 0.45));
+  box-shadow: 0 1px 2px rgba(125, 175, 210, 0.30);
 }
 
 .theme-christmas [data-odee-target="nav-desktop-dock"]::before,
@@ -1955,12 +1955,39 @@ input[type="time"]::-webkit-calendar-picker-indicator {
     radial-gradient(ellipse 20px 8px at 90% 70%, #f8fafc 68%, transparent 72%),
     linear-gradient(180deg, #ffffff 0%, #e0f0fa 100%);
   background-repeat: no-repeat;
-  filter: drop-shadow(0 2px 2px rgba(100, 155, 195, 0.5));
+  box-shadow: 0 2px 4px rgba(100, 155, 195, 0.32);
 }
 
 .theme-christmas-dark .btn-glass-primary::before,
 .theme-christmas-dark .btn-glass::before,
 .theme-christmas-dark [data-odee-target="nav-desktop-dock"]::before,
 .theme-christmas-dark [data-odee-target="nav-bottom-dock-mobile"]::before {
-  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.45));
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.38);
+}
+
+/* Lighter card blur on Christmas themes so scrolling over snow stays crisp at 60fps */
+.theme-christmas .glass-card,
+.theme-christmas-dark .glass-card {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+@keyframes xmasTwinkle {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.42;
+  }
+}
+
+.xmas-bulb {
+  animation: xmasTwinkle 2.2s ease-in-out infinite;
+  will-change: opacity;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .xmas-bulb {
+    animation: none;
+  }
 }
