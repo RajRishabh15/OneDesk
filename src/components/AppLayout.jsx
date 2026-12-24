@@ -5,6 +5,8 @@ import GhostFibers from './GhostFibers';
 import LoadingScreen from './LoadingScreen';
 import StartupAnnouncements from './StartupAnnouncements';
 import OdeeBuddy from './OdeeBuddy';
+import ChristmasSnowfall from './ChristmasSnowfall';
+import ChristmasLights from './ChristmasLights';
 import { useTheme, isLightThemeMode } from '../context/ThemeContext';
 import { useSettings } from '../context/SettingsContext';
 import { useData } from '../context/DataContext';
@@ -221,6 +223,7 @@ export default function AppLayout() {
   }
 
   const isNotebook = theme === 'notebook-light' || theme === 'notebook-dark';
+  const isChristmas = theme === 'christmas' || theme === 'christmas-dark';
 
   return (
     <div
@@ -252,8 +255,21 @@ export default function AppLayout() {
       {isNotebook && <div className="fixed inset-0 pointer-events-none z-0 nb-page-bg" aria-hidden="true" />}
       {/* ── Notebook bookbinder leather spine rail ── */}
       {isNotebook && <div className="nb-spine" aria-hidden="true" />}
-      {/* Animated background fibers — opacity controlled per theme via CSS var */}
-      {settings.ghostFibers && !isNotebook && (
+      {/* ── Crisp winter atmospheric gradient for Christmas themes (zero GPU shader overhead) ── */}
+      {isChristmas && (
+        <div
+          aria-hidden="true"
+          className="fixed inset-0 pointer-events-none z-0"
+          style={{
+            background:
+              theme === 'christmas-dark'
+                ? 'radial-gradient(ellipse at 20% 0%, rgba(239,68,68,0.09), transparent 45%), radial-gradient(ellipse at 82% 8%, rgba(34,197,94,0.10), transparent 50%)'
+                : 'radial-gradient(ellipse at 18% 0%, rgba(220,38,38,0.06), transparent 45%), radial-gradient(ellipse at 84% 6%, rgba(22,163,74,0.07), transparent 50%)',
+          }}
+        />
+      )}
+      {/* Animated background fibers — skipped for notebook & christmas themes to stay 60fps */}
+      {settings.ghostFibers && !isNotebook && !isChristmas && (
         <div className="fixed inset-0 pointer-events-none z-0 overflow-hidden fiber-canvas">
           <div style={{ width: '100%', height: '100%', position: 'relative' }}>
             <GhostFibers
@@ -303,6 +319,14 @@ export default function AppLayout() {
       {/* Odee Expressive Tutorial Buddy */}
       <OdeeBuddy />
 
+      {/* Festive Snowfall & Top String Lights (Christmas themes only) */}
+      {isChristmas && (
+        <>
+          <ChristmasSnowfall dark={theme === 'christmas-dark'} />
+          <ChristmasLights dark={theme === 'christmas-dark'} />
+        </>
+      )}
+
       {/* Startup Announcements — Themes, Fun Zone Games & Swipe Tabs Tip */}
       <StartupAnnouncements />
     </div>
@@ -330,6 +354,8 @@ function useThemeColors() {
     'pearl-rose-dark':   { glowLine: '#3d0c28', glowColor: '#ec4899' },
     'aurora-ice':        { glowLine: '#cffafe', glowColor: '#22d3ee' },
     'aurora-ice-dark':   { glowLine: '#08243c', glowColor: '#06b6d4' },
+    christmas:           { glowLine: '#d1fae5', glowColor: '#ef4444' },
+    'christmas-dark':    { glowLine: '#0c2c22', glowColor: '#dc2626' },
     'notebook-light': { glowLine: '#fde68a', glowColor: '#d97706' },
     'notebook-dark':  { glowLine: '#451a03', glowColor: '#f59e0b' },
   };

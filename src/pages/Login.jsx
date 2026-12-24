@@ -53,6 +53,8 @@ export const THEME_FIBER_COLORS = {
   'pearl-rose-dark': { glowLine: '#3d0c28', glowColor: '#ec4899' },
   'aurora-ice': { glowLine: '#cffafe', glowColor: '#22d3ee' },
   'aurora-ice-dark': { glowLine: '#08243c', glowColor: '#06b6d4' },
+  christmas: { glowLine: '#d1fae5', glowColor: '#ef4444' },
+  'christmas-dark': { glowLine: '#0c2c22', glowColor: '#dc2626' },
   'notebook-light': { glowLine: '#fde68a', glowColor: '#d97706' },
   'notebook-dark': { glowLine: '#451a03', glowColor: '#f59e0b' },
 };

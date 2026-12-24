@@ -389,6 +389,50 @@
   --fiber-opacity:   1;
 }
 
+/* ── Christmas Light (snowy frost, holly green & crimson) ── */
+.theme-christmas {
+  color-scheme:      light;
+  --bg-page:         #eef7f4;
+  --bg-overlay:      rgba(238, 247, 244, 0.84);
+  --bg-card:         rgba(255, 255, 255, 0.94);
+  --bg-card-solid:   #ffffff;
+  --bg-card-hover:   rgba(255, 255, 255, 0.99);
+  --bg-surface:      rgba(22, 163, 74, 0.08);
+  --border-card:     rgba(22, 101, 52, 0.20);
+  --border-subtle:   rgba(220, 38, 38, 0.12);
+  --text-primary:    #0f241c;
+  --text-muted:      rgba(15, 36, 28, 0.60);
+  --glow-line:       #d1fae5;
+  --glow-color:      #ef4444;
+  --accent-gradient: linear-gradient(135deg, #dc2626, #16a34a);
+  --accent-color:    #b91c1c;
+  --accent-glow:     rgba(220, 38, 38, 0.28);
+  --accent-on-primary: #ffffff;
+  --fiber-opacity:   0.32;
+}
+
+/* ── Christmas Dark (evergreen night & warm holiday red) ── */
+.theme-christmas-dark {
+  color-scheme:      dark;
+  --bg-page:         #071410;
+  --bg-overlay:      rgba(7, 20, 16, 0.78);
+  --bg-card:         rgba(11, 29, 23, 0.94);
+  --bg-card-solid:   #0a1c16;
+  --bg-card-hover:   rgba(16, 40, 32, 0.98);
+  --bg-surface:      rgba(34, 197, 94, 0.08);
+  --border-card:     rgba(74, 222, 128, 0.20);
+  --border-subtle:   rgba(239, 68, 68, 0.14);
+  --text-primary:    #f0fdf4;
+  --text-muted:      rgba(240, 253, 244, 0.58);
+  --glow-line:       #0c2c22;
+  --glow-color:      #dc2626;
+  --accent-gradient: linear-gradient(135deg, #ef4444, #22c55e);
+  --accent-color:    #f87171;
+  --accent-glow:     rgba(239, 68, 68, 0.36);
+  --accent-on-primary: #ffffff;
+  --fiber-opacity:   0.9;
+}
+
 /* ── Notebook Light (warm parchment & fountain pen ink) ── */
 .theme-notebook-light {
   color-scheme:      light;
@@ -1836,5 +1880,102 @@ input[type="time"]::-webkit-calendar-picker-indicator {
 @media (hover: none), (pointer: coarse) {
   .touch-always-visible {
     opacity: 1 !important;
+  }
+}
+
+/* ── Christmas Themes: Sculpted SVG Snow Drifts on Buttons, Avatars & Docks ── */
+.theme-christmas .btn-glass-primary,
+.theme-christmas-dark .btn-glass-primary,
+.theme-christmas .btn-glass,
+.theme-christmas-dark .btn-glass {
+  position: relative;
+  overflow: visible;
+}
+
+.theme-christmas .btn-glass-primary::before,
+.theme-christmas-dark .btn-glass-primary::before,
+.theme-christmas .xmas-snow-cap::before,
+.theme-christmas-dark .xmas-snow-cap::before {
+  content: '';
+  position: absolute;
+  top: -7px;
+  left: 5%;
+  right: 5%;
+  height: 15px;
+  pointer-events: none;
+  z-index: 3;
+  transform-origin: bottom center;
+  transform: scaleY(var(--xmas-pile, 0.45));
+  transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 22' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23ffffff'/%3E%3Cstop offset='62%25' stop-color='%23eff6ff'/%3E%3Cstop offset='100%25' stop-color='%23cbd5e1'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M2,17 C10,15 14,9 24,9 C32,9 36,13.5 44,13.5 C55,13.5 61,3.5 74,3.5 C86,3.5 95,9.5 105,9.5 C112,9.5 116,14 118,17 Z' fill='rgba(15,23,42,0.32)' transform='translate(0,2.5)'/%3E%3Cpath d='M2,16.5 C10,14.5 14,8.5 24,8.5 C32,8.5 36,13 44,13 C55,13 61,3 74,3 C86,3 95,9 105,9 C112,9 116,13.5 118,16.5 C108,17.3 94,16.8 78,17.3 C58,17.8 36,16.9 18,17.4 C9,17.6 4,17.2 2,16.5 Z' fill='url(%23g)'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+}
+
+.theme-christmas .btn-glass::before,
+.theme-christmas-dark .btn-glass::before {
+  content: '';
+  position: absolute;
+  top: -5px;
+  left: 6%;
+  right: 6%;
+  height: 11px;
+  pointer-events: none;
+  z-index: 3;
+  transform-origin: bottom center;
+  transform: scaleY(var(--xmas-pile, 0.45));
+  transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 22' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='g2' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23ffffff'/%3E%3Cstop offset='62%25' stop-color='%23eff6ff'/%3E%3Cstop offset='100%25' stop-color='%23cbd5e1'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M2,17 C10,15 14,9 24,9 C32,9 36,13.5 44,13.5 C55,13.5 61,3.5 74,3.5 C86,3.5 95,9.5 105,9.5 C112,9.5 116,14 118,17 Z' fill='rgba(15,23,42,0.24)' transform='translate(0,2.2)'/%3E%3Cpath d='M2,16.5 C10,14.5 14,8.5 24,8.5 C32,8.5 36,13 44,13 C55,13 61,3 74,3 C86,3 95,9 105,9 C112,9 116,13.5 118,16.5 C108,17.3 94,16.8 78,17.3 C58,17.8 36,16.9 18,17.4 C9,17.6 4,17.2 2,16.5 Z' fill='url(%23g2)'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+  opacity: 0.94;
+}
+
+.theme-christmas [data-odee-target="nav-desktop-dock"]::before,
+.theme-christmas-dark [data-odee-target="nav-desktop-dock"]::before,
+.theme-christmas [data-odee-target="nav-bottom-dock-mobile"]::before,
+.theme-christmas-dark [data-odee-target="nav-bottom-dock-mobile"]::before {
+  content: '';
+  position: absolute;
+  top: -8px;
+  left: 16px;
+  right: 16px;
+  height: 15px;
+  pointer-events: none;
+  z-index: 20;
+  transform-origin: bottom center;
+  transform: scaleY(var(--xmas-pile, 0.48));
+  transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 22' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='gd' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23ffffff'/%3E%3Cstop offset='62%25' stop-color='%23eff6ff'/%3E%3Cstop offset='100%25' stop-color='%23cbd5e1'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M4,17 C16,14 24,7 38,7 C52,7 58,13 72,13 C88,13 96,4 114,4 C130,4 140,12 156,12 C172,12 182,5 198,5 C212,5 224,12 236,17 Z' fill='rgba(15,23,42,0.28)' transform='translate(0,2.4)'/%3E%3Cpath d='M4,16.5 C16,13.5 24,6.5 38,6.5 C52,6.5 58,12.5 72,12.5 C88,12.5 96,3.5 114,3.5 C130,3.5 140,11.5 156,11.5 C172,11.5 182,4.5 198,4.5 C212,4.5 224,11.5 236,16.5 C214,17.4 184,16.8 148,17.3 C106,17.8 54,16.9 4,16.5 Z' fill='url(%23gd)'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+}
+
+/* Lighter card blur on Christmas themes so scrolling over snow stays crisp at 60fps */
+.theme-christmas .glass-card,
+.theme-christmas-dark .glass-card,
+.theme-christmas .btn-glass-primary,
+.theme-christmas-dark .btn-glass-primary {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+@keyframes xmasTwinkle {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.42;
+  }
+}
+
+.xmas-bulb {
+  animation: xmasTwinkle 2.2s ease-in-out infinite;
+  will-change: opacity;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .xmas-bulb {
+    animation: none;
   }
 }
