@@ -815,7 +815,7 @@ export default function TopNavPill() {
                   color: 'var(--accent-color)',
                 }}
               >
-                v4.12
+                v5.1
               </span>
             </Link>
           </div>
@@ -1538,7 +1538,7 @@ export default function TopNavPill() {
                     color: 'var(--accent-color)',
                   }}
                 >
-                  v4.12
+                  v5.1
                 </span>
               </Link>
 
