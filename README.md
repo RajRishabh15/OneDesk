@@ -2,8 +2,8 @@
 
 <div align="center">
 
-![OneDesk Version](https://img.shields.io/badge/version-v4.12-6366f1?style=for-the-badge)
-![Build](https://img.shields.io/badge/build-%23OD--4.12--3-amber?style=for-the-badge)
+![OneDesk Version](https://img.shields.io/badge/version-v5.1-6366f1?style=for-the-badge)
+![Build](https://img.shields.io/badge/build-%23OD--5.1--1-amber?style=for-the-badge)
 ![React](https://img.shields.io/badge/React-19.2-61dafb?style=for-the-badge&logo=react)
 ![Vite](https://img.shields.io/badge/Vite-8.3-646cff?style=for-the-badge&logo=vite)
 ![TailwindCSS](https://img.shields.io/badge/Tailwind_CSS-v4.3-38bdf8?style=for-the-badge&logo=tailwindcss)
@@ -19,7 +19,7 @@
 
 ## 📖 Overview
 
-**OneDesk (v4.12)** unifies tasks, markdown notes, an hourly & monthly calendar, quick break-time arcade games, and an interactive floating companion into one cohesive web workspace built for both desktop and mobile devices. With Firebase Auth & Firestore cloud sync (plus local fallback), buttery spring animations, touch-swipe gestures, and customizable light, dark, pastel, and notebook stationery themes, everything stays organized without app-switching clutter.
+**OneDesk (v5.1)** unifies tasks, markdown notes, an hourly & monthly calendar with pre-added festivals, quick break-time arcade games, and an interactive floating companion into one cohesive web workspace built for both desktop and mobile devices. With Firebase Auth & Firestore cloud sync (plus local fallback), buttery spring animations, touch-swipe gestures, and customizable light, dark, pastel, seasonal Christmas snowfall, and notebook stationery themes, everything stays organized without app-switching clutter.
 
 ---
 
@@ -46,7 +46,7 @@
 - **Four View Modes**: Switch effortlessly between **Day** (hourly timeline `07:00–22:00` with live `NOW` line), **Agenda**, **Week**, and **Month**.
 - **Mobile-First Layout**: Places the mini calendar right at the top on smaller screens with a collapsible single-row **Strip** mode and squircle navigation controls.
 - **Custom Date & Time Pickers**: Viewport-aware theme-native pickers (`CustomDatePicker`, `CustomTimePicker`) with quick presets, month/year jump, and interactive steppers.
-- **Synced Task Deadlines**: Tasks with due dates appear right alongside scheduled calendar events.
+- **Synced Task Deadlines & Pre-Added Festivals**: Tasks with due dates and curated annual/lunar festivals appear alongside your personal events (toggleable anytime in Category or Settings), with one-tap **Share Event** support.
 
 ### ✅ Tasks & Kanban Board (`/tasks`)
 - **List & Kanban Views**: Toggle between structured list rows and a drag-and-drop 3-column Kanban board (`Todo`, `In Progress`, `Completed`).
@@ -56,13 +56,14 @@
 ### 📝 Notes & Checklists (`/notes`)
 - **Quick Note Starters**: Launch ready-to-fill templates for **Checklist**, **Daily Log**, **Meeting**, or **Idea**.
 - **Interactive Card Checklists**: `- [ ]` lines turn into live checkboxes you can check off directly on note cards.
-- **Command Strip**: Search notes, filter pinned items (`Washi Tape`), sort notes, toggle grid/list layout, or export notes as `.txt` / copy to clipboard.
+- **Command Strip & Mobile Writing Page**: Search notes, filter pinned items (`Washi Tape`), sort notes, toggle grid/list layout, use docked Checklist/+ New & bulk Pin/Move/Delete actions, share notes natively, or write on a full-screen mobile editor.
 
 ### 🎮 Fun Zone Arcade (`/fun-zone`)
+- **Reaction Speed (`/fun-zone/reaction-speed`)**: Measure visual reflexes down to the millisecond with streak and best-time tracking.
 - **Zen Bubble Pop (`/fun-zone/bubble-pop`)**: Pop soothing bubbles with a live precision stopwatch, fastest-time/best-score records, and stats reset.
 - **One-Stroke Path (`/fun-zone/one-stroke`)**: Single-line path puzzles on dedicated stages with an interactive how-to-play guide.
 - **Echo Grid (`/fun-zone/echo-grid`)**: Visual memory sequence rounds with progressive levels and personal best tracking.
-- **Upcoming Mini-Games**: Previews for *2048*, *Neon Snake*, *Typing Sprint*, and *Reaction Speed*.
+- **Upcoming Mini-Games**: Previews for *2048*, *Neon Snake*, and *Typing Sprint*.
 
 ### 🔍 Global Search (`Ctrl+K`) & Top Navigation Bar
 - **Dynamic Command Palette (`searchEngine.js`)**: Fuzzy-ranked results across pages, tasks, notes, calendar events, themes, Odee settings, Fun Zone games, quick actions, and recent searches.
@@ -77,13 +78,14 @@
 
 ## 🎨 Themes & Notebook Design System
 
-OneDesk ships **18 themes** powered by CSS custom properties and circular GPU **View Transitions** (`ThemeContext.jsx`):
+OneDesk ships **20 themes** powered by CSS custom properties and circular GPU **View Transitions** (`ThemeContext.jsx`):
 
 | Style | Available Themes |
 | :--- | :--- |
 | **Core** | `Midnight` (default dark), `Daylight` (light) |
 | **Bright Pastel Light** | `Sky Mint`, `Peach Bloom`, `Cotton Candy`, `Sunny Citrus`, `Matcha Frost`, `Pearl Rose`, `Aurora Ice` |
 | **Matching Dark** | `Sky Mint Dark`, `Peach Bloom Dark`, `Cotton Candy Dark`, `Sunny Citrus Dark`, `Matcha Frost Dark`, `Pearl Rose Dark`, `Aurora Ice Dark` |
+| **Seasonal Snowfall** | `Christmas` (light frost & crimson), `Christmas Dark` (evergreen night) — with twinkling top fairy lights, snow-capped buttons/docks/avatars, and cursor-repelling snowfall |
 | **Notebook Stationery** | `Notebook Light` (warm ruled paper), `Notebook Dark` (amber-on-charcoal ruled paper) |
 
 <details>
@@ -176,6 +178,8 @@ lifeos/
 │   │   ├── CustomDatePicker.jsx    # Responsive calendar picker
 │   │   ├── CustomTimePicker.jsx    # Responsive time picker
 │   │   ├── CustomSelect.jsx        # Theme-adaptive select menu
+│   │   ├── ChristmasSnowfall.jsx   # Cursor-repelling snowfall & button snow collection
+│   │   ├── ChristmasLights.jsx     # Twinkling top fairy lights for Christmas themes
 │   │   ├── GhostFibers.jsx         # WebGL ambient fiber background
 │   │   ├── HowToPlayModal.jsx      # Arcade tutorial dialog
 │   │   └── *Announcement.jsx       # Fun Zone & Notebook intro toasts
@@ -191,11 +195,12 @@ lifeos/
 │   │   ├── BubblePopGame.jsx       # Zen Bubble Pop with stopwatch
 │   │   ├── OneStrokePathGame.jsx   # One-Stroke Path puzzle game
 │   │   ├── EchoGridGame.jsx        # Echo Grid pattern memory game
-│   │   ├── Settings.jsx            # Account, quotes toggle, App Info & What's New changelog
-│   │   ├── Appearance.jsx          # 18-theme gallery & sensory FX controls
+│   │   ├── ReactionSpeedGame.jsx   # Reaction Speed reflex challenge
+│   │   ├── Settings.jsx            # Account, quotes toggle, PWA install, App Info & What's New
+│   │   ├── Appearance.jsx          # 20-theme gallery & sensory FX controls
 │   │   └── OdeeSettings.jsx        # Buddy rename, pastel palettes, mood, tag & size adjuster
 │   ├── context/                # Auth, Theme, Data & Settings React providers
-│   ├── utils/                  # odeeAgent, odeeThemes, searchEngine, storage & sampleData
+│   ├── utils/                  # odeeAgent, odeeThemes, searchEngine, festivals, pwaInstall & storage
 │   ├── lib/firebase.js         # Firebase initialization
 │   ├── index.css               # Core theme tokens, keyframes, overlays & notebook utilities
 │   ├── App.jsx                 # Route definitions
@@ -211,5 +216,5 @@ lifeos/
 This project is licensed under the MIT License — see the repository for full details.
 
 <div align="center">
-  <sub>Crafted by Rishabh Raj · OneDesk v4.12 · Build #OD-4.12-4</sub>
+  <sub>Crafted by Rishabh Raj · OneDesk v5.1 · Build #OD-5.1-1</sub>
 </div>

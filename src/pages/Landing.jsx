@@ -333,7 +333,7 @@ export default function Landing() {
 
                 {/* Ink Rubber Stamp */}
                 <div className="border border-dashed border-rose-500/80 text-rose-600 font-mono text-[9px] sm:text-[10px] font-black px-2 py-0.5 rounded-lg rotate-[-2deg] tracking-wider uppercase select-none opacity-90">
-                  ★ ONEDESK v4.12 ★
+                  ★ ONEDESK v5.1 ★
                 </div>
               </div>
             </div>

@@ -843,14 +843,14 @@ export default function Settings() {
                     color: 'var(--accent-color)',
                   }}
                 >
-                  v4.12
+                  v5.1
                 </span>
                 <span className="text-[11px] font-mono" style={{ color: 'var(--text-muted)' }}>
-                  Build #OD-4.12-4
+                  Build #OD-5.1-1
                 </span>
               </div>
               <p className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>
-                Last updated: <span className="font-medium" style={{ color: 'var(--text-primary)' }}>December 15, 2026</span>
+                Last updated: <span className="font-medium" style={{ color: 'var(--text-primary)' }}>December 24, 2026</span>
               </p>
             </div>
           </div>
@@ -1434,7 +1434,7 @@ export default function Settings() {
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2 flex-wrap">
                 <span className="text-xs sm:text-sm font-bold" style={{ color: 'var(--text-primary)' }}>
-                  Release v4.12
+                  Release v5.1
                 </span>
                 <span
                   className="text-[10px] px-2 py-0.5 rounded-full font-bold border shrink-0"
@@ -1448,7 +1448,7 @@ export default function Settings() {
                 </span>
               </div>
               <p className="text-[11px] mt-0.5 break-words" style={{ color: 'var(--text-muted)' }}>
-                Released on December 15, 2026 • Build #OD-4.12-4
+                Released on December 24, 2026 • Build #OD-5.1-1
               </p>
             </div>
             <div
@@ -1467,12 +1467,20 @@ export default function Settings() {
           <div className="space-y-2 sm:space-y-2.5 min-w-0">
             {[
               {
-                title: '📝 Full-Screen Mobile Notes & Instant Sharing',
-                desc: 'Notes now feature a clean card waterfall, quick folder switcher, inline checklists, multi-select tools, native Share support, and a full-screen HyperOS-style writing page on phones with auto-save.',
+                title: '❄️ Christmas Themes, Fairy Lights & Interactive Snowfall',
+                desc: 'Try the new Light and Dark Christmas themes featuring twinkling top fairy lights, snow drifts that settle and pile up on buttons, docks, and your avatar, and snowfall that repels, sparkles, and scatters with your cursor.',
               },
               {
-                title: '🗂️ Compact Filter Menus & Consistent Rounded Design',
-                desc: 'Notes, Tasks, and Calendar now share compact zero-scroll filter and sort dropdowns, cleaner Kanban task cards, an Undo Delete toast for tasks and notes, and matching rounded corners across the entire app.',
+                title: '🎉 Pre-Added Calendar Festivals & Event Sharing',
+                desc: 'Major national, seasonal, and cultural festivals now show up automatically in Calendar (with a quick toggle in Category or Settings), and you can share any event or deadline straight to your share menu or clipboard.',
+              },
+              {
+                title: '🧹 Cleaner Notes Bar & Calendar Filter Fixes',
+                desc: 'Notes Checklist/+ New buttons and bulk Pin/Move/Delete actions now sit neatly in the top strip instead of floating over cards or the bottom bar, and the Calendar Category filter opens cleanly above everything.',
+              },
+              {
+                title: '📝 Full-Screen Mobile Notes & Instant Sharing',
+                desc: 'Notes include a clean card waterfall, quick folder switcher, inline checklists, multi-select tools, native Share support, and a full-screen HyperOS-style writing page on phones with auto-save.',
               },
               {
                 title: '👤 Quick Profile Edit Menu & Safety Prompts',
@@ -1483,16 +1491,8 @@ export default function Settings() {
                 desc: 'Download OneDesk straight onto your Android Chrome home screen right from Settings or the mobile profile menu for fast, full-screen standalone access.',
               },
               {
-                title: '🤖 Meet Odee, Your Workspace Buddy',
-                desc: 'A playful floating helper (now throwable and bouncy!) that welcomes you, tracks your cursor, gives interactive tours, and handles requests in natural language like switching themes, adding tasks, scheduling events, or summarizing your day.',
-              },
-              {
-                title: '🎮 Fun Zone, Themes & Smooth Swipes',
-                desc: 'Enjoy Reaction Speed, Zen Bubble Pop, One-Stroke Path, and Echo Grid in Fun Zone, switch between bright pastel themes with instant Dark Mode, and swipe across tabs on phones.',
-              },
-              {
-                title: '🔍 Smarter Search & Full Data Control',
-                desc: 'Use Search to jump straight to any task, note, theme, game, or setting, back up and restore your workspace anytime, or manage password and account security safely from Settings.',
+                title: '🤖 Meet Odee, Fun Zone & Smooth Swipes',
+                desc: 'Enjoy throwable Odee Buddy tours and natural commands, play Reaction Speed, Zen Bubble Pop, One-Stroke Path, and Echo Grid in Fun Zone, and swipe seamlessly across mobile tabs.',
               },
             ].map((item) => (
               <div

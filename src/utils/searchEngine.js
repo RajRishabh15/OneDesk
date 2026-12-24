@@ -104,8 +104,8 @@ export const PAGE_ITEMS = [
   {
     id: 'page-settings',
     label: 'Settings & Preferences',
-    description: 'Google sign-in profile, password security, permanent delete, app info v4.12 & feedback',
-    keywords: ['settings', 'preferences', 'configuration', 'options', 'account', 'profile', 'sound', 'haptics', 'security', 'delete account', 'v4.12'],
+    description: 'Google sign-in profile, password security, permanent delete, app info v5.1 & feedback',
+    keywords: ['settings', 'preferences', 'configuration', 'options', 'account', 'profile', 'sound', 'haptics', 'security', 'delete account', 'v5.1', 'festivals'],
     icon: Settings,
     path: '/settings',
     color: '#a855f7',
@@ -296,13 +296,13 @@ export const SETTINGS_ITEMS = [
   },
   {
     id: 'app-info',
-    label: 'App Info (v4.12)',
-    description: 'Build #OD-4.12-4, Latest Updates changelog & all systems normal status',
-    keywords: ['info', 'app info', 'version', 'build', 'v4.12', 'od-4.12-4', 'phase4', 'release date', 'system info', 'status', 'changelog', 'latest updates', 'developer', 'updates', 'whats new', 'odee', 'swipe', 'echo grid', 'one-stroke', 'reaction speed', 'install app', 'pwa'],
+    label: 'App Info (v5.1)',
+    description: 'Build #OD-5.1-1, Latest Updates changelog & all systems normal status',
+    keywords: ['info', 'app info', 'version', 'build', 'v5.1', 'od-5.1-1', 'phase4', 'release date', 'system info', 'status', 'changelog', 'latest updates', 'developer', 'updates', 'whats new', 'odee', 'swipe', 'echo grid', 'one-stroke', 'reaction speed', 'install app', 'pwa', 'christmas', 'snowfall', 'festivals', 'share event'],
     icon: Info,
     path: '/settings',
     navState: { openModal: 'changelog' },
-    badge: 'v4.12',
+    badge: 'v5.1',
     color: '#10b981',
   },
   {
